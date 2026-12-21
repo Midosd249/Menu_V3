@@ -48,13 +48,14 @@ test("W7.4 Home is Arabic-first and responsive by construction", () => {
 test("Studio activation guides a new owner toward first value without inventing completion data", () => {
   const activation = fs.readFileSync("src/components/studio-activation-checklist.tsx", "utf8");
   assert.match(page, /StudioActivationChecklist/);
-  assert.match(activation, /\/studio\/menu/);
-  assert.match(activation, /\/studio\/design/);
-  assert.match(activation, /\/studio\/settings#publishing/);
-  assert.match(activation, /\/studio\/qr/);
-  assert.match(activation, /tenant\.isPublished/);
-  assert.match(activation, /categories\.some/);
-  assert.match(activation, /products\.length/);
+  const completion = fs.readFileSync("src/lib/menu/completion.ts", "utf8");
+  assert.match(activation, /deriveMenuCompletion/);
+  assert.match(completion, /\/studio\/import/);
+  assert.match(completion, /\/studio\/brand/);
+  assert.match(completion, /\/studio\/preview/);
+  assert.match(completion, /\/studio\/settings#publishing/);
+  assert.match(completion, /\/studio\/qr/);
+  assert.match(completion, /isPublished/);
   assert.match(activation, /role="progressbar"/);
   assert.doesNotMatch(activation, /Math\.random\(|faker|99,999|sample revenue/i);
 });
