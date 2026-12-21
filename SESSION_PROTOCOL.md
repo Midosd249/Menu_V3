@@ -1,5 +1,15 @@
 # Menuun Session Protocol — F-Series Handoff
 
+## 2026-12-21 — Customer activation plan; Phase 1 follow-up inbox implemented locally
+
+- **CONTEXT (owner-reported):** a real earlier client struggled to complete their menu; some new registrants stall mid-setup and the owner had no way to see or contact them. Contact data already exists (verified email + Saudi mobile at onboarding); the gap was visibility and follow-up, not data collection.
+- **OWNER DECISION:** implement all activation ideas in phases, starting now. Phase 1 only in this task (one atomic task per AGENTS.md).
+- **PHASES:** 1) Activation follow-up inbox in Platform Admin (this branch). 2) Reduce menu-completion friction: AI-import-first after onboarding, starter menu, minimum-items publish. 3) Lifecycle messages on existing email infra + explicit WhatsApp consent at onboarding. 4) Studio completion checklist with one next step + funnel stage metrics. Managed-setup sales offer remains a commercial option, not code.
+- **PHASE 1 STATUS:** IMPLEMENTED LOCALLY on branch `feat/activation-follow-up-inbox` (base `main` `e496c9d`); NOT pushed, no PR/merge/deployment. New Platform-Admin-gated `getPlatformActivationInbox` lists every incomplete account incl. tenant-less registrants (excludes platform admins, banned users, and member-only invitees), with owner phone/email, derived stage (`registered_no_workspace` / `workspace_no_products` / `products_unpublished` / `published`), product count, publish state, registration date, and last-known activity (greatest of user/tenant/product/session updated timestamps — approximation, not a login audit). New `/admin/activation` tab with stage filters (default: incomplete, oldest activity first) and owner-opened wa.me/mailto links carrying stage-specific Arabic messages. No automatic sending, no migration, no contact data in logs or public paths.
+- **VERIFICATION:** activation tests 5/5 (stage rules, Saudi phone normalization, Arabic encoding, mailto, admin-gate source contract); related admin/activation suites pass; typecheck pass; eslint 0 errors on touched files; production build pass.
+- **PRESERVED GATES:** F3/F5.3 deferred; launch readiness BLOCKED. AUTH-03 closed locally on its own unpushed branch (Option A); AUTH-04..07 not started.
+- **EXACT NEXT TASK:** owner review of this branch; push + one PR only with explicit approval, then Phase 2 as a separate scoped task.
+
 ## 2026-12-21 — F6.1-AUTH-02 closed locally; owner accepted Option A (300s bound)
 
 - **STATUS:** MEASURED LOCALLY on branch `feat/f6-1-auth-02-session-revocation-freshness` (base `main` `d310fa3`); NOT pushed, no PR, no merge, no deployment. No cache policy changed.

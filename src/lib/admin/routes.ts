@@ -1,8 +1,9 @@
-export type Tab = "overview" | "tenants" | "orders" | "clients" | "branches" | "projects" | "subscriptions" | "analytics" | "activity" | "system";
-export type AdminRoutePath = "/admin" | "/admin/restaurants" | "/admin/orders" | "/admin/clients" | "/admin/branches" | "/admin/projects" | "/admin/subscriptions" | "/admin/analytics" | "/admin/activity" | "/admin/system";
+export type Tab = "overview" | "activation" | "tenants" | "orders" | "clients" | "branches" | "projects" | "subscriptions" | "analytics" | "activity" | "system";
+export type AdminRoutePath = "/admin" | "/admin/activation" | "/admin/restaurants" | "/admin/orders" | "/admin/clients" | "/admin/branches" | "/admin/projects" | "/admin/subscriptions" | "/admin/analytics" | "/admin/activity" | "/admin/system";
 
 export const ADMIN_ROUTES: Record<Tab, AdminRoutePath> = {
   overview: "/admin",
+  activation: "/admin/activation",
   tenants: "/admin/restaurants",
   orders: "/admin/orders",
   clients: "/admin/clients",
@@ -15,6 +16,7 @@ export const ADMIN_ROUTES: Record<Tab, AdminRoutePath> = {
 };
 
 export const ADMIN_WORKSPACE_TABS: Record<string, Tab> = {
+  activation: "activation",
   restaurants: "tenants",
   orders: "orders",
   clients: "clients",
