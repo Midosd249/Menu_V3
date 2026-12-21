@@ -1,6 +1,6 @@
 # F6.1 — Auth, Session & Authorization Assurance
 
-**Status:** SOURCE-TRACED SECURITY REVIEW; F6.1-AUTH-01 MERGED on main at `a28810a1c75035f0c843ecf09cb1c2f9b49199bd`. F6.1 remains IN PROGRESS; AUTH-02..AUTH-07 remain open.  
+**Status:** SOURCE-TRACED SECURITY REVIEW; F6.1-AUTH-01 MERGED on main at `a28810a1c75035f0c843ecf09cb1c2f9b49199bd`. F6.1 remains IN PROGRESS; AUTH-02 closed locally 2026-12-21 with owner-accepted Option A (see `F6_1_AUTH_02_SESSION_REVOCATION_FRESHNESS.md`); AUTH-03..AUTH-07 remain open.
 **Review date:** 2026-11-04  
 **Repository:** `Midosd249/Menu_V3`  
 **Original review baseline:** `fbfe745fc76fd5674fbff2e2524272c8a2269839` (historical F5.7 baseline). **Current main:** `a28810a1c75035f0c843ecf09cb1c2f9b49199bd`.  

@@ -1,3 +1,12 @@
+## 2026-12-21 — F6.1-AUTH-02 closed locally; owner accepted Option A (300s bound)
+
+- **STATUS:** MEASURED LOCALLY on branch `feat/f6-1-auth-02-session-revocation-freshness` (base `main` `d310fa3`); NOT pushed, no PR, no merge, no deployment. No cache policy changed.
+- **VERIFIED BEHAVIOR (better-auth 1.6.30, isolated tests):** after DB session deletion (freeze/ban/password-reset revocation), a previously issued cookie pair still authenticates Menuun server functions via the default `auth.api.getSession({ headers })` path for up to the remaining cookie-cache lifetime (max 300s from issuance, non-sliding; `refreshCache` off). `disableCookieCache: true` rejects immediately; bearer-token resolution is DB-authoritative; after cache expiry a revoked session is rejected.
+- **EVIDENCE:** `tests/f6-1-auth-02-session-revocation-freshness.test.mjs` 6/6; related auth/session suite 62/62; `npm run typecheck` pass; `npm run lint` 0 errors (40 pre-existing warnings, none in new files); `npm run check:auth` exit 2 indeterminate (no dev server running; unrelated to this change). Full record: `docs/security/F6_1_AUTH_02_SESSION_REVOCATION_FRESHNESS.md`.
+- **OWNER DECISION (2026-12-21):** Option A accepted — the ≤300s cookie-cache revocation bound is conscious, documented policy; freeze/ban/password-reset revocation is not immediate for cached sessions. No cache policy, application code, or auth configuration changed. Revisit at commercial launch, with real customer data, after a relevant incident, or on Better Auth upgrade.
+- **PRESERVED GATES:** F3 and F5.3 remain DEFERRED BY OWNER; launch readiness remains BLOCKED. AUTH-03/F6.2 not started.
+- **EXACT NEXT TASK:** owner review of local branch `feat/f6-1-auth-02-session-revocation-freshness`; push + one consolidated PR only with explicit owner approval so Quality/W9 run on the exact PR head. No merge/deployment without separate approval. AUTH-03 not started.
+
 ## Current verified checkpoint — 2026-11-12
 
 - **MAIN (VERIFIED):** `main` HEAD = `a28810a1c75035f0c843ecf09cb1c2f9b49199bd`; latest repository commit and PR #429 squash merge.

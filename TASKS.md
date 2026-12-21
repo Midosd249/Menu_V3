@@ -1,8 +1,8 @@
 # Active Task Queue — F-Series
 
-## Current task: F6.1-AUTH-02 — Session revocation freshness with Better Auth cookie cache
+## Current task: NONE ACTIVE — F6.1-AUTH-02 closed locally, awaiting owner review/push approval
 
-- **STATUS:** QUEUED — NOT STARTED. AUTH-01 is merged; this is the single next atomic task.
+- **STATUS:** CLOSED LOCALLY 2026-12-21 — OWNER ACCEPTED OPTION A (≤300s bound as documented policy; no cache/code change). Awaiting owner review; push/PR only with explicit approval. Behavior proven by isolated tests (revoked session authenticates from cookie cache up to remaining 300s bound, non-sliding; `disableCookieCache` and bearer paths reject immediately). Record: `docs/security/F6_1_AUTH_02_SESSION_REVOCATION_FRESHNESS.md`. No cache policy changed; branch `feat/f6-1-auth-02-session-revocation-freshness` is local only (not pushed, no PR/merge/deployment).
 - **BASE MAIN (VERIFIED):** `a28810a1c75035f0c843ecf09cb1c2f9b49199bd`.
 - **AUTH-01 MERGE (VERIFIED):** PR #429 merged at `a28810a1c75035f0c843ecf09cb1c2f9b49199bd`; exact PR-head Quality `42965945543` SUCCESS and W9 Orders QA `42965945523` SUCCESS on `df89a2e2d780e67aadc58d86e698f6795fa968f4`.
 - **SOURCE EVIDENCE (VERIFIED):** `src/lib/auth/server.ts` configures `session.cookieCache: { enabled: true, maxAge: 300 }`; `package-lock.json` resolves `better-auth@1.6.30`.

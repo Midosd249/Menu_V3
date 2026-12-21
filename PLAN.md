@@ -1,5 +1,14 @@
 # Active Plan — Menuun F-Series
 
+## 2026-12-21 — F6.1-AUTH-02 closed locally; owner accepted Option A (300s bound)
+
+- **STATUS:** MEASURED LOCALLY on branch `feat/f6-1-auth-02-session-revocation-freshness` (base `main` `d310fa3`); NOT pushed, no PR, no merge, no deployment. No cache policy changed.
+- **VERIFIED BEHAVIOR (better-auth 1.6.30, isolated tests):** after DB session deletion (freeze/ban/password-reset revocation), a previously issued cookie pair still authenticates Menuun server functions via the default `auth.api.getSession({ headers })` path for up to the remaining cookie-cache lifetime (max 300s from issuance, non-sliding; `refreshCache` off). `disableCookieCache: true` rejects immediately; bearer-token resolution is DB-authoritative; after cache expiry a revoked session is rejected.
+- **EVIDENCE:** `tests/f6-1-auth-02-session-revocation-freshness.test.mjs` 6/6; related auth/session suite 62/62; `npm run typecheck` pass; `npm run lint` 0 errors (40 pre-existing warnings, none in new files); `npm run check:auth` exit 2 indeterminate (no dev server running; unrelated to this change). Full record: `docs/security/F6_1_AUTH_02_SESSION_REVOCATION_FRESHNESS.md`.
+- **OWNER DECISION (2026-12-21):** Option A accepted — the ≤300s cookie-cache revocation bound is conscious, documented policy; freeze/ban/password-reset revocation is not immediate for cached sessions. No cache policy, application code, or auth configuration changed. Revisit at commercial launch, with real customer data, after a relevant incident, or on Better Auth upgrade.
+- **PRESERVED GATES:** F3 and F5.3 remain DEFERRED BY OWNER; launch readiness remains BLOCKED. AUTH-03/F6.2 not started.
+- **EXACT NEXT TASK:** owner review of local branch `feat/f6-1-auth-02-session-revocation-freshness`; push + one consolidated PR only with explicit owner approval so Quality/W9 run on the exact PR head. No merge/deployment without separate approval. AUTH-03 not started.
+
 ## Current verified checkpoint — 2026-11-12
 
 - **MAIN (VERIFIED):** `main` HEAD = `a28810a1c75035f0c843ecf09cb1c2f9b49199bd`; latest repository commit and PR #429 squash merge.
@@ -12,7 +21,7 @@
 - **AUTH-01 implementation:** active membership required in affected membership lookups; `orders.write` enforced for each permitted state-changing order transition; tenant/branch derived from persisted order row; no-op requests avoid writes/audit events; row locking and compare-and-set preserved. The denied-mutation/no-audit behavioral assertion covers a representative `new → confirmed` denial, not every transition individually.
 - **Implementation evidence:** local report recorded 14/14 AUTH-01 tests and focused 50/50; typecheck/lint/Vite build passed. Full local `npm test` summary was 531/541, with six Windows path artifacts reported and four outcomes unresolved in the supplied summary. Exact-head Linux CI is the stronger verified gate.
 - **No database migration, schema change, production data mutation, secrets/settings change, or customer-data change** was part of AUTH-01.
-- **F6.1:** IN PROGRESS — AUTH-01 complete; AUTH-02 through AUTH-07 remain open. F6.2 remains a later independent phase.
+- **F6.1:** IN PROGRESS — AUTH-01 complete; AUTH-02 closed locally 2026-12-21 (owner accepted Option A, 300s bound; branch unpushed); AUTH-03 through AUTH-07 remain open. F6.2 remains a later independent phase.
 - **F3:** DEFERRED BY OWNER — NOT DONE; mandatory pre-commercial recovery gate.
 - **F5.3:** DEFERRED BY OWNER — OPEN RISK; `src/lib/menu/owner.ts` `saveBranch` potential cross-tenant side-effect path remains unremediated; exploitability UNKNOWN.
 - **Launch readiness:** BLOCKED. Verified deployment identity does not close F3, F5.3, or Production smoke/real-device evidence gaps.
@@ -68,7 +77,7 @@
 | F3 | Backup, Restore & Disaster Recovery | DEFERRED BY OWNER — NOT DONE | Complete evidence-backed recovery before first real customer/customer-owned data/commercial launch |
 | F4 | Release, Monitoring & Incident Operations | DONE WITH EXPLICIT LIMITATIONS | F4.1/F4.2/F4.3 complete; no F4.4 package |
 | F5 | Commercial Customer Operations | COMPLETE WITH EXPLICIT LIMITATIONS; F5.3 DEFERRED OPEN RISK | F5.1–F5.7 documented; no real-customer launch while F3 remains deferred |
-| F6 | Security, Isolation & Reliability Assurance | IN PROGRESS — AUTH-01 MERGED; AUTH-02 NEXT | Targeted auth/session/authorization and tenant/branch isolation evidence |
+| F6 | Security, Isolation & Reliability Assurance | IN PROGRESS — AUTH-01 MERGED; AUTH-02 CLOSED LOCALLY (OPTION A) | Targeted auth/session/authorization and tenant/branch isolation evidence |
 | F7 | Architecture Evolution & Governance | PLANNED | ADR and drift-management process |
 
 ## F2 acceptance gate — COMPLETED / HISTORICAL
