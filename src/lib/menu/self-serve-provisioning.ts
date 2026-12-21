@@ -11,6 +11,9 @@ export const selfServeWorkspaceSetupSchema = z.object({
   nameEn: z.string().trim().max(80).optional(),
   businessType: z.enum(["restaurant", "cafe", "bakery", "dessert", "food_truck", "other"]),
   descriptionAr: z.string().trim().max(160).optional(),
+  // Optional explicit consent to WhatsApp setup/support follow-up.
+  // Unchecked by default in onboarding; absence means no consent.
+  whatsappConsent: z.boolean().optional(),
 });
 
 export type SelfServeWorkspaceSetup = z.infer<typeof selfServeWorkspaceSetupSchema>;
@@ -63,6 +66,10 @@ export const provisionCustomerWorkspace = createServerFn({ method: "POST" })
         )
       `;
       if (!result[0]) return { ok: false, code: "unavailable", error: "PROVISIONING_UNAVAILABLE" };
+      // Best-effort: consent storage never blocks provisioning. Dynamic
+      // import keeps the server-only module out of the client bundle.
+      const { recordWhatsAppConsent } = await import("@/lib/menu/lifecycle-emails.server");
+      await recordWhatsAppConsent(context.userId, data.whatsappConsent === true);
       const studio = await getMyStudio({ data: {} });
       if (!studio.ok) return studio;
       if (!("tenant" in studio.data) || !studio.data.tenant) return { ok: false, code: "unavailable", error: "PROVISIONING_UNAVAILABLE" };

@@ -49,6 +49,8 @@ import { Route as StudioTeamRouteImport } from './routes/studio/team'
 import { Route as ThemesIndexRouteImport } from './routes/themes/index'
 import { Route as ThemesPreviewRouteImport } from './routes/themes/preview'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiCronLifecycleEmailsRouteImport } from './routes/api/cron/lifecycle-emails'
+import { Route as ApiLifecycleUnsubscribeRouteImport } from './routes/api/lifecycle/unsubscribe'
 import { Route as MSlugBranchRouteImport } from './routes/m.$slug.$branch'
 import { Route as ApiMediaTenantTenantIdKindRouteImport } from './routes/api/media/tenant/$tenantId/$kind'
 
@@ -253,6 +255,16 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCronLifecycleEmailsRoute = ApiCronLifecycleEmailsRouteImport.update({
+  id: '/api/cron/lifecycle-emails',
+  path: '/api/cron/lifecycle-emails',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiLifecycleUnsubscribeRoute = ApiLifecycleUnsubscribeRouteImport.update({
+  id: '/api/lifecycle/unsubscribe',
+  path: '/api/lifecycle/unsubscribe',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MSlugBranchRoute = MSlugBranchRouteImport.update({
   id: '/$branch',
   path: '/$branch',
@@ -306,6 +318,8 @@ export interface FileRoutesByFullPath {
   '/studio/': typeof StudioIndexRoute
   '/themes/': typeof ThemesIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/cron/lifecycle-emails': typeof ApiCronLifecycleEmailsRoute
+  '/api/lifecycle/unsubscribe': typeof ApiLifecycleUnsubscribeRoute
   '/m/$slug/$branch': typeof MSlugBranchRoute
   '/api/media/tenant/$tenantId/$kind': typeof ApiMediaTenantTenantIdKindRoute
 }
@@ -349,6 +363,8 @@ export interface FileRoutesByTo {
   '/studio': typeof StudioIndexRoute
   '/themes': typeof ThemesIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/cron/lifecycle-emails': typeof ApiCronLifecycleEmailsRoute
+  '/api/lifecycle/unsubscribe': typeof ApiLifecycleUnsubscribeRoute
   '/m/$slug/$branch': typeof MSlugBranchRoute
   '/api/media/tenant/$tenantId/$kind': typeof ApiMediaTenantTenantIdKindRoute
 }
@@ -394,6 +410,8 @@ export interface FileRoutesById {
   '/studio/': typeof StudioIndexRoute
   '/themes/': typeof ThemesIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/cron/lifecycle-emails': typeof ApiCronLifecycleEmailsRoute
+  '/api/lifecycle/unsubscribe': typeof ApiLifecycleUnsubscribeRoute
   '/m/$slug/$branch': typeof MSlugBranchRoute
   '/api/media/tenant/$tenantId/$kind': typeof ApiMediaTenantTenantIdKindRoute
 }
@@ -440,6 +458,8 @@ export interface FileRouteTypes {
     | '/studio/'
     | '/themes/'
     | '/api/auth/$'
+    | '/api/cron/lifecycle-emails'
+    | '/api/lifecycle/unsubscribe'
     | '/m/$slug/$branch'
     | '/api/media/tenant/$tenantId/$kind'
   fileRoutesByTo: FileRoutesByTo
@@ -483,6 +503,8 @@ export interface FileRouteTypes {
     | '/studio'
     | '/themes'
     | '/api/auth/$'
+    | '/api/cron/lifecycle-emails'
+    | '/api/lifecycle/unsubscribe'
     | '/m/$slug/$branch'
     | '/api/media/tenant/$tenantId/$kind'
   id:
@@ -527,6 +549,8 @@ export interface FileRouteTypes {
     | '/studio/'
     | '/themes/'
     | '/api/auth/$'
+    | '/api/cron/lifecycle-emails'
+    | '/api/lifecycle/unsubscribe'
     | '/m/$slug/$branch'
     | '/api/media/tenant/$tenantId/$kind'
   fileRoutesById: FileRoutesById
@@ -549,6 +573,8 @@ export interface RootRouteChildren {
   ThemesPreviewRoute: typeof ThemesPreviewRoute
   ThemesIndexRoute: typeof ThemesIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiCronLifecycleEmailsRoute: typeof ApiCronLifecycleEmailsRoute
+  ApiLifecycleUnsubscribeRoute: typeof ApiLifecycleUnsubscribeRoute
   ApiMediaTenantTenantIdKindRoute: typeof ApiMediaTenantTenantIdKindRoute
 }
 
@@ -834,6 +860,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/cron/lifecycle-emails': {
+      id: '/api/cron/lifecycle-emails'
+      path: '/api/cron/lifecycle-emails'
+      fullPath: '/api/cron/lifecycle-emails'
+      preLoaderRoute: typeof ApiCronLifecycleEmailsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/lifecycle/unsubscribe': {
+      id: '/api/lifecycle/unsubscribe'
+      path: '/api/lifecycle/unsubscribe'
+      fullPath: '/api/lifecycle/unsubscribe'
+      preLoaderRoute: typeof ApiLifecycleUnsubscribeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/m/$slug/$branch': {
       id: '/m/$slug/$branch'
       path: '/$branch'
@@ -952,6 +992,8 @@ const rootRouteChildren: RootRouteChildren = {
   ThemesPreviewRoute: ThemesPreviewRoute,
   ThemesIndexRoute: ThemesIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiCronLifecycleEmailsRoute: ApiCronLifecycleEmailsRoute,
+  ApiLifecycleUnsubscribeRoute: ApiLifecycleUnsubscribeRoute,
   ApiMediaTenantTenantIdKindRoute: ApiMediaTenantTenantIdKindRoute,
 }
 export const routeTree = rootRouteImport

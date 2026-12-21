@@ -8,6 +8,7 @@ import { copy, t } from "@/lib/menu/i18n";
 import { updateTenant } from "@/lib/menu/owner";
 import { authClient } from "@/lib/auth/client";
 import { useStudio, useStudioFlash } from "@/lib/menu/studio";
+import { deriveMenuCompletion } from "@/lib/menu/completion";
 
 export const Route = createFileRoute("/studio/settings")({ component: SettingsPage });
 
@@ -87,6 +88,21 @@ function SettingsPage() {
               ? "المسودة غير مرئية للضيوف. انشر عندما تكون جاهزاً."
               : "Drafts are hidden from guests. Publish when you are ready."}
         </p>
+        {!tenant.isPublished ? (
+          <p className="text-sm leading-6 text-muted">
+            {(() => {
+              const completion = deriveMenuCompletion(snapshot);
+              if (!completion.publishReady) {
+                return lang === "ar"
+                  ? "للنشر تحتاج تصنيفاً واحداً وصنفاً متاحاً واحداً على الأقل. أسرع طريق: صوّر منيوك الحالي من صفحة الاستيراد."
+                  : "Publishing needs at least one category and one available item. Fastest path: photograph your current menu from the import page.";
+              }
+              return lang === "ar"
+                ? `لديك ${completion.availableProductCount} صنفاً متاحاً. يمكنك النشر الآن؛ ننصح بالبدء بـ${completion.suggestedItems} أصناف على الأقل وإكمال الباقي لاحقاً دون إعادة طباعة QR.`
+                : `You have ${completion.availableProductCount} available items. You can publish now; we suggest starting with at least ${completion.suggestedItems} items and adding the rest later without reprinting QR.`;
+            })()}
+          </p>
+        ) : null}
         <Flash error={flash.error} ok={flash.ok} />
         <div className="flex flex-wrap gap-2">
           <Button

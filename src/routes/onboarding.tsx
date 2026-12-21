@@ -106,7 +106,7 @@ function SelfServeWorkspaceSetup({ busy, setBusy, error, setError, onProvisioned
     event.preventDefault();
     if (busy) return;
     const form = new FormData(event.currentTarget);
-    const data = { nameAr: String(form.get("nameAr") ?? "").trim(), nameEn: String(form.get("nameEn") ?? "").trim() || undefined, businessType, descriptionAr: String(form.get("descriptionAr") ?? "").trim() || undefined };
+    const data = { nameAr: String(form.get("nameAr") ?? "").trim(), nameEn: String(form.get("nameEn") ?? "").trim() || undefined, businessType, descriptionAr: String(form.get("descriptionAr") ?? "").trim() || undefined, whatsappConsent: form.get("whatsappConsent") === "on" };
     const parsed = selfServeWorkspaceSetupSchema.safeParse(data);
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
@@ -133,6 +133,10 @@ function SelfServeWorkspaceSetup({ busy, setBusy, error, setError, onProvisioned
         <Field label={lang === "ar" ? "الاسم بالإنجليزية (اختياري)" : "English name (optional)"}><Input name="nameEn" maxLength={80} autoComplete="organization" /></Field>
         <div className="grid gap-2"><label className="text-sm font-medium">{lang === "ar" ? "نوع النشاط" : "Business type"}</label><div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label={lang === "ar" ? "نوع النشاط" : "Business type"}>{businessTypes.map(([value, ar, en]) => <button key={value} type="button" disabled={busy} aria-pressed={businessType === value} onClick={() => setBusinessType(value)} className={`min-h-11 rounded-xl border px-3 py-3 text-sm transition ${businessType === value ? "border-foreground bg-foreground text-background" : "border-line bg-white"}`}>{lang === "ar" ? ar : en}</button>)}</div></div>
         <Field label={lang === "ar" ? "وصف مختصر (اختياري)" : "Short description (optional)"}><textarea name="descriptionAr" rows={3} maxLength={160} className="w-full rounded-xl border border-line bg-white px-4 py-3 text-sm outline-none focus:ring-2" /></Field>
+        <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-line bg-white px-4 py-3 text-sm leading-6">
+          <input type="checkbox" name="whatsappConsent" className="mt-1 h-5 w-5 shrink-0 accent-current" />
+          <span>{lang === "ar" ? "أوافق على أن يتواصل معي فريق Menuun عبر واتساب على رقم جوالي المسجل لمساعدتي في إكمال إعداد المنيو والدعم. (اختياري)" : "I agree that the Menuun team may contact me on WhatsApp at my registered mobile number to help me finish setting up my menu and for support. (Optional)"}</span>
+        </label>
         {error ? <p className="text-sm text-bad" role="alert">{error}</p> : null}<Button type="submit" disabled={busy} className="mt-2 w-full">{busy ? (lang === "ar" ? "جارٍ إنشاء مساحة العمل…" : "Creating workspace…") : (lang === "ar" ? "إنشاء مساحة العمل والمتابعة" : "Create workspace & continue")}</Button>
       </form>
       <p className="mt-5 text-xs leading-5 text-muted">{lang === "ar" ? "يتم إنشاء مساحة واحدة للحساب من خلال الخادم فقط. لا يتم إنشاء منيو أو شعار أو بيانات دفع في هذه الخطوة." : "One workspace is provisioned for the account by the server. This step does not create a menu, logo, or billing data."}</p>

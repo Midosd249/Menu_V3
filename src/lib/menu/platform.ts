@@ -5,6 +5,7 @@ import { requirePlatformAdmin } from "@/lib/auth/platform-admin.server";
 import { getSql } from "@/lib/db";
 import type { FnResult } from "./types";
 import { getOrderStatusTransitionError, type OrderStatus } from "./order-lifecycle";
+import { deriveActivationStage, type ActivationStage } from "./activation-follow-up.ts";
 
 export type PlatformTenant = { id: string; ownerUserId: string; ownerName: string; ownerEmail: string; slug: string; nameAr: string; nameEn: string; city: string; country: string; isPublished: boolean; isActive: boolean; createdAt: string; branchCount: number; productCount: number; orderCount: number; memberCount: number; planCode: string };
 export type PlatformBranch = { id: string; tenantId: string; tenantName: string; nameAr: string; nameEn: string; city: string; phone: string; isActive: boolean };
@@ -213,3 +214,90 @@ export const updatePlatformOrderStatus = createServerFn({ method: "POST" }).midd
     `; if (!rows[0]) return { ok: false, code: "conflict", error: "تغيّرت حالة الطلب أثناء التحديث. أعد المحاولة." }; const detail = await getPlatformOrderDetail(sql, data.id); return detail ? { ok: true, data: detail } : { ok: false, code: "not_found", error: "الطلب غير موجود" }; } catch (error) { if (error instanceof Error && /invalid order status transition/i.test(error.message)) return { ok: false, code: "invalid", error: "لا يمكن نقل الطلب إلى الحالة المطلوبة من حالته الحالية." }; console.error("updatePlatformOrderStatus failed", error); return { ok: false, code: "unavailable", error: "تعذر تحديث حالة الطلب" }; } });
 export const archivePlatformOrder = createServerFn({ method: "POST" }).middleware([authMiddleware]).validator(z.object({ id: z.string().min(1).max(100) })).handler(async ({ context, data }): Promise<FnResult<{ id: string; archivedAt: string }>> => { const permission = await assertPlatformAdmin(context.userId); if (!permission.ok) return permission; try { const sql = await getSql(); const rows = await sql<{ id: string; archived_at: string }>`update orders set archived_at = now(), updated_at = now() where id = ${data.id} and archived_at is null returning id, archived_at`; if (!rows[0]) return { ok: false, code: "not_found", error: "الطلب غير موجود أو تمت أرشفته مسبقًا" }; return { ok: true, data: { id: String(rows[0].id), archivedAt: iso(rows[0].archived_at) } }; } catch (error) { console.error("archivePlatformOrder failed", error); return { ok: false, code: "unavailable", error: "تعذر إزالة الطلب من لوحة التشغيل" }; } });
 export const updatePlatformTenantStatus = createServerFn({ method: "POST" }).middleware([authMiddleware]).validator(z.object({ tenantId: z.string().min(1).max(128), isActive: z.boolean() })).handler(async ({ context, data }): Promise<FnResult<{ id: string; isActive: boolean }>> => { const permission = await assertPlatformAdmin(context.userId); if (!permission.ok) return permission; try { const sql = await getSql(); const rows = await sql<{ id: string; is_active: boolean }>`update tenants set is_active = ${data.isActive}, updated_at = now() where id = ${data.tenantId} returning id, is_active`; if (!rows[0]) return { ok: false, code: "not_found", error: "المطعم غير موجود" }; return { ok: true, data: { id: String(rows[0].id), isActive: Boolean(rows[0].is_active) } }; } catch (error) { console.error("updatePlatformTenantStatus failed", error); return { ok: false, code: "unavailable", error: "تعذر تحديث حالة المطعم" }; } });
+
+export type PlatformActivationRow = {
+  userId: string;
+  ownerName: string;
+  ownerEmail: string;
+  ownerPhone: string;
+  tenantId: string | null;
+  restaurantName: string;
+  slug: string;
+  stage: ActivationStage;
+  productCount: number;
+  isPublished: boolean;
+  registeredAt: string;
+  lastActivityAt: string;
+};
+
+/**
+ * Activation follow-up inbox: every account that has not reached a
+ * published menu, including registrants with no tenant yet (invisible
+ * in the tenant list). Platform-admin gated like the rest of this
+ * module; contact details never leave this surface and are not logged.
+ * Last activity is the greatest of user/tenant/product/session
+ * updated timestamps — an approximation, not a login audit trail.
+ */
+export const getPlatformActivationInbox = createServerFn({ method: "GET" }).middleware([authMiddleware]).handler(async ({ context }): Promise<FnResult<PlatformActivationRow[]>> => {
+  const permission = await assertPlatformAdmin(context.userId); if (!permission.ok) return permission;
+  try {
+    const sql = await getSql();
+    const rows = await sql<Record<string, unknown>>`
+      select
+        u."id" as user_id,
+        coalesce(u."name", '') as owner_name,
+        coalesce(u."email", '') as owner_email,
+        coalesce(u."phoneNumber", '') as owner_phone,
+        u."createdAt" as registered_at,
+        t.id as tenant_id,
+        coalesce(t.name_ar, '') as restaurant_name,
+        coalesce(t.slug, '') as slug,
+        coalesce(t.is_published, false) as is_published,
+        coalesce(pc.product_count, 0) as product_count,
+        greatest(
+          u."updatedAt",
+          coalesce(t.updated_at, u."updatedAt"),
+          coalesce(pc.last_product_at, u."updatedAt"),
+          coalesce(sess.last_session_at, u."updatedAt")
+        ) as last_activity_at
+      from "user" u
+      left join tenants t on t.owner_user_id = u."id"
+      left join (
+        select tenant_id, count(*)::int as product_count, max(updated_at) as last_product_at
+        from products group by tenant_id
+      ) pc on pc.tenant_id = t.id
+      left join (
+        select "userId" as user_id, max("updatedAt") as last_session_at
+        from "session" group by "userId"
+      ) sess on sess.user_id = u."id"
+      where coalesce(u."banned", false) = false
+        and not menu_v3.is_platform_admin(u."id")
+        and (
+          t.id is not null
+          or not exists (select 1 from tenant_members tm where tm.user_id = u."id")
+        )
+      order by last_activity_at asc
+      limit 1000`;
+    return {
+      ok: true,
+      data: rows.map((row) => {
+        const productCount = num(row.product_count);
+        const isPublished = Boolean(row.is_published);
+        return {
+          userId: String(row.user_id),
+          ownerName: String(row.owner_name ?? ""),
+          ownerEmail: String(row.owner_email ?? ""),
+          ownerPhone: String(row.owner_phone ?? ""),
+          tenantId: row.tenant_id ? String(row.tenant_id) : null,
+          restaurantName: String(row.restaurant_name ?? ""),
+          slug: String(row.slug ?? ""),
+          stage: deriveActivationStage({ hasTenant: Boolean(row.tenant_id), productCount, isPublished }),
+          productCount,
+          isPublished,
+          registeredAt: iso(row.registered_at),
+          lastActivityAt: iso(row.last_activity_at),
+        };
+      }),
+    };
+  } catch (error) { console.error("getPlatformActivationInbox failed", error); return { ok: false, code: "unavailable", error: "تعذر تحميل صندوق متابعة التفعيل" }; }
+});

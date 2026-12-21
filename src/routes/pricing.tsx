@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check, ArrowUpLeft } from "lucide-react";
+import { Check, ArrowUpLeft, MessageCircle } from "lucide-react";
 import { LangToggle } from "@/components/lang-toggle";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { MarketingFooter } from "@/components/marketing-footer";
 import { useLang } from "@/lib/lang";
 import { COMMERCIAL_PLAN_FEATURES, COMMERCIAL_PLANS, getAnnualDiscountPercent, getCommercialPrice, type BillingInterval } from "@/lib/menu/commercial-catalog";
+import { MANAGED_SETUP_TURNAROUND_HOURS, managedSetupWhatsAppUrl } from "@/lib/menu/managed-setup";
 
 export const Route = createFileRoute("/pricing")({ component: Pricing });
 
@@ -64,6 +65,40 @@ function Pricing() {
               </article>
             );
           })}
+        </section>
+
+        <section className="mx-auto max-w-6xl px-5 pb-16 lg:pb-24" aria-labelledby="managed-setup-title">
+          <div className="grid gap-6 rounded-3xl border border-line bg-sand/30 p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+            <div>
+              <p className="text-sm font-semibold text-accent">{lang === "ar" ? "خدمة إعداد مُدارة" : "Managed setup service"}</p>
+              <h2 id="managed-setup-title" className="mt-2 font-display text-3xl font-semibold">{lang === "ar" ? "نجهّز منيوك عنك" : "We set up your menu for you"}</h2>
+              <p className="mt-3 max-w-2xl text-sm leading-7 text-ink-soft">
+                {lang === "ar"
+                  ? `لا وقت لإدخال الأصناف بنفسك؟ أرسل صور منيوك الحالي أو ملفه عبر واتساب، ونسلّمك منيواً رقمياً جاهزاً للنشر خلال ${MANAGED_SETUP_TURNAROUND_HOURS} ساعة من استلام المنيو كاملاً. اطلب عرضاً وسنرد عليك بالتفاصيل قبل أي التزام.`
+                  : `No time to enter items yourself? Send photos or a file of your current menu on WhatsApp, and we deliver a digital menu ready to publish within ${MANAGED_SETUP_TURNAROUND_HOURS} hours of receiving the complete menu. Request a quote and we will reply with details before any commitment.`}
+              </p>
+              <ul className="mt-4 grid gap-2 text-sm sm:grid-cols-3">
+                {(lang === "ar"
+                  ? ["أرسل صور أو ملف المنيو", "نرتّب الأصناف والأسعار", "تستلم منيواً جاهزاً للنشر"]
+                  : ["Send menu photos or a file", "We organize items and prices", "Receive a publish-ready menu"]
+                ).map((step) => (
+                  <li key={step} className="flex items-start gap-2">
+                    <Check className="mt-0.5 size-4 shrink-0 text-accent" />
+                    <span>{step}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <a
+              href={managedSetupWhatsAppUrl(lang === "ar" ? "ar" : "en")}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-ink px-6 text-sm font-medium text-paper"
+            >
+              <MessageCircle className="size-4" />
+              {lang === "ar" ? "اطلب عرضاً عبر واتساب" : "Request a quote on WhatsApp"}
+            </a>
+          </div>
         </section>
 
         <section className="border-y border-line bg-sand/35">
