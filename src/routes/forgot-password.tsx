@@ -34,7 +34,7 @@ function ForgotPassword() {
 
   return <main dir={lang === "ar" ? "rtl" : "ltr"} className="grid min-h-dvh place-items-center bg-paper px-5 py-10 text-ink">
     <div className="w-full max-w-md grid gap-6">
-      <div className="flex items-center justify-between"><Link to="/" aria-label={lang === "ar" ? "Menuun — الصفحة الرئيسية" : "Menuun — home"} className="inline-flex min-h-10 items-center"><MenuunLogo lang={lang} className="h-9 w-auto" /></Link><LangToggle /></div>
+      <div className="flex items-center justify-between"><Link to="/" aria-label={lang === "ar" ? "Menuun — الصفحة الرئيسية" : "Menuun — home"} className="inline-flex min-h-10 items-center"><MenuunLogo lang={lang} decorative className="h-9 w-auto" /></Link><LangToggle /></div>
       <section className="grid gap-4 rounded-2xl border border-line bg-paper p-6 shadow-sm">
         <div className="grid gap-2"><p className="text-sm font-medium text-accent">{lang === "ar" ? "استعادة الحساب" : "Account recovery"}</p><h1 className="font-display text-2xl font-semibold">{lang === "ar" ? "نسيت كلمة المرور؟" : "Forgot your password?"}</h1><p className="text-sm leading-6 text-muted">{lang === "ar" ? "أدخل بريدك وسنرسل رابطًا آمنًا لإعادة تعيين كلمة المرور." : "Enter your email and we’ll send a secure password reset link."}</p></div>
         <form className="grid gap-3" onSubmit={submit}>

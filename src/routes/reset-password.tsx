@@ -42,7 +42,7 @@ function ResetPassword() {
 
   return <main dir={lang === "ar" ? "rtl" : "ltr"} className="grid min-h-dvh place-items-center bg-paper px-5 py-10 text-ink">
     <div className="w-full max-w-md grid gap-6">
-      <div className="flex items-center justify-between"><Link to="/" aria-label={lang === "ar" ? "Menuun — الصفحة الرئيسية" : "Menuun — home"} className="inline-flex min-h-10 items-center"><MenuunLogo lang={lang} className="h-9 w-auto" /></Link><LangToggle /></div>
+      <div className="flex items-center justify-between"><Link to="/" aria-label={lang === "ar" ? "Menuun — الصفحة الرئيسية" : "Menuun — home"} className="inline-flex min-h-10 items-center"><MenuunLogo lang={lang} decorative className="h-9 w-auto" /></Link><LangToggle /></div>
       <section className="grid gap-4 rounded-2xl border border-line bg-paper p-6 shadow-sm">
         {done ? <>
           <h1 className="font-display text-2xl font-semibold">{lang === "ar" ? "تم تحديث كلمة المرور" : "Password updated"}</h1>

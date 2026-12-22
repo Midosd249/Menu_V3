@@ -4,7 +4,7 @@ import { ensurePlatformAdminSubscriptionSchema } from "./admin-browser-fixture.m
 const BASE_URL = process.env.ADMIN_BASE_URL ?? "http://127.0.0.1:8083";
 
 async function assertAdminShell(page: import("playwright/test").Page) {
-  await expect(page.getByRole("heading", { name: "مركز تحكم Menu V3" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "مركز تحكم Menuun" })).toBeVisible();
   const nav = page.locator('aside[aria-label="تنقل إدارة المنصة"] nav');
   await expect(nav).toBeVisible();
   for (const group of ["نظرة عامة", "العملاء", "التجارة والتشغيل", "الذكاء التشغيلي", "النظام"]) {

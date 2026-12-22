@@ -116,10 +116,10 @@ function Login() {
       }
       if (loginMethod === "phone") {
         const result = await authClient.signIn.phoneNumber({ phoneNumber: identity, password });
-        if (result.error) throw new Error(result.error.message);
+        if (result.error) throw new Error(lang === "ar" ? "رقم الجوال أو كلمة المرور غير صحيحة" : "Invalid phone number or password");
       } else {
         const result = await authClient.signIn.email({ email: identity.toLowerCase(), password });
-        if (result.error) throw new Error(result.error.message);
+        if (result.error) throw new Error(lang === "ar" ? "البريد الإلكتروني أو كلمة المرور غير صحيحة" : "Invalid email or password");
       }
       await refresh();
       if (invite) await navigate({ to: "/invite/$token", params: { token: invite }, replace: true });

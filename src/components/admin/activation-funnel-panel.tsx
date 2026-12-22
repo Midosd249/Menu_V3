@@ -7,7 +7,6 @@ import { getPlatformActivationFunnel } from "@/lib/menu/platform-activation-funn
 
 const STAGE_LABELS: Record<FunnelStageId, string> = {
   registered: "سجّل",
-  emailVerified: "وثّق الإيميل",
   workspace: "أنشأ مساحة",
   firstProduct: "أضاف أول صنف",
   published: "نشر المنيو",
@@ -67,7 +66,7 @@ export function ActivationFunnelPanel() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <SectionHeader
           title="قمع التفعيل"
-          description="أعداد مجمعة فقط، مشتقة من بيانات الحسابات الحالية دون جدول أحداث. تُستبعد حسابات مالك المنصة والمحظورون والمدعوون كأعضاء فقط."
+          description="أعداد مجمعة فقط، مشتقة من بيانات الحسابات الحالية دون جدول أحداث. تُستبعد حسابات مالك المنصة والمحظورون والمدعوون كأعضاء فقط، لذا قد يختلف الإجمالي عن متابعة التفعيل التي تشمل المدعوين أصحاب المساحات."
         />
         <div className="flex gap-1" role="group" aria-label="النطاق الزمني لقمع التفعيل">
           {RANGES.map((range) => (
@@ -128,6 +127,9 @@ export function ActivationFunnelPanel() {
               </div>
             ))}
           </div>
+          <p className="mt-3 text-xs leading-5 text-muted">
+            مؤشر جانبي: وثّق الإيميل {funnel.emailVerifiedCount.toLocaleString("ar-SA")} من {funnel.cohortSize.toLocaleString("ar-SA")} حساباً. التوثيق ليس شرطاً لإنشاء مساحة، لذا لا يظهر كمرحلة في القمع حتى لا تتجاوز النسب 100٪.
+          </p>
           <p className="mt-3 text-xs leading-5 text-muted">
             زمن الانتقال الوسيط محسوب فقط حيث توجد طوابع زمنية حقيقية (التسجيل ← إنشاء المساحة ← أول صنف).
             توثيق الإيميل والنشر والاشتراك المدفوع حالات حالية بلا طابع زمني محفوظ، فزمنها غير قابل للاشتقاق حالياً.

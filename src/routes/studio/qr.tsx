@@ -147,7 +147,7 @@ function QrPage() {
                     <p className="text-sm font-semibold">{lang === "ar" ? "معاينة الثيمات خارجياً" : "External theme previews"}</p>
                     <p className="mt-1 text-xs leading-5 text-muted">
                       {lang === "ar"
-                        ? "كل رمز يفتح نفس بيانات الفرع بهذا التصميم فقط، بدون تغيير الثيم المنشور وبدون اشتراط Premium."
+                        ? "كل رمز يفتح نفس بيانات الفرع بهذا التصميم فقط، بدون تغيير الثيم المنشور وبدون اشتراط باقة مدفوعة."
                         : "Each code opens the same branch data in that theme only, without changing the published theme or requiring Premium."}
                     </p>
                   </div>

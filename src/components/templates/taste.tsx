@@ -12,7 +12,7 @@ import { recordPublicEvent } from "@/lib/menu/public";
 import { submitPublicOrder } from "@/lib/menu/order-public";
 import type { Lang, Product, ProductOffer, ProductOptions, PublicMenu } from "@/lib/menu/types";
 import { calculateOffer, getActiveOfferProductIds, isOfferCurrentlyActive, OFFERS_FILTER_ID } from "@/lib/menu/offers";
-import { cn, formatSar, weekdayLabel } from "@/lib/utils";
+import { arabicCount, cn, formatSar, weekdayLabel } from "@/lib/utils";
 import { listenForPublicMenuProductDetails } from "@/lib/menu/public-menu-events";
 import { menuSearchMatches } from "@/lib/menu/search-normalize";
 import { useModalAccessibility } from "@/components/use-modal-accessibility";
@@ -32,6 +32,7 @@ function ProductSheet({ lang, product, options, offer, close, add, submitting }:
   const [selected, setSelected] = useState<string[]>([]);
   const [itemNote, setItemNote] = useState("");
   const [error, setError] = useState("");
+  useEffect(() => { setError(""); }, [selected]);
   const basePrice = variants.find((v) => v.id === variantId)?.price ?? product.price;
   const optionTotal = (options?.options ?? []).filter((o) => selected.includes(o.id)).reduce((sum, o) => sum + o.priceDelta, 0);
   const activeOffer = offer && isOfferCurrentlyActive(offer) ? offer : null;
@@ -42,6 +43,7 @@ function ProductSheet({ lang, product, options, offer, close, add, submitting }:
     const count = current.filter((id) => (options?.options ?? []).some((o) => o.id === id && o.groupId === groupId)).length;
     return count >= max ? current : [...current, optionId];
   });
+  const optionsIncomplete = groups.some((group) => { const count = selected.filter((id) => (options?.options ?? []).some((o) => o.id === id && o.groupId === group.id)).length; return count < group.minSelect || count > group.maxSelect; });
   const confirm = () => {
     for (const group of groups) {
       const count = selected.filter((id) => (options?.options ?? []).some((o) => o.id === id && o.groupId === group.id)).length;
@@ -70,7 +72,7 @@ function ProductSheet({ lang, product, options, offer, close, add, submitting }:
           {groups.map((group) => <fieldset key={group.id} className="taste-option-group"><legend>{text(lang, group.nameAr, group.nameEn)} {group.isRequired ? "*" : ""}</legend><p>{text(lang, `اختر ${group.minSelect} إلى ${group.maxSelect}`, `Choose ${group.minSelect} to ${group.maxSelect}`)}</p>{(options?.options ?? []).filter((option) => option.groupId === group.id && option.isAvailable).map((option) => <label key={option.id} className="taste-option"><span><input type={group.maxSelect === 1 ? "radio" : "checkbox"} name={`taste-modifier-${product.id}-${group.id}`} checked={selected.includes(option.id)} onChange={() => toggle(group.id, option.id, group.maxSelect)} />{text(lang, option.nameAr, option.nameEn)}</span><span>{option.priceDelta === 0 ? "—" : `${option.priceDelta > 0 ? "+" : ""}${formatSar(option.priceDelta, lang)}`}</span></label>)}</fieldset>)}
           <label className="taste-item-note"><span>{text(lang, "ملاحظة للصنف (اختياري)", "Item note (optional)")}</span><textarea value={itemNote} maxLength={500} onChange={(event) => setItemNote(event.target.value)} placeholder={text(lang, "مثال: بدون بصل، الصوص على الجانب...", "Example: no onions, sauce on the side...")} rows={3} /></label>
           {error ? <p className="taste-error" role="alert">{error}</p> : null}
-          <button type="button" disabled={submitting} onClick={confirm} className="taste-primary-button">{text(lang, `أضف للطلب · ${formatSar(total, lang)}`, `Add to order · ${formatSar(total, lang)}`)}</button>
+          <button type="button" disabled={submitting} aria-disabled={optionsIncomplete || undefined} onClick={confirm} className={cn("taste-primary-button", optionsIncomplete && "opacity-45")}>{text(lang, `أضف للطلب · ${formatSar(total, lang)}`, `Add to order · ${formatSar(total, lang)}`)}</button>
         </div>
       </section>
     </div>
@@ -188,7 +190,7 @@ export function TasteTemplate({ menu, preview = false }: Props) {
       </header>
 
       <section className="taste-category-rail" aria-label={text(lang, "تصنيفات المنيو", "Menu categories")}>
-        <div className="taste-category-inner"><label className="taste-search"><Search className="size-5" /><input id="taste-search" value={query} onChange={(event) => setQuery(event.target.value)} type="search" placeholder={text(lang, "ابحث عن صنف أو مكوّن...", "Search menu...")} aria-label={text(lang, "البحث في المنيو", "Search menu")} />{query ? <button type="button" onClick={() => setQuery("")} aria-label={text(lang, "مسح البحث", "Clear search")} className="taste-search-clear"><X className="size-4" aria-hidden="true" /></button> : null}</label>{query ? <p className="text-xs" aria-live="polite">{filtered.length} {text(lang, "نتيجة", "results")}</p> : null}<div className="taste-category-scroll">{hasActiveOffers ? <PublicOffersFilter lang={lang} selected={categoryId === OFFERS_FILTER_ID} onClick={() => trackCategory(OFFERS_FILTER_ID)} className="taste-offers-filter" /> : null}<button type="button" className={cn("taste-category", categoryId === "all" && "is-active")} aria-pressed={categoryId === "all"} onClick={() => trackCategory("all")}>{text(lang, "الكل", "All")}</button>{groupedCategories.map((category) => <button type="button" key={category.id} className={cn("taste-category", categoryId === category.id && "is-active")} aria-pressed={categoryId === category.id} onClick={() => trackCategory(category.id)}>{text(lang, category.nameAr, category.nameEn)}</button>)}</div></div>
+        <div className="taste-category-inner"><label className="taste-search"><Search className="size-5" /><input id="taste-search" value={query} onChange={(event) => setQuery(event.target.value)} type="search" placeholder={text(lang, "ابحث عن صنف أو مكوّن...", "Search menu...")} aria-label={text(lang, "البحث في المنيو", "Search menu")} />{query ? <button type="button" onClick={() => setQuery("")} aria-label={text(lang, "مسح البحث", "Clear search")} className="taste-search-clear"><X className="size-4" aria-hidden="true" /></button> : null}</label>{query ? <p className="text-xs" aria-live="polite">{lang === "ar" ? arabicCount(filtered.length, { one: "نتيجة واحدة", two: "نتيجتان", few: "نتائج", many: "نتيجة" }) : `${filtered.length} results`}</p> : null}<div className="taste-category-scroll">{hasActiveOffers ? <PublicOffersFilter lang={lang} selected={categoryId === OFFERS_FILTER_ID} onClick={() => trackCategory(OFFERS_FILTER_ID)} className="taste-offers-filter" /> : null}<button type="button" className={cn("taste-category", categoryId === "all" && "is-active")} aria-pressed={categoryId === "all"} onClick={() => trackCategory("all")}>{text(lang, "الكل", "All")}</button>{groupedCategories.map((category) => <button type="button" key={category.id} className={cn("taste-category", categoryId === category.id && "is-active")} aria-pressed={categoryId === category.id} onClick={() => trackCategory(category.id)}>{text(lang, category.nameAr, category.nameEn)}</button>)}</div></div>
       </section>
 
       <main id="taste-menu" className="taste-main">

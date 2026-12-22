@@ -54,6 +54,12 @@ export function formatSar(amount: number, lang: "ar" | "en" = "ar"): string {
   return lang === "ar" ? `${formatted} ر.س` : `SAR ${formatted}`;
 }
 
+export function arabicCount(count: number, forms: { one: string; two: string; few: string; many: string }): string {
+  const n = Math.abs(Math.trunc(count));
+  const label = n === 1 ? forms.one : n === 2 ? forms.two : n >= 3 && n <= 10 ? forms.few : forms.many;
+  return `${n} ${label}`;
+}
+
 export function weekdayLabel(day: number, lang: "ar" | "en"): string {
   const ar = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
   const en = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];

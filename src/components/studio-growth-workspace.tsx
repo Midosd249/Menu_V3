@@ -21,6 +21,7 @@ import { buildMenuGrowthAdvisor, type MenuGrowthAdvisor } from "@/lib/menu/growt
 import { buildMenuIntelligence, type MenuIntelligence } from "@/lib/menu/intelligence";
 import { buildIntelligenceDataQuality, type IntelligenceDataQuality } from "@/lib/menu/intelligence-data-quality";
 import type { OwnerAnalytics } from "@/lib/menu/types";
+import { arabicCount } from "@/lib/utils";
 
 export function StudioGrowthWorkspace() {
   const { lang } = useLang();
@@ -114,7 +115,7 @@ export function StudioGrowthWorkspace() {
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
           <span>{isAr ? "نافذة التحليل" : "Analysis window"}: {analytics.rangeDays} {isAr ? "أيام" : "days"}</span>
           <span aria-hidden="true">•</span>
-          <span>{snapshot.branches.length} {isAr ? "فروع ضمن حساب المنشأة" : "branches in the restaurant account"}</span>
+          <span>{isAr ? `${arabicCount(snapshot.branches.length, { one: "فرع واحد", two: "فرعان", few: "فروع", many: "فرعاً" })} ضمن حساب المنشأة` : `${snapshot.branches.length} branches in the restaurant account`}</span>
           <StatusBadge status={evidenceStatus}>{evidenceLabel}</StatusBadge>
         </div>
       </section>

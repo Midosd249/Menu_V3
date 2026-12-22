@@ -134,7 +134,7 @@ export function StudioShell() {
     id: item.to,
     label: t(item.label, lang),
     icon: <item.icon className="size-4" />,
-    active: item.exact ? pathname === item.to : pathname.startsWith(item.to),
+    active: item.exact ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`),
   }));
 
   const mobileItems: WorkspaceNavigationItem[] = [
@@ -142,13 +142,13 @@ export function StudioShell() {
       id: item.to,
       label: t(item.label, lang),
       icon: <item.icon className="size-4" />,
-      active: item.exact ? pathname === item.to : pathname.startsWith(item.to),
+      active: item.exact ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`),
     })),
     {
       id: "more",
       label: t(copy.nav.more, lang),
       icon: <Ellipsis className="size-4" />,
-      active: moreOpen,
+      active: moreOpen || !["/studio", "/studio/menu", "/studio/orders", "/studio/growth"].some((to) => to === "/studio" ? pathname === to : pathname === to || pathname.startsWith(`${to}/`)),
     },
   ];
 
@@ -255,7 +255,7 @@ export function StudioShell() {
         items={workspaceItems}
         onSelect={navigateTo}
         ariaLabel={lang === "ar" ? "مساحات العمل" : "Workspaces"}
-        footer={<div className="grid gap-3">{visibleSections.map((section) => <div key={section.label.en} className="grid gap-1"><p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{t(section.label, lang)}</p>{section.items.map((item) => { const active = item.exact ? pathname === item.to : pathname.startsWith(item.to); const Icon = item.icon; return <Link key={item.to} to={item.to as never} aria-current={active ? "page" : undefined} className={cn("flex min-h-11 items-center gap-2 rounded-md px-3 text-sm text-ink-soft hover:bg-sand/70 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", active && "bg-sand text-ink")}><Icon className="size-4 shrink-0" />{t(item.label, lang)}</Link>; })}</div>)}</div>}
+        footer={<div className="grid gap-3">{visibleSections.map((section) => <div key={section.label.en} className="grid gap-1"><p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{t(section.label, lang)}</p>{section.items.map((item) => { const active = item.exact ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`); const Icon = item.icon; return <Link key={item.to} to={item.to as never} aria-current={active ? "page" : undefined} className={cn("flex min-h-11 items-center gap-2 rounded-md px-3 text-sm text-ink-soft hover:bg-sand/70 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", active && "bg-sand text-ink")}><Icon className="size-4 shrink-0" />{t(item.label, lang)}</Link>; })}</div>)}</div>}
       />
       <div className="mt-auto grid gap-3 border-t border-line p-4">{isPlatformOwner ? platformAdminLink : null}<Link to="/studio/preview" className="inline-flex min-h-11 items-center gap-2 text-sm text-ink-soft"><ExternalLink className="size-4" />{t(copy.nav.preview,lang)}</Link>{tenant.isPublished?<a href={publicHref} className="inline-flex min-h-11 items-center gap-2 text-sm text-ink-soft"><ExternalLink className="size-4" />{t(copy.studio.openMenu,lang)}</a>:null}<UserButton /></div>
     </aside>
@@ -297,6 +297,6 @@ export function StudioShell() {
     </div>
     {orderAlert ? <div className="fixed inset-x-4 top-16 z-[60] mx-auto max-w-md rounded-2xl border border-line bg-paper p-4 shadow-2xl lg:inset-x-auto lg:end-6"><div className="flex items-start gap-3"><div className="grid size-10 shrink-0 place-items-center rounded-xl bg-ink text-paper"><BellRing className="size-5" /></div><div className="min-w-0 flex-1"><p className="text-xs font-semibold uppercase tracking-[.16em] text-accent">{lang === "ar" ? "طلب جديد" : "New order"}</p><p className="mt-1 font-semibold">#{orderAlert.orderNumber} · {orderAlert.customerName || (lang === "ar" ? "عميل" : "Customer")}</p><p className="mt-1 text-xs text-muted">{orderAlert.restaurantName} · {orderAlert.branchName}</p><p className="mt-1 text-sm text-muted">{orderAlert.total.toFixed(2)} {orderAlert.currency}</p><Link to="/studio/orders" onClick={() => setOrderAlert(null)} className="mt-3 inline-flex h-9 items-center rounded-lg bg-ink px-3 text-xs font-medium text-paper">{lang === "ar" ? "مراجعة الطلب" : "Review order"}</Link></div><button type="button" aria-label={lang === "ar" ? "إغلاق" : "Close"} onClick={() => setOrderAlert(null)} className="grid size-8 shrink-0 place-items-center rounded-lg hover:bg-sand"><X className="size-4" /></button></div></div> : null}
     {menuImportOpen ? <Sheet title={lang === "ar" ? "استيراد القائمة" : "Import menu"} onClose={() => setMenuImportOpen(false)}><MenuImportPanel onClose={() => setMenuImportOpen(false)} /></Sheet> : null}
-    {moreOpen?<div className="fixed inset-0 z-40 lg:hidden"><button type="button" className="absolute inset-0 bg-ink/40" aria-label={t(copy.studio.cancel,lang)} onClick={()=>setMoreOpen(false)} /><div className="absolute inset-x-0 bottom-0 max-h-[80dvh] overflow-auto rounded-t-2xl bg-paper p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"><div className="mb-3 flex items-center justify-between gap-3"><p className="text-sm font-semibold">{t(copy.nav.more,lang)}</p><button type="button" aria-label={lang === "ar" ? "إغلاق" : "Close"} onClick={()=>setMoreOpen(false)} className="grid size-10 place-items-center rounded-lg hover:bg-sand"><X className="size-4" /></button></div><div className="grid gap-4">{isPlatformOwner? <div className="rounded-lg border border-line p-3">{platformAdminLink}</div>:null}{visibleSections.map((section)=><div key={section.label.en} className="grid gap-1"><p className="px-1 pb-1 text-xs font-semibold text-muted">{t(section.label,lang)}</p>{section.items.map((item)=>{const Icon=item.icon;const active=item.exact?pathname===item.to:pathname.startsWith(item.to);return <Link key={item.to} to={item.to as never} onClick={()=>setMoreOpen(false)} aria-current={active?"page":undefined} className={cn("flex min-h-11 items-center gap-3 rounded-lg border border-line px-3 text-sm text-ink-soft",active?"bg-ink text-paper":"bg-paper hover:bg-sand") }><Icon className="size-4 shrink-0" />{t(item.label,lang)}</Link>;})}</div>)}</div></div></div>:null}
+    {moreOpen?<div className="fixed inset-0 z-40 lg:hidden"><button type="button" className="absolute inset-0 bg-ink/40" aria-label={t(copy.studio.cancel,lang)} onClick={()=>setMoreOpen(false)} /><div className="absolute inset-x-0 bottom-0 max-h-[80dvh] overflow-auto rounded-t-2xl bg-paper p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"><div className="mb-3 flex items-center justify-between gap-3"><p className="text-sm font-semibold">{t(copy.nav.more,lang)}</p><button type="button" aria-label={lang === "ar" ? "إغلاق" : "Close"} onClick={()=>setMoreOpen(false)} className="grid size-10 place-items-center rounded-lg hover:bg-sand"><X className="size-4" /></button></div><div className="grid gap-4">{isPlatformOwner? <div className="rounded-lg border border-line p-3">{platformAdminLink}</div>:null}{visibleSections.map((section)=><div key={section.label.en} className="grid gap-1"><p className="px-1 pb-1 text-xs font-semibold text-muted">{t(section.label,lang)}</p>{section.items.map((item)=>{const Icon=item.icon;const active=item.exact?pathname===item.to:pathname===item.to||pathname.startsWith(`${item.to}/`);return <Link key={item.to} to={item.to as never} onClick={()=>setMoreOpen(false)} aria-current={active?"page":undefined} className={cn("flex min-h-11 items-center gap-3 rounded-lg border border-line px-3 text-sm text-ink-soft",active?"bg-ink text-paper":"bg-paper hover:bg-sand") }><Icon className="size-4 shrink-0" />{t(item.label,lang)}</Link>;})}</div>)}</div></div></div>:null}
   </div>;
 }

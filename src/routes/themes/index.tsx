@@ -16,7 +16,7 @@ function ThemesPage() {
       <div className="mx-auto max-w-6xl px-5 py-10 sm:py-16">
         <header className="mb-10 grid gap-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <Link to="/" aria-label={lang === "ar" ? "Menuun — الصفحة الرئيسية" : "Menuun — home"} className="inline-flex min-h-10 items-center"><MenuunLogo lang={lang} className="h-9 w-auto sm:h-10" /></Link>
+            <Link to="/" aria-label={lang === "ar" ? "Menuun — الصفحة الرئيسية" : "Menuun — home"} className="inline-flex min-h-10 items-center"><MenuunLogo lang={lang} decorative className="h-9 w-auto sm:h-10" /></Link>
             <Link to="/login" search={{ mode: "signup" } as never} className="inline-flex min-h-11 items-center rounded-xl bg-ink px-4 text-sm font-medium text-paper">{lang === "ar" ? "ابدأ مجانًا" : "Start free"}</Link>
           </div>
           <div className="flex flex-wrap items-end justify-between gap-5">

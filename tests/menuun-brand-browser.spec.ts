@@ -30,13 +30,14 @@ test.describe("Menuun customer-facing brand surfaces", () => {
   test("homepage renders the approved Menuun brand and footer in Arabic and English", async ({ page }) => {
     await page.goto(BASE_URL, { waitUntil: "domcontentloaded" });
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    await expect(page.locator('header img[alt="Menuun — منيو رقمي للمطاعم والكافيهات"]')).toBeVisible();
+    await expect(page.locator("header a[aria-label=\"Menuun\"] img")).toBeVisible();
+    await expect(page.getByRole("img", { name: /Menuun.*منيو رقمي للمطاعم والكافيهات/ })).toHaveCount(1);
     await expectFooterContract(page, "ar");
     await expect(page.locator("body")).not.toContainText("Menu V3");
 
     await page.goto(`${BASE_URL}/?lang=en`, { waitUntil: "domcontentloaded" });
     await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
-    await expect(page.locator('header img[alt="Menuun"]')).toBeVisible();
+    await expect(page.locator("header a[aria-label=\"Menuun\"] img")).toBeVisible();
     await expectFooterContract(page, "en");
     await expect(page.locator("body")).not.toContainText("Menu V3");
   });
