@@ -139,7 +139,7 @@ function AnalyticsPage() {
 }
 
 function formatSar(value: number, lang: "ar" | "en") {
-  return new Intl.NumberFormat(lang === "ar" ? "ar-SA" : "en-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+  return new Intl.NumberFormat(lang === "ar" ? "ar-SA-u-nu-latn" : "en-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
 }
 
 function OrderValueAnalyticsPanel({
@@ -261,7 +261,7 @@ function OrderValueContent({ data, lang }: { data: OrderValueAnalytics; lang: "a
       {!data.dataQuality.currencyConsistent ? <p className="rounded-lg border border-warn px-3 py-2 text-sm">{t(copy.analytics.orderValueDataQuality, lang)}</p> : null}
       <div className="grid gap-3 sm:grid-cols-3">
         <Stat label={t(copy.analytics.orderValueMetric, lang)} value={formatSar(data.orderValue, lang)} />
-        <Stat label={t(copy.analytics.orderCountMetric, lang)} value={new Intl.NumberFormat(lang === "ar" ? "ar-SA" : "en-SA").format(data.orderCount)} />
+        <Stat label={t(copy.analytics.orderCountMetric, lang)} value={new Intl.NumberFormat(lang === "ar" ? "ar-SA-u-nu-latn" : "en-SA").format(data.orderCount)} />
         <Stat label={t(copy.analytics.averageOrderValueMetric, lang)} value={data.averageOrderValue == null ? "—" : formatSar(data.averageOrderValue, lang)} />
       </div>
       <div className="grid gap-3 rounded-xl border border-line p-4">
@@ -273,7 +273,7 @@ function OrderValueContent({ data, lang }: { data: OrderValueAnalytics; lang: "a
           <div className="grid gap-2">
             {data.dailyTrend.map((point) => (
               <div key={point.day} className="grid gap-1">
-                <div className="flex justify-between text-xs"><span>{point.day}</span><span className="tabular">{formatSar(point.orderValue, lang)} SAR</span></div>
+                <div className="flex justify-between text-xs"><span>{point.day}</span><span className="tabular">{formatSar(point.orderValue, lang)}</span></div>
                 <div className="h-2 overflow-hidden rounded-full bg-sand"><div className="h-full rounded-full bg-accent" style={{ width: `${(point.orderValue / max) * 100}%` }} /></div>
               </div>
             ))}

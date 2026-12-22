@@ -3,6 +3,7 @@ import { Navigate } from "@tanstack/react-router";
 import { authEnabled, signOut } from "./client";
 import { hasGateSessionMarker } from "./gate-session-marker";
 import { useCurrentUser, useCurrentUserState } from "./use-current-user";
+import { useLang } from "@/lib/lang";
 
 const subscribeToNothing = () => () => {};
 const noGateSessionOnServer = () => false;
@@ -56,6 +57,7 @@ export function RedirectToSignIn({ to = SIGN_IN_PATH }: { to?: string }) {
  * straight back in, so a sign-out control there is a broken loop.
  */
 export function UserButton() {
+  const { lang } = useLang();
   const user = useCurrentUser();
   // Sign-out can take a moment (and can fail when deployed), so the control
   // shows it is working and cannot be fired twice.
@@ -92,7 +94,7 @@ export function UserButton() {
           }}
           className="cursor-pointer text-sm underline-offset-4 opacity-70 hover:underline disabled:cursor-wait disabled:no-underline"
         >
-          {signingOut ? "Signing out…" : "Sign out"}
+          {signingOut ? (lang === "ar" ? "جارٍ الخروج…" : "Signing out…") : (lang === "ar" ? "تسجيل الخروج" : "Sign out")}
         </button>
       )}
     </div>

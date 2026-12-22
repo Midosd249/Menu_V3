@@ -145,7 +145,7 @@ function SelfServeWorkspaceSetup({ busy, setBusy, error, setError, onProvisioned
 
   return <main dir={lang === "ar" ? "rtl" : "ltr"} className="grid min-h-dvh place-items-center bg-paper px-5 py-10 text-ink">
     <section className="w-full max-w-xl rounded-3xl border border-line bg-white p-6 shadow-sm md:p-8">
-      <div className="flex items-center justify-between"><Link to="/" aria-label={lang === "ar" ? "Menuun — الصفحة الرئيسية" : "Menuun — home"} className="inline-flex min-h-10 items-center"><MenuunLogo lang={lang} className="h-9 w-auto" /></Link><LangToggle /></div>
+      <div className="flex items-center justify-between"><Link to="/" aria-label={lang === "ar" ? "Menuun — الصفحة الرئيسية" : "Menuun — home"} className="inline-flex min-h-10 items-center"><MenuunLogo lang={lang} decorative className="h-9 w-auto" /></Link><LangToggle /></div>
       <ol className="mt-8 grid grid-cols-3 gap-2 text-xs" aria-label={lang === "ar" ? "خطوات الإعداد" : "Setup steps"}>
         {(lang === "ar" ? ["إنشاء الحساب", "مساحة العمل", "إضافة المنيو والنشر"] : ["Create account", "Workspace", "Add menu & publish"]).map((step, index) => (
           <li key={step} aria-current={index === 1 ? "step" : undefined} className="grid gap-1.5">

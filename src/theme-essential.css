@@ -38,7 +38,7 @@ html[data-menu-theme="essential"] .menu-public-shell {
   overflow-x: clip;
 }
 
-html[data-menu-theme="essential"] .menu-public-shell > div,
+html[data-menu-theme="essential"] .menu-public-shell > div:not(.owner-preview-banner),
 html[data-menu-theme="essential"] .menu-public-shell main {
   background: transparent;
 }
@@ -701,3 +701,8 @@ html[data-menu-theme="essential"] .menu-public-shell main > section:has(> #featu
 html[data-menu-theme="essential"] .menu-public-shell main > section:has(> #featured-heading) .menu-featured-card-title { min-width:0; color:var(--essential-ink); font-size:clamp(1rem,3.4vw,1.2rem); line-height:1.3; overflow-wrap:anywhere; }
 html[data-menu-theme="essential"] .menu-public-shell main > section:has(> #featured-heading) .menu-featured-card-price { display:block; color:var(--essential-accent); font-weight:700; white-space:nowrap; }
 html[data-menu-theme="essential"] .menu-public-shell main > section:has(> #featured-heading) .menu-featured-card-shell .public-menu-quick-add { margin:0 .75rem .75rem; width:auto; border-color:var(--essential-border); background:var(--essential-surface-muted); color:var(--essential-ink); }
+
+html[data-menu-theme="essential"] .menu-public-shell > .owner-preview-banner {
+  background: var(--essential-hero);
+  color: #fffaf4;
+}

@@ -26,7 +26,7 @@ function PrivacyPage() {
     <div data-platform-chrome className="min-h-dvh bg-paper text-ink">
       <header className="border-b border-line/70">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-4">
-          <Link to="/" aria-label={lang === "ar" ? "Menuun — الصفحة الرئيسية" : "Menuun — home"} className="inline-flex min-h-10 items-center"><MenuunLogo lang={lang} className="h-9 w-auto" /></Link>
+          <Link to="/" aria-label={lang === "ar" ? "Menuun — الصفحة الرئيسية" : "Menuun — home"} className="inline-flex min-h-10 items-center"><MenuunLogo lang={lang} decorative className="h-9 w-auto" /></Link>
           <div className="flex items-center gap-2"><ThemeToggle /><LangToggle /></div>
         </div>
       </header>

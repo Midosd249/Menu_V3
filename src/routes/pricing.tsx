@@ -30,7 +30,7 @@ function Pricing() {
     <div data-platform-chrome data-pricing-page className="min-h-dvh bg-paper text-ink">
       <header className="sticky top-0 z-30 border-b border-line/70 bg-paper/90 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4">
-          <Link to="/" aria-label={lang === "ar" ? "Menuun — الصفحة الرئيسية" : "Menuun — home"}><MenuunLogo lang={lang} className="h-9 w-auto sm:h-10" /></Link>
+          <Link to="/" aria-label={lang === "ar" ? "Menuun — الصفحة الرئيسية" : "Menuun — home"}><MenuunLogo lang={lang} decorative className="h-9 w-auto sm:h-10" /></Link>
           <div className="flex items-center gap-2"><ThemeToggle /><LangToggle /><Link to="/login" search={{ mode: "signup" } as never} className="inline-flex h-10 items-center rounded-xl bg-ink px-3 text-sm text-paper sm:px-4">{lang === "ar" ? "ابدأ الآن" : "Get started"}</Link></div>
         </div>
       </header>

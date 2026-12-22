@@ -35,3 +35,11 @@
     scroll-behavior: auto !important;
   }
 }
+
+@media (max-width: 1023px) {
+  html[data-menu-theme-mode="preview"] .taste-floating-cart,
+  html[data-menu-theme-mode="preview"] .menu-public-shell > div.fixed {
+    inset-block-end: calc(4.75rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+.taste-primary-button:disabled { opacity: .45; filter: grayscale(.35); cursor: not-allowed; }
