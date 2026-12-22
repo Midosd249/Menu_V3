@@ -28,6 +28,7 @@ import { MENU_THEMES } from "@/lib/theme";
 import { DEMO_MENU } from "@/lib/menu/demo";
 import { MarketingFooter } from "@/components/marketing-footer";
 import { MenuunLogo } from "@/components/menuun-logo";
+import { MANAGED_SETUP_TURNAROUND_HOURS, managedSetupWhatsAppUrl } from "@/lib/menu/managed-setup";
 import "./index.css";
 
 export const Route = createFileRoute("/")({
@@ -75,8 +76,8 @@ const FEATURES = [
     icon: Store,
     ar: "حضور يحمل هوية مطعمك",
     en: "A presence that feels like your restaurant",
-    bodyAr: "اختر من خمسة تصاميم محمية وابدأ من هوية مطعمك، لا من قالب SaaS عام.",
-    bodyEn: "Choose from five protected themes and start from your restaurant identity, not a generic SaaS template.",
+    bodyAr: "اختر من خمسة تصاميم وابدأ من هوية مطعمك، لا من قالب SaaS عام.",
+    bodyEn: "Choose from five themes and start from your restaurant identity, not a generic SaaS template.",
   },
   {
     icon: Layers3,
@@ -152,8 +153,8 @@ const FAQS = [
   {
     qAr: "هل يدعم العربية والإنجليزية؟",
     qEn: "Does it support Arabic and English?",
-    aAr: "نعم. Menuun عربي أولاً مع دعم الإنجليزية وRTL/LTR، ويجب أن يبقى المحتوى المختلط جزءاً من اختبار الجودة.",
-    aEn: "Yes. Menuun is Arabic-first with English and RTL/LTR support, with mixed-direction content treated as a first-class quality case.",
+    aAr: "نعم. Menuun عربي أولاً مع دعم الإنجليزية وRTL/LTR، فيقرأ ضيفك المنيو بلغته ويبدّل بينهما في أي لحظة.",
+    aEn: "Yes. Menuun is Arabic-first with English and RTL/LTR support, so guests read the menu in their language and can switch at any moment.",
   },
   {
     qAr: "هل أستطيع إدارة أكثر من فرع؟",
@@ -311,8 +312,11 @@ function Home() {
           <div className="flex items-center gap-2">
             <ThemeToggle />
             <LangToggle />
-            <Button asChild size="sm">
+            <Button asChild size="sm" variant="ghost">
               <Link to="/login">{lang === "ar" ? "دخول" : "Sign in"}</Link>
+            </Button>
+            <Button asChild size="sm">
+              <Link to="/login" search={{ mode: "signup" } as never}>{lang === "ar" ? "ابدأ مجانًا" : "Start free"}</Link>
             </Button>
             <button
               type="button"
@@ -382,7 +386,7 @@ function Home() {
             <div className="menuq-proof-row mt-7">
               <div>
                 <strong>5</strong>
-                <span>{lang === "ar" ? "تصاميم محمية" : "protected themes"}</span>
+                <span>{lang === "ar" ? "تصاميم منيو" : "menu themes"}</span>
               </div>
               <div>
                 <strong>RTL</strong>
@@ -696,9 +700,7 @@ function Home() {
                   ))}
                 </div>
                 <Button asChild className="mt-7 w-full">
-                  {plan.code === "free"
-                    ? <Link to="/login" search={{ mode: "signup" } as never}>{lang === "ar" ? "ابدأ مجانًا" : "Start free"}</Link>
-                    : <Link to="/pricing">{lang === "ar" ? "تفاصيل الباقة" : "Plan details"}</Link>}
+<Link to="/login" search={{ mode: "signup", plan: plan.code } as never}>{lang === "ar" ? "ابدأ مجانًا" : "Start free"}</Link>
                 </Button>
               </article>
               );
@@ -743,6 +745,53 @@ function Home() {
               <ArrowUpLeft className="ms-2" size={18} />
             </Link>
           </Button>
+        </div>
+      </section>
+
+      <section id="trust" className="border-t px-4 py-20 sm:px-6 sm:py-24" aria-labelledby="trust-title">
+        <div className="mx-auto max-w-7xl">
+          <div className="max-w-3xl">
+            <p className="menuq-eyebrow">{lang === "ar" ? "ثقة بلا مبالغة" : "TRUST WITHOUT THE HYPE"}</p>
+            <h2 id="trust-title" className="menuq-section-title mt-3">
+              {lang === "ar" ? "جرّب بنفسك قبل أن تلتزم بأي شيء." : "Try it yourself before committing to anything."}
+            </h2>
+            <p className="mt-5 text-lg leading-8 text-muted-foreground">
+              {lang === "ar"
+                ? "لا نعرض شهادات أو أرقاماً لا نستطيع إثباتها. هذه ضمانات تشغيلية تستطيع التحقق منها بنفسك من أول يوم:"
+                : "We do not display testimonials or numbers we cannot prove. These are operational guarantees you can verify yourself from day one:"}
+            </p>
+          </div>
+          <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+            {[
+              { titleAr: "14 يوماً بكل المزايا", titleEn: "14 days, every feature", bodyAr: "تجربة كاملة بمزايا الباقات المتقدمة، ثم تختار الاستمرار مجاناً أو الترقية.", bodyEn: "A full trial of the advanced-plan features, then stay free or upgrade." },
+              { titleAr: "لا تحصيل تلقائي", titleEn: "No automatic charge", bodyAr: "انتهاء التجربة لا يخصم منك شيئاً؛ الترقية تتم بطلبك الصريح فقط.", bodyEn: "The trial ending charges you nothing; upgrading happens only at your explicit request." },
+              { titleAr: "دعم واتساب مباشر", titleEn: "Direct WhatsApp support", bodyAr: "تواصل معنا على واتساب لأي سؤال عن الإعداد أو الباقات.", bodyEn: "Reach us on WhatsApp with any setup or plan question." },
+              { titleAr: "5 تصاميم · لغتان", titleEn: "5 themes · 2 languages", bodyAr: "كل التصاميم الخمسة متاحة في كل الباقات، بعربية RTL وإنجليزية LTR.", bodyEn: "All five themes on every plan, in Arabic RTL and English LTR." },
+            ].map((item) => (
+              <article key={item.titleEn} className="menuq-card">
+                <h3 className="font-semibold">{lang === "ar" ? item.titleAr : item.titleEn}</h3>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">{lang === "ar" ? item.bodyAr : item.bodyEn}</p>
+              </article>
+            ))}
+          </div>
+          <div className="menuq-card mt-5 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div>
+              <h3 className="font-semibold">{lang === "ar" ? "نجهّز منيوك عنك" : "We set up your menu for you"}</h3>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+                {lang === "ar"
+                  ? `أرسل صور منيوك الحالي أو ملفه عبر واتساب، ونسلّمك منيواً رقمياً جاهزاً للنشر خلال ${MANAGED_SETUP_TURNAROUND_HOURS} ساعة من استلامه كاملاً. اطلب عرضاً وسنرد بالسعر قبل أي التزام.`
+                  : `Send photos or a file of your current menu on WhatsApp, and we deliver a publish-ready digital menu within ${MANAGED_SETUP_TURNAROUND_HOURS} hours of receiving it complete. Request a quote and we reply with the price before any commitment.`}
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-wrap gap-2">
+              <Button asChild>
+                <a href={managedSetupWhatsAppUrl(lang === "ar" ? "ar" : "en")} target="_blank" rel="noopener noreferrer">{lang === "ar" ? "اطلب عرضاً عبر واتساب" : "Request a quote on WhatsApp"}</a>
+              </Button>
+              <Button asChild variant="outline">
+                <Link to="/pricing">{lang === "ar" ? "تفاصيل الإعداد المُدار" : "Managed setup details"}</Link>
+              </Button>
+            </div>
+          </div>
         </div>
       </section>
 

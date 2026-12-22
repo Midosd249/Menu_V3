@@ -5,7 +5,7 @@ import test from "node:test";
 test("Taste uses the supplied olive, cream and gold palette", async () => {
   const styles = await readFile("src/theme-heritage.css", "utf8");
   assert.match(styles, /--taste-green:\s*#344331/);
-  assert.match(styles, /--taste-gold:\s*#b78a42/);
+  assert.match(styles, /--taste-gold:\s*#8f6524/);
   assert.match(styles, /--taste-cream:\s*#f6f0e5/);
   assert.match(styles, /--taste-line:\s*#e6dac7/);
 });

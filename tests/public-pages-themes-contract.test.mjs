@@ -57,14 +57,17 @@ test("homepage exposes canonical pricing and direct self-serve signup", () => {
 });
 
 test("homepage keeps a stable login entrypoint for both anonymous and authenticated visitors", () => {
-  assert.match(home, /<Button asChild size="sm">\s*<Link to="\/login">\s*\{lang === "ar" \? "دخول" : "Sign in"\}\s*<\/Link>\s*<\/Button>/);
+  assert.match(home, /<Button asChild size="sm" variant="ghost">\s*<Link to="\/login">\s*\{lang === "ar" \? "دخول" : "Sign in"\}\s*<\/Link>\s*<\/Button>/);
+  // Batch B: header also sells signup, not only sign-in.
+  assert.match(home, /<Link to="\/login" search=\{\{ mode: "signup" \} as never\}>\{lang === "ar" \? "ابدأ مجانًا" : "Start free"\}<\/Link>/);
   assert.doesNotMatch(home, /<SignedIn>|<SignedOut>/);
   assert.doesNotMatch(home, /<Link to="\/studio">\{lang === "ar" \? "الاستوديو" : "Studio"\}<\/Link>/);
 });
 
 test("homepage keeps multi-child signup CTAs compatible with the slotted Button contract", () => {
   assert.match(home, /<Button asChild size="lg">\s*<Link to="\/login" search=\{\{ mode: "signup" \} as never\}>[\s\S]*?<ArrowUpLeft/);
-  assert.match(home, /plan\.code === "free"[\s\S]*?mode: "signup"[\s\S]*?<Link to="\/pricing">[\s\S]*?تفاصيل الباقة/);
+  // Batch B: every plan card starts signup carrying its plan intent.
+  assert.match(home, /<Link to="\/login" search=\{\{ mode: "signup", plan: plan\.code \} as never\}>/);
   assert.doesNotMatch(home, /COMMERCIAL_PLAN_FEATURES\[plan\.code\]\.slice\(0, 4\)/);
   assert.match(button, /import \{ Slot, Slottable \} from "@radix-ui\/react-slot";/);
   assert.match(button, /Children\.toArray\(children\)/);

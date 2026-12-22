@@ -45,6 +45,12 @@ function QrPage() {
         <h1 className="font-display text-2xl font-semibold">{t(copy.qr.title, lang)}</h1>
         <p className="text-sm text-muted">{t(copy.qr.hint, lang)}</p>
       </div>
+      {!snapshot.tenant.isPublished ? (
+        <div role="alert" className="rounded-2xl border border-warn/50 bg-warn/10 p-4 text-sm leading-6">
+          <p className="font-semibold">{lang === "ar" ? "المنيو غير منشور بعد" : "Your menu is not published yet"}</p>
+          <p className="mt-1 text-ink-soft">{lang === "ar" ? "رموز QR المطبوعة الآن ستقود الضيوف إلى منيو لا يمكنهم رؤيته. انشر المنيو من الإعدادات أولاً، أو اطبع فقط بعد النشر." : "QR codes printed now will send guests to a menu they cannot see. Publish the menu from Settings first, or print only after publishing."}</p>
+        </div>
+      ) : null}
       <StudioTableQrManager />
       {snapshot.branches.length === 0 ? (
         <p className="rounded-xl border border-line px-4 py-6 text-sm text-muted">

@@ -5,7 +5,7 @@
   --color-sand: #e8dfd2;
   --color-ink: #171411;
   --color-ink-soft: #3d372f;
-  --color-muted: #7a7268;
+  --color-muted: #625b53;
   --color-line: #d9cfc0;
   --color-accent: #8f4e32;
   --color-accent-foreground: #fffaf4;
@@ -36,6 +36,8 @@
 
 button, a { -webkit-tap-highlight-color: transparent; }
 .tabular { font-variant-numeric: tabular-nums; }
+/* Arabic script joins letters; tracking breaks the joins. Neutralize letter-spacing in RTL documents (Batch A). */
+html[dir="rtl"] :where(h1, h2, h3, h4, p, span, a, button, label, li, td, th, input, textarea, select) { letter-spacing: normal !important; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 .hairline { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--menu-foreground, var(--color-ink)) 10%, transparent); }
@@ -152,7 +154,7 @@ html[data-menu-theme="gallery"] .menu-public-shell [class*="sticky"] { backgroun
 .preview-noir::after { border-color: rgb(210 154 95 / .55); border-radius: 999px; }
 .preview-heritage { --preview-bg: radial-gradient(circle at 12% 18%, #d6b27b, transparent 24%), repeating-linear-gradient(45deg, #674225 0 4px, #8f6336 4px 8px); }
 .preview-heritage::after { inset: 14px 30px; border-style: double; }
-.preview-gallery { --preview-bg: linear-gradient(120deg, #d2c0ac 0 34%, #5b4638 34% 65%, #b18d70 65%); }
+.preview-gallery { --preview-bg: linear-gradient(120deg, #d5f05c 0 34%, #ef5b3d 34% 65%, #f6bc45 65%); }
 .preview-gallery::after { inset: 18px 52px 18px 18px; border-radius: 10px; }
 .preview-orb { position: absolute !important; width: 170px; height: 170px; border-radius: 999px; inset-inline-end: -48px; top: -54px; background: rgb(255 255 255 / .14); filter: blur(2px); z-index: 0 !important; }
 

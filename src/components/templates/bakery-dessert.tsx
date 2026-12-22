@@ -8,7 +8,7 @@ import { PublicMenuView } from "@/components/public-menu";
  * Gallery-specific presentation is scoped here so Taste/Heritage and the
  * other themes remain untouched.
  */
-export function BakeryDessertTemplate({ menu }: { menu: PublicMenu }) {
+export function BakeryDessertTemplate({ menu, preview = false }: { menu: PublicMenu; preview?: boolean }) {
   return (
     <div
       className="gallery-public-frame gallery-canva-reference min-h-dvh bg-[#f7f0e4] text-[#17140f] overflow-x-clip"
@@ -32,8 +32,55 @@ export function BakeryDessertTemplate({ menu }: { menu: PublicMenu }) {
         .gallery-canva-reference .menu-public-shell > header > div:first-child {
           position: absolute !important;
           inset: 0 !important;
-          opacity: .18 !important;
+          opacity: .08 !important;
           z-index: 0 !important;
+        }
+        /* Featured cards: Gallery had no card CSS, so title+price rendered
+           inline and cramped at the card edge (visual QA 2026-12-22). */
+        .gallery-canva-reference .menu-featured-card-shell {
+          min-width: 0 !important;
+          overflow: hidden !important;
+          border: 1px solid rgb(36 32 29 / .12) !important;
+          border-radius: 1rem !important;
+          background: var(--gallery-surface, #fffdf9) !important;
+          box-shadow: 0 8px 24px rgb(36 32 29 / .06) !important;
+        }
+        .gallery-canva-reference .menu-featured-card-shell > button:first-child {
+          display: grid !important;
+          width: 100% !important;
+          padding: 0 !important;
+        }
+        .gallery-canva-reference .menu-featured-card-shell > button:first-child > :first-child {
+          width: 100% !important;
+          aspect-ratio: 4 / 3 !important;
+          overflow: hidden !important;
+        }
+        .gallery-canva-reference .menu-featured-card-shell img {
+          display: block !important;
+          width: 100% !important;
+          height: 100% !important;
+          object-fit: cover !important;
+        }
+        .gallery-canva-reference .menu-featured-card-copy {
+          display: grid !important;
+          gap: .3rem !important;
+          min-width: 0 !important;
+          padding: .8rem .9rem .9rem !important;
+          text-align: start !important;
+        }
+        .gallery-canva-reference .menu-featured-card-title {
+          display: block !important;
+          min-width: 0 !important;
+          color: var(--gallery-ink, #24201d) !important;
+          font-size: 1.05rem !important;
+          line-height: 1.35 !important;
+          overflow-wrap: anywhere !important;
+        }
+        .gallery-canva-reference .menu-featured-card-price {
+          display: block !important;
+          color: var(--gallery-accent, #9a5a3a) !important;
+          font-weight: 750 !important;
+          white-space: nowrap !important;
         }
         .gallery-canva-reference .menu-public-shell > header > div.relative {
           position: relative !important;
@@ -247,7 +294,7 @@ export function BakeryDessertTemplate({ menu }: { menu: PublicMenu }) {
         className="gallery-canva-menu mx-auto w-full max-w-7xl overflow-x-clip"
         style={{ width: "100%", maxWidth: "100%", marginInline: 0 }}
       >
-        <PublicMenuView menu={menu} />
+        <PublicMenuView menu={menu} preview={preview} />
       </div>
     </div>
   );

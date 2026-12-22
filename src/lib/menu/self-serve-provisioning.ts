@@ -14,6 +14,9 @@ export const selfServeWorkspaceSetupSchema = z.object({
   // Optional explicit consent to WhatsApp setup/support follow-up.
   // Unchecked by default in onboarding; absence means no consent.
   whatsappConsent: z.boolean().optional(),
+  // Theme chosen before signup (Batch B). Optional and enum-validated here;
+  // absence keeps the provisioned default. Applied server-side only.
+  themeKey: z.enum(["essential", "editorial", "noir", "heritage", "gallery"]).optional(),
 });
 
 export type SelfServeWorkspaceSetup = z.infer<typeof selfServeWorkspaceSetupSchema>;
@@ -66,6 +69,21 @@ export const provisionCustomerWorkspace = createServerFn({ method: "POST" })
         )
       `;
       if (!result[0]) return { ok: false, code: "unavailable", error: "PROVISIONING_UNAVAILABLE" };
+      // Apply the pre-signup theme choice to the workspace just provisioned
+      // for this user. Best-effort like consent: the workspace already
+      // exists, so a theme write failure must not fail provisioning (the
+      // owner can still change it in Studio > Design).
+      if (data.themeKey) {
+        try {
+          await sql`
+            update tenants
+            set theme_key = ${data.themeKey}, updated_at = now()
+            where id = ${result[0].tenant_id}
+          `;
+        } catch (themeErr) {
+          console.error("provisionCustomerWorkspace theme apply failed", themeErr);
+        }
+      }
       // Best-effort: consent storage never blocks provisioning. Dynamic
       // import keeps the server-only module out of the client bundle.
       const { recordWhatsAppConsent } = await import("@/lib/menu/lifecycle-emails.server");

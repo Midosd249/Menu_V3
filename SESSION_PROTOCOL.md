@@ -1,5 +1,14 @@
 # Menuun Session Protocol — F-Series Handoff
 
+## 2026-12-22 — Activation phases 1-4 MERGED and DEPLOYED; operational enablement pending owner
+
+- **MERGED (VERIFIED):** PR #433 squash-merged to `main` at `25db3e3c5b5c293e162c29656f72b5479f7c932b` on 2026-12-21 under owner direct-merge authorization. Quality and W9 (orders-browser) both SUCCESS on PR head `c09bcaa`; Supabase Preview skipped. PR #432 closed as superseded. This block supersedes every "unpushed / awaiting review / close #432 when merged" status below.
+- **DEPLOYED (VERIFIED, owner-side Vercel check):** latest `menu-v3` production deployment READY on `main` at `25db3e3`. Browser/visual QA of the new surfaces on a real device remains UNKNOWN.
+- **CODE-BEFORE-MIGRATION SAFETY (VERIFIED by audit 2026-12-22):** deployed code tolerates the unapplied migration `20261024090000`: cron endpoint fails closed 401 without `CRON_SECRET` so the lifecycle runner never queries the missing table/columns; WhatsApp consent save is best-effort and cannot block provisioning; unsubscribe only errors on a valid signed link, and none has been sent. If `CRON_SECRET` is set BEFORE the migration, the daily cron will 500 on the missing schema and send nothing — apply the migration first, then set the secret.
+- **STILL OWNER-GATED (in order):** 1) confirm pending-migration set against the `menu_v3._migrations` ledger (runner applies ALL pending, no dry-run) and a usable backup/recovery point per MIGRATION_RUNBOOK (F3 deferral stands; do not assume a backup exists); 2) apply `20261024090000_activation_lifecycle_emails.sql` via guarded runner; 3) set `CRON_SECRET` (>=16 chars) in Vercel Production; 4) confirm `RESEND_API_KEY`/`RESEND_FROM_EMAIL`; 5) verify first cron run (200 summary in Vercel cron/function logs); 6) approve managed-setup price + 48h copy.
+- **NEXT TASK (exactly one):** owner-led activation operational enablement — migration preflight evidence (ledger pending set + backup confirmation), then steps 2-5 above with first-cron verification. No new code task is queued ahead of it.
+- **UNCHANGED GATES:** F3/F5.3 DEFERRED BY OWNER; launch readiness BLOCKED. AUTH-03 closed by owner acceptance, branch still local/unpushed.
+
 ## 2026-12-21 — Activation release batch: phases 1-4 consolidated on `release/activation-phases-1-4`
 
 - **OWNER AUTHORIZATION:** owner delegated completing all activation phases, self-review, and direct merge. The four phase branches (each one commit from `main` `e496c9d`) were merged sequentially into `release/activation-phases-1-4`; conflicts were continuity files and `package.json` test registration only (union-resolved), plus a clean auto-merge of the platform admin page (Phase 1 inbox tab + Phase 4 funnel panel in Analytics). Phase 1 also exists remotely as PR #432 (snapshot `8c00fe1`, same content) — superseded by this release batch; close it when the batch merges.

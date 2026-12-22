@@ -4,11 +4,24 @@ import { Check, ArrowUpLeft, MessageCircle } from "lucide-react";
 import { LangToggle } from "@/components/lang-toggle";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { MarketingFooter } from "@/components/marketing-footer";
+import { MenuunLogo } from "@/components/menuun-logo";
 import { useLang } from "@/lib/lang";
 import { COMMERCIAL_PLAN_FEATURES, COMMERCIAL_PLANS, getAnnualDiscountPercent, getCommercialPrice, type BillingInterval } from "@/lib/menu/commercial-catalog";
 import { MANAGED_SETUP_TURNAROUND_HOURS, managedSetupWhatsAppUrl } from "@/lib/menu/managed-setup";
 
-export const Route = createFileRoute("/pricing")({ component: Pricing });
+export const Route = createFileRoute("/pricing")({
+  head: ({ matches }) => {
+    const search = matches[matches.length - 1]?.search as Record<string, unknown> | undefined;
+    const en = search?.lang === "en";
+    return {
+      meta: [
+        { title: en ? "Pricing | Menuun" : "الأسعار | Menuun" },
+        { name: "description", content: en ? "Clear SAR pricing for Menuun digital menus: start free with a full 14-day trial, no automatic charge, and an optional managed setup ready within 48 hours." : "أسعار واضحة بالريال لمنيو Menuun الرقمي: ابدأ مجاناً بتجربة كاملة 14 يوماً دون تحصيل تلقائي، وإعداد مُدار اختياري جاهز خلال 48 ساعة." },
+      ],
+    };
+  },
+  component: Pricing,
+});
 
 function Pricing() {
   const { lang } = useLang();
@@ -17,8 +30,8 @@ function Pricing() {
     <div data-platform-chrome data-pricing-page className="min-h-dvh bg-paper text-ink">
       <header className="sticky top-0 z-30 border-b border-line/70 bg-paper/90 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4">
-          <Link to="/" className="font-display text-xl font-semibold">{lang === "ar" ? "منيو" : "Menu"}</Link>
-          <div className="flex items-center gap-2"><ThemeToggle /><LangToggle /><Link to="/login" className="hidden h-10 items-center rounded-xl bg-ink px-4 text-sm text-paper sm:inline-flex">{lang === "ar" ? "ابدأ الآن" : "Get started"}</Link></div>
+          <Link to="/" aria-label={lang === "ar" ? "Menuun — الصفحة الرئيسية" : "Menuun — home"}><MenuunLogo lang={lang} className="h-9 w-auto sm:h-10" /></Link>
+          <div className="flex items-center gap-2"><ThemeToggle /><LangToggle /><Link to="/login" search={{ mode: "signup" } as never} className="inline-flex h-10 items-center rounded-xl bg-ink px-3 text-sm text-paper sm:px-4">{lang === "ar" ? "ابدأ الآن" : "Get started"}</Link></div>
         </div>
       </header>
 
@@ -28,8 +41,8 @@ function Pricing() {
           <h1 className="mt-4 font-display text-4xl font-semibold tracking-tight sm:text-5xl">{lang === "ar" ? "اختر الباقة التي تناسب حجم مطعمك" : "Choose the plan that fits your restaurant"}</h1>
           <p className="mx-auto mt-5 max-w-2xl text-base leading-8 text-ink-soft">{lang === "ar" ? "ابدأ مجانًا واستكشف مزايا الباقات المتقدمة كلها لمدة 14 يومًا. بعدها يمكنك الاستمرار في المجاني أو اختيار باقة مدفوعة؛ لا حاجة لطلب ترقية قبل التسجيل." : "Start free and explore all advanced-plan features for 14 days. Then continue on Free or choose a paid plan. No upgrade request is needed before signup."}</p>
           <div className="mx-auto mt-7 inline-flex rounded-2xl border border-line bg-sand/30 p-1" role="group" aria-label={lang === "ar" ? "دورة الفوترة" : "Billing interval"}>
-            <button type="button" onClick={() => setBillingInterval("monthly")} className={`rounded-xl px-4 py-2 text-sm font-medium ${billingInterval === "monthly" ? "bg-ink text-paper" : "text-muted"}`}>{lang === "ar" ? "شهري" : "Monthly"}</button>
-            <button type="button" onClick={() => setBillingInterval("annual")} className={`rounded-xl px-4 py-2 text-sm font-medium ${billingInterval === "annual" ? "bg-ink text-paper" : "text-muted"}`}>{lang === "ar" ? "سنوي — شهران مجاناً" : "Annual — 2 months free"}</button>
+            <button type="button" aria-pressed={billingInterval === "monthly"} onClick={() => setBillingInterval("monthly")} className={`min-h-11 rounded-xl px-4 py-2 text-sm font-medium ${billingInterval === "monthly" ? "bg-ink text-paper" : "text-muted"}`}>{lang === "ar" ? "شهري" : "Monthly"}</button>
+            <button type="button" aria-pressed={billingInterval === "annual"} onClick={() => setBillingInterval("annual")} className={`min-h-11 rounded-xl px-4 py-2 text-sm font-medium ${billingInterval === "annual" ? "bg-ink text-paper" : "text-muted"}`}>{lang === "ar" ? "سنوي — شهران مجاناً" : "Annual — 2 months free"}</button>
           </div>
           <p className="mx-auto mt-4 max-w-2xl text-xs leading-6 text-muted">{lang === "ar" ? "الأسعار بالريال السعودي. لن يتم تحصيل رسوم تلقائيًا عند انتهاء التجربة. يمكنك البقاء على المجاني أو طلب الباقة المدفوعة التي تختارها لاحقًا من حسابك." : "Prices are in SAR. You will not be charged automatically when the trial ends. Stay on Free or request your chosen paid plan later from your account."}</p>
         </section>
@@ -58,8 +71,8 @@ function Pricing() {
                     </li>
                   ))}
                 </ul>
-                <Link to="/login" search={{ mode: "signup" } as never} className={`mt-8 inline-flex h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium ${plan.recommended ? "bg-paper text-ink" : "bg-ink text-paper"}`}>
-                  {lang === "ar" ? "ابدأ مجانًا · جرّب 14 يومًا" : "Start free · Try for 14 days"}
+                <Link to="/login" search={{ mode: "signup", plan: plan.code } as never} className={`mt-8 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium ${plan.recommended ? "bg-paper text-ink" : "bg-ink text-paper"}`}>
+                  {lang === "ar" ? `ابدأ مجانًا · جرّب 14 يومًا` : "Start free · Try for 14 days"}
                   <ArrowUpLeft className="size-4" />
                 </Link>
               </article>
@@ -67,7 +80,7 @@ function Pricing() {
           })}
         </section>
 
-        <section className="mx-auto max-w-6xl px-5 pb-16 lg:pb-24" aria-labelledby="managed-setup-title">
+        <section id="managed-setup" className="mx-auto max-w-6xl scroll-mt-24 px-5 pb-16 lg:pb-24" aria-labelledby="managed-setup-title">
           <div className="grid gap-6 rounded-3xl border border-line bg-sand/30 p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
             <div>
               <p className="text-sm font-semibold text-accent">{lang === "ar" ? "خدمة إعداد مُدارة" : "Managed setup service"}</p>
@@ -77,17 +90,37 @@ function Pricing() {
                   ? `لا وقت لإدخال الأصناف بنفسك؟ أرسل صور منيوك الحالي أو ملفه عبر واتساب، ونسلّمك منيواً رقمياً جاهزاً للنشر خلال ${MANAGED_SETUP_TURNAROUND_HOURS} ساعة من استلام المنيو كاملاً. اطلب عرضاً وسنرد عليك بالتفاصيل قبل أي التزام.`
                   : `No time to enter items yourself? Send photos or a file of your current menu on WhatsApp, and we deliver a digital menu ready to publish within ${MANAGED_SETUP_TURNAROUND_HOURS} hours of receiving the complete menu. Request a quote and we will reply with details before any commitment.`}
               </p>
-              <ul className="mt-4 grid gap-2 text-sm sm:grid-cols-3">
-                {(lang === "ar"
-                  ? ["أرسل صور أو ملف المنيو", "نرتّب الأصناف والأسعار", "تستلم منيواً جاهزاً للنشر"]
-                  : ["Send menu photos or a file", "We organize items and prices", "Receive a publish-ready menu"]
-                ).map((step) => (
-                  <li key={step} className="flex items-start gap-2">
-                    <Check className="mt-0.5 size-4 shrink-0 text-accent" />
-                    <span>{step}</span>
-                  </li>
-                ))}
-              </ul>
+              <div className="mt-5 grid gap-5 text-sm sm:grid-cols-2">
+                <div>
+                  <h3 className="font-semibold">{lang === "ar" ? "ما نجهّزه لك" : "What we prepare for you"}</h3>
+                  <ul className="mt-2 grid gap-2">
+                    {(lang === "ar"
+                      ? ["إدخال أصناف منيوك وأسعارها كما أرسلتها", "ترتيبها في تصنيفات واضحة للضيف", "منيو رقمي جاهز للنشر بتصميم تختاره", `التسليم خلال ${MANAGED_SETUP_TURNAROUND_HOURS} ساعة من استلام المنيو كاملاً`]
+                      : ["Entering your menu items and prices as sent", "Organizing them into clear guest-facing categories", "A publish-ready digital menu in a theme you choose", `Delivery within ${MANAGED_SETUP_TURNAROUND_HOURS} hours of receiving the complete menu`]
+                    ).map((item) => (
+                      <li key={item} className="flex items-start gap-2">
+                        <Check className="mt-0.5 size-4 shrink-0 text-accent" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <h3 className="font-semibold">{lang === "ar" ? "ما نحتاجه منك" : "What we need from you"}</h3>
+                  <ul className="mt-2 grid gap-2">
+                    {(lang === "ar"
+                      ? ["صور واضحة أو ملف لمنيوك الحالي كاملاً بالأسعار", "مراجعتك للمنيو قبل نشره واعتمادك له", "أي إضافات خارج المنيو المرسل — كفروع إضافية أو تعديلات لاحقة — تُتفق عليها في العرض قبل البدء"]
+                      : ["Clear photos or a file of your complete current menu with prices", "Your review and approval before publishing", "Anything beyond the menu you send — extra branches or later changes — is agreed in the quote before we start"]
+                    ).map((item) => (
+                      <li key={item} className="flex items-start gap-2">
+                        <Check className="mt-0.5 size-4 shrink-0 text-accent" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+              <p className="mt-4 text-xs leading-6 text-muted">{lang === "ar" ? "السعر لا يُعرض هنا لأنه يعتمد على حجم منيوك: اطلب عرضاً وسنرد بالسعر والمدة قبل أي التزام، ولا تدفع شيئاً قبل موافقتك على العرض." : "No price is shown here because it depends on your menu size: request a quote and we reply with price and timing before any commitment, and you pay nothing before approving the quote."}</p>
             </div>
             <a
               href={managedSetupWhatsAppUrl(lang === "ar" ? "ar" : "en")}

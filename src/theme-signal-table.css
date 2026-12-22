@@ -8,8 +8,8 @@ html[data-menu-theme="editorial"] .menu-public-shell[data-signal-root="true"] {
   --menu-background:var(--signal-bg); --menu-surface:var(--signal-surface); --menu-surface-muted:#f0f1f3;
   --menu-foreground:var(--signal-ink); --menu-border:var(--signal-line); --menu-accent:var(--signal-blue);
   --menu-accent-foreground:#fff; --menu-card-bg:transparent; --menu-card-border:var(--signal-line); --menu-focus-ring:var(--signal-blue);
-  --menu-body-font:"Readex Pro","IBM Plex Sans Arabic","Segoe UI",system-ui,sans-serif;
-  --menu-display-font:"Alexandria","Readex Pro","Segoe UI",system-ui,sans-serif;
+  --menu-body-font:"IBM Plex Sans Arabic","IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  --menu-display-font:"IBM Plex Sans Arabic","IBM Plex Sans","Segoe UI",system-ui,sans-serif;
   --menu-heading-weight:700; --menu-body-weight:400; --menu-line-height:1.7; --menu-letter-spacing:0;
   min-width:0; background:var(--signal-bg); color:var(--signal-ink); color-scheme:light; font-family:var(--menu-body-font);
 }
@@ -25,15 +25,15 @@ html[data-menu-theme="editorial"] .signal-topbar-lang{min-block-size:2.75rem!imp
 html[data-menu-theme="editorial"] .signal-preview-banner{position:relative;z-index:31;display:grid;place-items:center;min-block-size:2rem;padding:.4rem .75rem;background:var(--signal-ink);color:#fff;font-size:.68rem}
 html[data-menu-theme="editorial"] .signal-hero{inline-size:min(100%,88rem);margin-inline:auto;padding:clamp(1.25rem,4vw,3rem);display:grid;grid-template-columns:minmax(0,1fr) minmax(18rem,.82fr);gap:clamp(1rem,3vw,3rem);align-items:stretch;border-block-end:1px solid var(--signal-line)}
 html[data-menu-theme="editorial"] .signal-hero-copy{min-inline-size:0;display:grid;align-content:center;gap:1rem;padding-block:1rem}
-html[data-menu-theme="editorial"] .signal-kicker{display:flex;flex-wrap:wrap;gap:.4rem .7rem;align-items:center;color:var(--signal-blue);font-size:.7rem;font-weight:800;letter-spacing:.06em}
+html[data-menu-theme="editorial"] .signal-kicker{display:flex;flex-wrap:wrap;gap:.4rem .7rem;align-items:center;color:var(--signal-blue);font-size:.7rem;font-weight:700;letter-spacing:.06em}
 html[data-menu-theme="editorial"] .signal-brand-row{display:flex;align-items:center;gap:1rem;min-inline-size:0}
 html[data-menu-theme="editorial"] .signal-brand-logo{inline-size:4.5rem!important;block-size:4.5rem!important;min-inline-size:4.5rem!important;min-block-size:4.5rem!important;display:grid!important;place-items:center;overflow:hidden;border:1px solid var(--signal-line);border-radius:1rem;background:var(--signal-ink);color:#fff;object-fit:contain}
 html[data-menu-theme="editorial"] .signal-brand-row>div{min-inline-size:0}
 html[data-menu-theme="editorial"] .signal-branch{margin:0 0 .25rem;color:var(--signal-muted);font-size:.75rem;font-weight:700}
-html[data-menu-theme="editorial"] .signal-brand-row h1{max-inline-size:15ch;margin:0;font-family:var(--menu-display-font);font-size:clamp(2.4rem,7vw,6rem);line-height:1.02;font-weight:750;letter-spacing:-.045em;text-wrap:balance}
+html[data-menu-theme="editorial"] .signal-brand-row h1{max-inline-size:15ch;margin:0;font-family:var(--menu-display-font);font-size:clamp(2.4rem,7vw,6rem);line-height:1.02;font-weight:700;letter-spacing:-.045em;text-wrap:balance}
 html[data-menu-theme="editorial"] .signal-tagline{max-inline-size:42rem;margin:.75rem 0 0;color:var(--signal-muted);font-size:.9rem;line-height:1.85}
 html[data-menu-theme="editorial"] .signal-hero-meta{display:flex;flex-wrap:wrap;gap:.5rem;color:var(--signal-muted);font-size:.75rem}
-html[data-menu-theme="editorial"] .signal-hero-meta span:first-child{color:var(--signal-ink);font-weight:750}
+html[data-menu-theme="editorial"] .signal-hero-meta span:first-child{color:var(--signal-ink);font-weight:700}
 html[data-menu-theme="editorial"] .signal-hero-media{min-inline-size:0;aspect-ratio:4/3;overflow:hidden;border-radius:1.4rem;background:#eceef1}
 html[data-menu-theme="editorial"] .signal-cover{display:block;inline-size:100%;block-size:100%;object-fit:cover}
 html[data-menu-theme="editorial"] .signal-identity-fallback{display:grid;place-items:center;inline-size:100%;block-size:100%;aspect-ratio:4/3;border-radius:1.4rem;background:var(--signal-ink);color:#fff;font-family:var(--menu-display-font);font-size:clamp(5rem,14vw,10rem)}
@@ -48,28 +48,28 @@ html[data-menu-theme="editorial"] .signal-search-inner{inline-size:min(100%,88re
 html[data-menu-theme="editorial"] .signal-search-inner input{min-block-size:3rem;border:1px solid var(--signal-line);border-radius:999px;background:var(--signal-surface);color:var(--signal-ink)}
 html[data-menu-theme="editorial"] .signal-categories{display:flex;gap:.45rem;overflow-x:auto;scrollbar-width:none}
 html[data-menu-theme="editorial"] .signal-categories button{flex:none;min-block-size:2.75rem;padding-inline:1rem;border:1px solid var(--signal-line);border-radius:999px;background:transparent;color:var(--signal-muted);font-size:.76rem;font-weight:700;white-space:nowrap;touch-action:manipulation}
-html[data-menu-theme="editorial"] .signal-categories button[aria-selected="true"]{border-color:var(--signal-blue);background:var(--signal-blue);color:#fff}
+html[data-menu-theme="editorial"] .signal-categories button[aria-pressed="true"]{border-color:var(--signal-blue);background:var(--signal-blue);color:#fff}
 html[data-menu-theme="editorial"] .signal-main{inline-size:min(100%,88rem);margin-inline:auto;padding-inline:clamp(.9rem,3vw,2rem);padding-block-end:calc(7rem + env(safe-area-inset-bottom))}
 html[data-menu-theme="editorial"] .signal-main>section{min-inline-size:0;padding-block:clamp(2.4rem,5vw,4.5rem);scroll-margin-block-start:8rem}
 html[data-menu-theme="editorial"] .signal-main>section+section{border-block-start:1px solid var(--signal-line)}
 html[data-menu-theme="editorial"] .signal-section-heading{display:flex;align-items:end;justify-content:space-between;gap:1rem;margin-block-end:1.2rem}
-html[data-menu-theme="editorial"] .signal-section-heading h2{max-inline-size:18ch;margin:.35rem 0 0;font-family:var(--menu-display-font);font-size:clamp(1.8rem,4vw,3.4rem);line-height:1.1;font-weight:750;letter-spacing:-.035em;text-wrap:balance}
+html[data-menu-theme="editorial"] .signal-section-heading h2{max-inline-size:18ch;margin:.35rem 0 0;font-family:var(--menu-display-font);font-size:clamp(1.8rem,4vw,3.4rem);line-height:1.1;font-weight:700;letter-spacing:-.035em;text-wrap:balance}
 html[data-menu-theme="editorial"] .signal-section-heading p{margin:0;color:var(--signal-muted);font-size:.72rem;font-weight:700}
 html[data-menu-theme="editorial"] .signal-heading-rule{inline-size:clamp(3rem,14vw,12rem);block-size:1px;background:var(--signal-ink);opacity:.2}
 html[data-menu-theme="editorial"] .signal-card-copy{display:flex;flex-direction:column;align-items:flex-start;gap:.35rem;min-inline-size:0;padding-block:.85rem}
-html[data-menu-theme="editorial"] .signal-card-title{display:-webkit-box;min-inline-size:0;max-inline-size:100%;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;font-size:1.05rem;font-weight:750;line-height:1.45;overflow-wrap:normal;word-break:normal;unicode-bidi:plaintext;text-wrap:pretty}
+html[data-menu-theme="editorial"] .signal-card-title{display:-webkit-box;min-inline-size:0;max-inline-size:100%;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;font-size:1.05rem;font-weight:700;line-height:1.45;overflow-wrap:normal;word-break:normal;unicode-bidi:plaintext;text-wrap:pretty}
 html[data-menu-theme="editorial"] .signal-card-description{display:-webkit-box;min-inline-size:0;max-inline-size:100%;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;color:var(--signal-muted);font-size:.78rem;line-height:1.75;overflow-wrap:normal;word-break:normal;unicode-bidi:plaintext;text-wrap:pretty}
 html[data-menu-theme="editorial"] .signal-card-price-row{display:block;min-inline-size:0;max-inline-size:100%;padding-block-start:.05rem}
-html[data-menu-theme="editorial"] .signal-card-price{display:inline-block;max-inline-size:100%;color:var(--signal-blue)!important;font-weight:800;direction:ltr!important;unicode-bidi:isolate;white-space:nowrap;overflow-wrap:normal;word-break:normal;font-variant-numeric:tabular-nums}
+html[data-menu-theme="editorial"] .signal-card-price{display:inline-block;max-inline-size:100%;color:var(--signal-blue)!important;font-weight:700;direction:ltr!important;unicode-bidi:isolate;white-space:nowrap;overflow-wrap:normal;word-break:normal;font-variant-numeric:tabular-nums}
 html[data-menu-theme="editorial"] .signal-product-row{min-inline-size:0;border-block-end:1px solid var(--signal-line)}
 html[data-menu-theme="editorial"] .signal-product-card-wrap{display:grid;gap:.5rem;min-inline-size:0}
 html[data-menu-theme="editorial"] .signal-product-card{display:grid;grid-template-columns:92px minmax(0,1fr);column-gap:.75rem;align-items:start;inline-size:100%;min-inline-size:0;padding-block:1rem;border:0;background:transparent;color:var(--signal-ink);text-align:start}
 html[data-menu-theme="editorial"] .signal-product-image{inline-size:92px;block-size:92px;aspect-ratio:1/1;flex:0 0 92px;overflow:hidden;border-radius:.9rem;background:#eceef1;object-fit:cover}
 html[data-menu-theme="editorial"] .signal-product-copy{display:flex;flex:1 1 auto;flex-direction:column;align-items:stretch;gap:.35rem;min-inline-size:0;padding-inline-start:0}
-html[data-menu-theme="editorial"] .signal-product-name{display:-webkit-box;inline-size:100%;min-inline-size:0;max-inline-size:100%;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;font-size:1.02rem;font-weight:750;line-height:1.5;overflow-wrap:normal;word-break:normal;unicode-bidi:plaintext;text-wrap:pretty}
+html[data-menu-theme="editorial"] .signal-product-name{display:-webkit-box;inline-size:100%;min-inline-size:0;max-inline-size:100%;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;font-size:1.02rem;font-weight:700;line-height:1.5;overflow-wrap:normal;word-break:normal;unicode-bidi:plaintext;text-wrap:pretty}
 html[data-menu-theme="editorial"] .signal-product-description{display:-webkit-box;inline-size:100%;min-inline-size:0;max-inline-size:100%;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;color:var(--signal-muted);font-size:.8rem;line-height:1.75;overflow-wrap:normal;word-break:normal;unicode-bidi:plaintext;text-wrap:pretty}
 html[data-menu-theme="editorial"] .signal-product-price-row{display:block;inline-size:100%;min-inline-size:0;max-inline-size:100%;padding-block-start:.05rem}
-html[data-menu-theme="editorial"] .signal-product-price{display:inline-block;max-inline-size:100%;color:var(--signal-blue)!important;font-weight:800;direction:ltr!important;unicode-bidi:isolate;white-space:nowrap;overflow-wrap:normal;word-break:normal;font-variant-numeric:tabular-nums}
+html[data-menu-theme="editorial"] .signal-product-price{display:inline-block;max-inline-size:100%;color:var(--signal-blue)!important;font-weight:700;direction:ltr!important;unicode-bidi:isolate;white-space:nowrap;overflow-wrap:normal;word-break:normal;font-variant-numeric:tabular-nums}
 html[data-menu-theme="editorial"] .signal-product-tags{display:flex;inline-size:100%;flex-wrap:wrap;gap:.35rem;min-inline-size:0;max-inline-size:100%}
 html[data-menu-theme="editorial"] .signal-product-tags>*{border-color:var(--signal-line);background:#f0f1f3;color:var(--signal-muted)}
 html[data-menu-theme="editorial"] .signal-quick-add{position:static;justify-self:start;min-inline-size:2.75rem;min-block-size:2.75rem;display:inline-flex;align-items:center;justify-content:center;gap:.35rem;padding-inline:.8rem;border:1px solid var(--signal-line);border-radius:999px;background:var(--signal-ink);color:#fff;box-shadow:0 10px 24px rgb(16 24 39/.12);touch-action:manipulation}
@@ -79,14 +79,14 @@ html[data-menu-theme="editorial"] .signal-hours-grid>div{min-inline-size:0;displ
 html[data-menu-theme="editorial"] .signal-address{display:flex;align-items:flex-start;gap:.45rem;margin-block-start:1rem;color:var(--signal-muted);font-size:.75rem;line-height:1.8}
 html[data-menu-theme="editorial"] .signal-footer{border-block-start:1px solid var(--signal-line);background:var(--signal-ink);color:#fff}
 html[data-menu-theme="editorial"] .signal-footer-inner{inline-size:min(100%,88rem);margin-inline:auto;padding:3rem clamp(.9rem,3vw,2rem) calc(3rem + env(safe-area-inset-bottom))}
-html[data-menu-theme="editorial"] .signal-footer-title{margin:0;font-family:var(--menu-display-font);font-size:clamp(2rem,6vw,4.5rem);line-height:1.05;font-weight:750;letter-spacing:-.04em}
+html[data-menu-theme="editorial"] .signal-footer-title{margin:0;font-family:var(--menu-display-font);font-size:clamp(2rem,6vw,4.5rem);line-height:1.05;font-weight:700;letter-spacing:-.04em}
 html[data-menu-theme="editorial"] .signal-footer-copy{max-inline-size:44rem;margin:1rem 0 0;color:rgb(255 255 255/.72);font-size:.85rem;line-height:1.9}
 html[data-menu-theme="editorial"] .signal-footer-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin-block-start:2rem;border-block-start:1px solid rgb(255 255 255/.18)}
 html[data-menu-theme="editorial"] .signal-footer-grid>div{min-inline-size:0;padding:1rem 0;border-block-end:1px solid rgb(255 255 255/.18)}
-html[data-menu-theme="editorial"] .signal-footer-label{margin:0;color:var(--signal-warm);font-size:.65rem;font-weight:800}
+html[data-menu-theme="editorial"] .signal-footer-label{margin:0;color:var(--signal-warm);font-size:.65rem;font-weight:700}
 html[data-menu-theme="editorial"] .signal-footer-grid p:last-child{margin:.45rem 0 0;color:rgb(255 255 255/.74);font-size:.78rem;line-height:1.8}
-html[data-menu-theme="editorial"] .signal-cart-trigger{position:fixed;z-index:35;inset-inline-start:50%;inset-block-end:max(.7rem,env(safe-area-inset-bottom));transform:translateX(-50%);display:inline-flex;align-items:center;justify-content:center;gap:.65rem;min-block-size:3.35rem;min-inline-size:min(90vw,24rem);padding:.45rem 1rem;border:1px solid var(--signal-ink);border-radius:999px;background:var(--signal-ink);color:#fff;box-shadow:0 18px 44px rgb(16 24 39/.22)}
-html[data-menu-theme="editorial"] .signal-cart-count{min-inline-size:1.65rem;block-size:1.65rem;display:grid;place-items:center;border-radius:999px;background:var(--signal-warm);color:var(--signal-ink);font-size:.7rem;font-weight:850;font-variant-numeric:tabular-nums}
+html[data-menu-theme="editorial"] .signal-cart-trigger{position:fixed;z-index:35;left:50%;inset-block-end:max(.7rem,env(safe-area-inset-bottom));transform:translateX(-50%);display:inline-flex;align-items:center;justify-content:center;gap:.65rem;min-block-size:3.35rem;min-inline-size:min(90vw,24rem);padding:.45rem 1rem;border:1px solid var(--signal-ink);border-radius:999px;background:var(--signal-ink);color:#fff;box-shadow:0 18px 44px rgb(16 24 39/.22)}
+html[data-menu-theme="editorial"] .signal-cart-count{min-inline-size:1.65rem;block-size:1.65rem;display:grid;place-items:center;border-radius:999px;background:var(--signal-warm);color:var(--signal-ink);font-size:.7rem;font-weight:700;font-variant-numeric:tabular-nums}
 html[data-menu-theme="editorial"] .signal-dialog,html[data-menu-theme="editorial"] .signal-cart,html[data-menu-theme="editorial"] .signal-success{border:1px solid var(--signal-line);border-radius:1rem;background:var(--signal-surface);color:var(--signal-ink)}
 html[data-menu-theme="editorial"] .signal-dialog-header{background:color-mix(in srgb,var(--signal-surface) 94%,transparent);backdrop-filter:blur(14px)}
 html[data-menu-theme="editorial"] .signal-dialog :where(input,textarea,select),html[data-menu-theme="editorial"] .signal-cart :where(input,textarea,select){border-color:var(--signal-line);background:#f0f1f3;color:var(--signal-ink)}
@@ -104,13 +104,13 @@ html[data-menu-theme="editorial"] .signal-featured-image{display:block;inline-si
 html[data-menu-theme="editorial"] .signal-featured-card .signal-card-copy{padding:1rem}
 html[data-menu-theme="editorial"] .signal-featured-card:focus-visible{outline:2px solid var(--signal-blue);outline-offset:3px}
 @media (max-width: 700px){
-  html[data-menu-theme="editorial"] .signal-hero{grid-template-columns:1fr;gap:1rem;padding:1rem .9rem 1.25rem}
+  html[data-menu-theme="editorial"] .signal-hero{grid-template-columns:1fr;gap:.6rem;padding:.85rem .9rem .9rem}
   html[data-menu-theme="editorial"] .signal-hero-copy{order:1;padding-block:.35rem;gap:.75rem}
   html[data-menu-theme="editorial"] .signal-brand-row{gap:.75rem}
   html[data-menu-theme="editorial"] .signal-brand-logo{inline-size:3.75rem!important;block-size:3.75rem!important;min-inline-size:3.75rem!important;min-block-size:3.75rem!important;border-radius:.85rem}
-  html[data-menu-theme="editorial"] .signal-brand-row h1{font-size:clamp(2rem,10vw,3.25rem);max-inline-size:12ch}
-  html[data-menu-theme="editorial"] .signal-tagline{margin-top:.45rem;font-size:.8rem;line-height:1.65}
-  html[data-menu-theme="editorial"] .signal-hero-media{order:2;aspect-ratio:16/7;max-block-size:11rem;border-radius:1rem}
+  html[data-menu-theme="editorial"] .signal-brand-row h1{font-size:clamp(1.65rem,8vw,2.4rem);max-inline-size:14ch;line-height:1.15}
+  html[data-menu-theme="editorial"] .signal-tagline{margin-top:.35rem;font-size:.82rem;line-height:1.6;display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
+  html[data-menu-theme="editorial"] .signal-hero-media{order:2;aspect-ratio:16/6;max-block-size:7.5rem;border-radius:1rem}
   html[data-menu-theme="editorial"] .signal-featured-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
   html[data-menu-theme="editorial"] .signal-featured-card .signal-card-copy{padding:.75rem}
 }
@@ -127,3 +127,6 @@ html[data-menu-theme="editorial"] .signal-featured-card:focus-visible{outline:2p
 html[data-menu-theme="editorial"] .signal-categories .signal-offers-filter { min-block-size: 2.75rem; border-color: var(--signal-blue); background: color-mix(in srgb, var(--signal-blue) 12%, transparent); color: var(--signal-blue); box-shadow: 0 8px 20px rgb(0 0 0 / .06); }
 html[data-menu-theme="editorial"] .signal-categories .signal-offers-filter[aria-pressed="true"] { border-color: var(--signal-blue); background: var(--signal-blue); color: #fff; }
 html[data-menu-theme="editorial"] .signal-categories .signal-offers-filter:focus-visible { outline: 2px solid var(--signal-blue); outline-offset: 2px; }
+
+/* Batch C: first menu section starts sooner on phones. */
+@media (max-width:700px){html[data-menu-theme="editorial"] .signal-main>section{padding-block:1.4rem}html[data-menu-theme="editorial"] .signal-search-inner{padding-block:.55rem;gap:.5rem}}

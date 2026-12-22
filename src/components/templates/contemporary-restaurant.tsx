@@ -6,6 +6,7 @@ import { MenuBadge, MenuMedia, MenuPrice } from "@/components/menu";
 import { PublicActionLinks } from "@/components/public-action-links";
 import { useLang } from "@/lib/lang";
 import { getFeaturedProducts } from "@/lib/menu/presentation";
+import { tenantAccentStyle } from "@/lib/theme/accent-contrast";
 import { recordPublicEvent } from "@/lib/menu/public";
 import { submitPublicOrder } from "@/lib/menu/order-public";
 import { getQuickAddDecision, quickAddKey } from "@/lib/menu/quick-add";
@@ -79,7 +80,7 @@ export function ContemporaryRestaurantTemplate({ menu, preview = false }: Props)
   };
   const addSimpleProduct = (product: Product) => { if (getQuickAddDecision(product, menu.productOptions?.[product.id]) !== "eligible") return; addToCart({ key: quickAddKey(product.id), product, options: menu.productOptions?.[product.id] ?? { variants: [], groups: [], options: [] }, variantId: "", modifierOptionIds: [], unitPrice: product.price, quantity: 1 }); };
   const submit = async (customer: { name: string; phone: string; email: string; notes: string }) => { setSubmitting(true); setError(""); const result = await submitPublicOrder({ data: { slug: tenant.slug, branchSlug: branch.slug, source: new URLSearchParams(window.location.search).get("src") === "qr" ? "qr" : "web", customerName: customer.name, customerPhone: customer.phone, customerEmail: customer.email, notes: customer.notes, items: cart.map((item) => ({ productId: item.product.id, quantity: item.quantity, selected: { variantId: item.variantId || null, modifierOptionIds: item.modifierOptionIds } })) } }); setSubmitting(false); if (!result.ok) { setError(result.error); return; } setCart([]); setCartOpen(false); setSuccess({ number: result.data.orderNumber, total: result.data.total }); };
-  return <div className="menu-public-shell min-h-dvh bg-paper text-ink" data-editorial-root="true" style={{ "--menu-accent": tenant.accentColor, "--menu-ink": tenant.primaryColor } as React.CSSProperties}>
+  return <div className="menu-public-shell min-h-dvh bg-paper text-ink" data-editorial-root="true" style={{ ...tenantAccentStyle(tenant.accentColor), "--menu-ink": tenant.primaryColor } as React.CSSProperties}>
     <div className="editorial-topbar">
       <div className="editorial-topbar-inner">
         <button

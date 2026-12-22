@@ -2,14 +2,13 @@
 // The WhatsApp number is the same support number already published in the
 // marketing footer (a source-contract test keeps the two in sync).
 //
-// OWNER DECISIONS STILL OPEN (do not treat as final):
-// - Price: intentionally not shown; the offer asks for a quote until Ahmed
-//   approves a fixed price.
-// - Turnaround: 48 hours is proposed copy, editable in one place below.
+// Owner-approved 2026-12-22: ready within 48 hours of receiving the complete
+// menu, quote-only («اطلب عرضاً») with no displayed price. Price stays
+// unshown until Ahmed approves a fixed price.
 
 export const SUPPORT_WHATSAPP_NUMBER = "966549598318";
 
-/** Proposed turnaround in hours; owner-editable, not yet an approved promise. */
+/** Owner-approved turnaround promise in hours (approved 2026-12-22). */
 export const MANAGED_SETUP_TURNAROUND_HOURS = 48;
 
 export function managedSetupWhatsAppUrl(lang: "ar" | "en"): string {
