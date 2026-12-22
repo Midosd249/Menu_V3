@@ -50,17 +50,17 @@ test("funnel counts stages, conversions and drop-offs", () => {
     funnel.stages.map((stage) => [stage.id, stage.count]),
     [
       ["registered", 5],
-      ["emailVerified", 4],
       ["workspace", 3],
       ["firstProduct", 2],
       ["published", 2],
       ["paid", 1],
     ],
   );
-  const workspace = funnel.stages[2];
-  assert.equal(workspace.conversionFromPrevious, 3 / 4);
+  const workspace = funnel.stages[1];
+  assert.equal(funnel.emailVerifiedCount, 4);
+  assert.equal(workspace.conversionFromPrevious, 3 / 5);
   assert.equal(workspace.conversionFromRegistered, 3 / 5);
-  assert.equal(workspace.droppedFromPrevious, 1);
+  assert.equal(workspace.droppedFromPrevious, 2);
   assert.equal(funnel.stages[0].conversionFromPrevious, null);
 });
 
@@ -93,7 +93,6 @@ test("median transition only where real timestamps exist", () => {
   assert.equal(byId.workspace.medianHoursFromPrevious, 2);
   assert.equal(byId.firstProduct.medianHoursFromPrevious, 6);
   // No stored timestamps for these milestones: UNKNOWN, never invented.
-  assert.equal(byId.emailVerified.medianHoursFromPrevious, null);
   assert.equal(byId.published.medianHoursFromPrevious, null);
   assert.equal(byId.paid.medianHoursFromPrevious, null);
 });
@@ -141,4 +140,22 @@ test("funnel server function is platform-admin gated and returns aggregates only
   assert.ok(!source.includes('"email"'), "no email column selected");
   assert.ok(!source.includes("phoneNumber"), "no phone column selected");
   assert.ok(source.includes("monthly_price_sar > 0"), "paid means a priced plan");
+});
+
+test("unverified workspace creators never produce conversion above 100%", () => {
+  const funnel = buildActivationFunnel(
+    [
+      account({ workspaceAt: "2026-12-01T13:00:00.000Z" }),
+      account({ workspaceAt: "2026-12-01T14:00:00.000Z", published: true }),
+      account({ emailVerified: true }),
+    ],
+    null,
+    NOW,
+  );
+  assert.equal(funnel.emailVerifiedCount, 1);
+  for (const stage of funnel.stages) {
+    assert.ok((stage.conversionFromPrevious ?? 0) <= 1, stage.id);
+  }
+  const counts = funnel.stages.map((stage) => stage.count);
+  assert.deepEqual(counts, [...counts].sort((a, b) => b - a), "monotonic");
 });

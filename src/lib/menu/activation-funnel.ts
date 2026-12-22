@@ -27,7 +27,6 @@ export type FunnelAccountFacts = {
 
 export type FunnelStageId =
   | "registered"
-  | "emailVerified"
   | "workspace"
   | "firstProduct"
   | "published"
@@ -49,12 +48,14 @@ export type FunnelStage = {
 export type ActivationFunnel = {
   rangeDays: FunnelRangeDays;
   cohortSize: number;
+  /** Side metric, not a funnel stage: verification is not a prerequisite
+   * for creating a workspace, so sequencing it produced >100% rates. */
+  emailVerifiedCount: number;
   stages: FunnelStage[];
 };
 
 const STAGE_ORDER: FunnelStageId[] = [
   "registered",
-  "emailVerified",
   "workspace",
   "firstProduct",
   "published",
@@ -65,8 +66,6 @@ function reached(account: FunnelAccountFacts, stage: FunnelStageId): boolean {
   switch (stage) {
     case "registered":
       return true;
-    case "emailVerified":
-      return account.emailVerified;
     case "workspace":
       return account.workspaceAt !== null;
     case "firstProduct":
@@ -120,8 +119,13 @@ export function buildActivationFunnel(
     return cutoff === null || registered >= cutoff;
   });
 
-  const counts = STAGE_ORDER.map(
-    (stage) => cohort.filter((account) => reached(account, stage)).length,
+  // Cumulative/nested: an account counts at a stage only if it reached
+  // every earlier stage, so counts are monotonic and no conversion can
+  // exceed 100% (e.g. published after deleting all products).
+  const counts = STAGE_ORDER.map((stage, index) =>
+    cohort.filter((account) =>
+      STAGE_ORDER.slice(0, index + 1).every((earlier) => reached(account, earlier)),
+    ).length,
   );
 
   const stages: FunnelStage[] = STAGE_ORDER.map((id, index) => {
@@ -138,5 +142,5 @@ export function buildActivationFunnel(
     };
   });
 
-  return { rangeDays, cohortSize: cohort.length, stages };
+  return { rangeDays, cohortSize: cohort.length, emailVerifiedCount: cohort.filter((a) => a.emailVerified).length, stages };
 }
