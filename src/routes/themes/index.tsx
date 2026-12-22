@@ -3,6 +3,8 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useLang } from "@/lib/lang";
 import { MENU_THEMES } from "@/lib/theme";
+import { MenuunLogo } from "@/components/menuun-logo";
+import { MarketingFooter } from "@/components/marketing-footer";
 
 export const Route = createFileRoute("/themes/")({ component: ThemesPage });
 
@@ -10,13 +12,16 @@ function ThemesPage() {
   const [qr, setQr] = useState<Record<string, string>>({});
   const { lang } = useLang();
   return (
-    <main className="min-h-dvh bg-paper px-5 py-10 text-ink sm:py-16">
-      <div className="mx-auto max-w-6xl">
+    <main className="min-h-dvh bg-paper text-ink">
+      <div className="mx-auto max-w-6xl px-5 py-10 sm:py-16">
         <header className="mb-10 grid gap-5">
-          <Link to="/" className="w-fit text-sm text-muted hover:text-ink">← {lang === "ar" ? "العودة للرئيسية" : "Back home"}</Link>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Link to="/" aria-label={lang === "ar" ? "Menuun — الصفحة الرئيسية" : "Menuun — home"} className="inline-flex min-h-10 items-center"><MenuunLogo lang={lang} className="h-9 w-auto sm:h-10" /></Link>
+            <Link to="/login" search={{ mode: "signup" } as never} className="inline-flex min-h-11 items-center rounded-xl bg-ink px-4 text-sm font-medium text-paper">{lang === "ar" ? "ابدأ مجانًا" : "Start free"}</Link>
+          </div>
           <div className="flex flex-wrap items-end justify-between gap-5">
             <div className="grid gap-3">
-              <div className="flex items-center gap-2 text-sm font-semibold text-accent"><Sparkles className="size-4" />Menuun Visual Themes</div>
+              <div className="flex items-center gap-2 text-sm font-semibold text-accent"><Sparkles className="size-4" />{lang === "ar" ? "تصاميم Menuun الخمسة" : "Menuun visual themes"}</div>
               <h1 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">{lang === "ar" ? "اختر شخصية المنيو، لا مجرد لون." : "Choose a menu personality, not just a color."}</h1>
               <p className="max-w-2xl leading-7 text-ink-soft">{lang === "ar" ? "خمسة أنظمة تصميم تستخدم نفس بيانات المطعم، لكن تختلف في الإيقاع، الكثافة، الصور، الحضور البصري وطريقة تقديم الأصناف. جميع الثيمات الحالية متاحة دون بوابة اصطناعية." : "Five design systems use the same restaurant data while differing in rhythm, density, imagery, visual presence, and product presentation. All current themes remain available without an artificial gate."}</p>
             </div>
@@ -30,7 +35,7 @@ function ThemesPage() {
               <div className={`menu-theme-preview ${theme.preview.className} relative min-h-[220px] overflow-hidden`}>
                 {theme.preview.image ? <img src={theme.preview.image} alt="" loading={index === 0 ? "eager" : "lazy"} decoding="async" fetchPriority={index === 0 ? "high" : "low"} className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" /> : null}
                 <div className="absolute inset-0 bg-gradient-to-b from-black/5 to-black/70" />
-                <div className="relative z-10 flex h-full min-h-[220px] flex-col justify-between p-5 text-white"><div className="flex items-center justify-between gap-3"><span className="text-[10px] uppercase tracking-[.18em] opacity-80">{String(index + 1).padStart(2, "0")} · {theme.key}</span><span className="rounded-full border border-white/30 bg-black/20 px-2 py-1 text-[10px] font-semibold backdrop-blur">{lang === "ar" ? "متاح" : "Available"}</span></div><strong className="font-display text-3xl font-semibold drop-shadow-md">{lang === "ar" ? theme.name.ar : theme.name.en}</strong></div>
+                <div className="relative z-10 flex h-full min-h-[220px] flex-col justify-between p-5 text-white"><div className="flex items-center justify-between gap-3"><span className="text-[10px] opacity-80">{String(index + 1).padStart(2, "0")} / {MENU_THEMES.length}</span><span className="rounded-full border border-white/30 bg-black/20 px-2 py-1 text-[10px] font-semibold backdrop-blur">{lang === "ar" ? "متاح" : "Available"}</span></div><strong className="font-display text-3xl font-semibold drop-shadow-md">{lang === "ar" ? theme.name.ar : theme.name.en}</strong></div>
               </div>
               <div className="grid gap-4 p-5">
                 <div><h2 className="font-semibold">{lang === "ar" ? theme.name.ar : theme.name.en}</h2><p className="mt-1 text-xs font-medium text-accent">{lang === "ar" ? theme.promise.ar : theme.promise.en}</p><p className="mt-2 text-sm leading-6 text-muted">{lang === "ar" ? theme.description.ar : theme.description.en}</p></div>
@@ -44,14 +49,15 @@ function ThemesPage() {
                   {qr[theme.key] ? <img src={qr[theme.key]} alt={lang === "ar" ? `رمز QR لمعاينة ${theme.name.ar}` : `QR code for ${theme.name.en} preview`} className="mx-auto size-28 rounded-lg bg-white p-2" /> : <button type="button" className="min-h-10 rounded-lg border border-line bg-paper text-xs font-medium" onClick={() => { void import("qrcode").then((QR) => QR.toDataURL(`${window.location.origin}/m/nafas?theme=${encodeURIComponent(theme.key)}&src=theme-preview`, { width: 420, margin: 2 })).then((data) => setQr((current) => ({ ...current, [theme.key]: data }))); }}>{lang === "ar" ? "إظهار رمز QR" : "Show QR code"}</button>}
                   <p className="text-[11px] leading-5 text-muted">{lang === "ar" ? "يفتح نفس المنيو التجريبية عبر مسار الضيف الحقيقي، وليس نسخة ثابتة." : "Opens the same demo menu through the real guest route, not a static mock."}</p>
                 </div>
-                <Link to="/" className="inline-flex h-10 items-center justify-center rounded-xl text-xs text-muted hover:text-ink">{lang === "ar" ? "اختيار من الرئيسية" : "Choose from home"}</Link>
+                <Link to="/login" search={{ mode: "signup", theme: theme.key } as never} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-ink text-sm font-medium text-paper">{lang === "ar" ? `ابدأ بتصميم ${theme.name.ar}` : `Start with ${theme.name.en}`}</Link>
               </div>
             </article>
           ))}
         </section>
 
-        <aside className="mt-8 rounded-2xl border border-line bg-sand/45 p-5 text-sm leading-7 text-ink-soft"><strong className="text-ink">{lang === "ar" ? "ملاحظة" : "Note"}</strong><p>{lang === "ar" ? "التصميم يغيّر تجربة العرض فقط؛ بيانات المطعم، الفروع، الصلاحيات، التحليلات ونظام النشر تبقى ضمن بنية Menuun الحالية." : "Themes change presentation only; restaurant data, branches, permissions, analytics, and publishing remain within the existing Menuun architecture."}</p></aside>
+        <aside className="mt-8 rounded-2xl border border-line bg-sand/45 p-5 text-sm leading-7 text-ink-soft"><strong className="text-ink">{lang === "ar" ? "ملاحظة" : "Note"}</strong><p>{lang === "ar" ? "التصميم يغيّر تجربة العرض فقط؛ أصنافك وفروعك وأسعارك تبقى كما هي عند التبديل بين التصاميم." : "Themes change presentation only; your items, branches, and prices stay as they are when you switch themes."}</p></aside>
       </div>
+      <MarketingFooter />
     </main>
   );
 }

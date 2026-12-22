@@ -53,6 +53,8 @@ function SettingsPage() {
   const flash = useStudioFlash();
   const tenant = snapshot.tenant;
   const publicHref = `/m/${tenant.slug}${snapshot.branches[0] ? `/${snapshot.branches[0].slug}` : ""}`;
+  const completion = deriveMenuCompletion(snapshot);
+  const [copied, setCopied] = useState(false);
 
   return (
     <div className="mx-auto grid max-w-2xl gap-6">
@@ -62,20 +64,6 @@ function SettingsPage() {
           {tenant.isPublished ? t(copy.state.published, lang) : t(copy.state.draft, lang)}
         </p>
       </div>
-
-      <section className="grid gap-3 rounded-xl border border-line p-5">
-        <h2 className="font-medium">{lang === "ar" ? "الفوترة" : "Billing"}</h2>
-        <p className="text-sm text-ink-soft">
-          {lang === "ar"
-            ? "راجع خطتك وفواتير الاشتراك الصادرة، ثم اطبع الفاتورة أو شاركها عبر واتساب. لا يوجد تحصيل تلقائي من هذه الصفحة."
-            : "Review your plan and issued subscription invoices, then print or share an invoice through WhatsApp. No automatic collection happens here."}
-        </p>
-        <div>
-          <Button asChild variant="outline">
-            <Link to="/studio/billing">{lang === "ar" ? "فتح الفوترة والفواتير" : "Open billing & invoices"}</Link>
-          </Button>
-        </div>
-      </section>
 
       <section id="publishing" className="grid scroll-mt-6 gap-3 rounded-xl border border-line p-5">
         <h2 className="font-medium">{lang === "ar" ? "النشر" : "Publishing"}</h2>
@@ -91,7 +79,6 @@ function SettingsPage() {
         {!tenant.isPublished ? (
           <p className="text-sm leading-6 text-muted">
             {(() => {
-              const completion = deriveMenuCompletion(snapshot);
               if (!completion.publishReady) {
                 return lang === "ar"
                   ? "للنشر تحتاج تصنيفاً واحداً وصنفاً متاحاً واحداً على الأقل. أسرع طريق: صوّر منيوك الحالي من صفحة الاستيراد."
@@ -107,8 +94,13 @@ function SettingsPage() {
         <div className="flex flex-wrap gap-2">
           <Button
             type="button"
-            disabled={flash.busy}
-            onClick={() => void flash.run(() => updateTenant({ data: { isPublished: !tenant.isPublished } }))}
+            variant={tenant.isPublished ? "outline" : "default"}
+            disabled={flash.busy || (!tenant.isPublished && !completion.publishReady)}
+            aria-describedby={!tenant.isPublished && !completion.publishReady ? "publish-blocked-hint" : undefined}
+            onClick={() => {
+              if (tenant.isPublished && !window.confirm(lang === "ar" ? "سيختفي المنيو عن الضيوف فوراً ولن تعمل روابط QR حتى تعيد النشر. إلغاء النشر؟" : "Guests will no longer see the menu and QR links will stop working until you republish. Unpublish?")) return;
+              void flash.run(() => updateTenant({ data: { isPublished: !tenant.isPublished } }));
+            }}
           >
             {tenant.isPublished ? t(copy.studio.unpublish, lang) : t(copy.studio.publish, lang)}
           </Button>
@@ -121,6 +113,21 @@ function SettingsPage() {
             </Button>
           ) : null}
         </div>
+        {!tenant.isPublished && !completion.publishReady ? <p id="publish-blocked-hint" className="text-xs text-muted">{lang === "ar" ? "زر النشر معطّل حتى يكتمل تصنيف واحد وصنف متاح واحد على الأقل." : "Publish stays disabled until you have at least one category and one available item."}</p> : null}
+      </section>
+
+      <section className="grid gap-3 rounded-xl border border-line p-5">
+        <h2 className="font-medium">{lang === "ar" ? "الفوترة" : "Billing"}</h2>
+        <p className="text-sm text-ink-soft">
+          {lang === "ar"
+            ? "راجع خطتك وفواتير الاشتراك الصادرة، ثم اطبع الفاتورة أو شاركها عبر واتساب. لا يوجد تحصيل تلقائي من هذه الصفحة."
+            : "Review your plan and issued subscription invoices, then print or share an invoice through WhatsApp. No automatic collection happens here."}
+        </p>
+        <div>
+          <Button asChild variant="outline">
+            <Link to="/studio/billing">{lang === "ar" ? "فتح الفوترة والفواتير" : "Open billing & invoices"}</Link>
+          </Button>
+        </div>
       </section>
 
       <section className="grid gap-3 rounded-xl border border-line p-5">
@@ -128,6 +135,7 @@ function SettingsPage() {
         <Field label={lang === "ar" ? "الرابط العام" : "Public URL"}>
           <Input readOnly value={typeof window !== "undefined" ? `${window.location.origin}${publicHref}` : publicHref} />
         </Field>
+        <div className="flex items-center gap-2"><Button type="button" variant="outline" onClick={() => { void navigator.clipboard?.writeText(`${window.location.origin}${publicHref}`).then(() => setCopied(true)).catch(() => setCopied(false)); }}>{lang === "ar" ? "نسخ الرابط" : "Copy link"}</Button>{copied ? <span role="status" className="text-sm text-good">{lang === "ar" ? "تم النسخ" : "Copied"}</span> : null}</div>
         <p className="text-xs text-muted">
           {lang === "ar" ? "تغيير الرابط غير متاح بعد النشر لتفادي كسر رموز QR المطبوعة." : "The slug stays stable so printed QR codes keep working."}
         </p>
@@ -136,7 +144,7 @@ function SettingsPage() {
       <AccountSecurity lang={lang} />
 
       <section className="grid gap-2 rounded-xl border border-line p-5 text-sm text-ink-soft">
-        <p>{lang === "ar" ? "صلاحيتك:" : "Your role:"} {snapshot.role}</p>
+        <p>{lang === "ar" ? "صلاحيتك:" : "Your role:"} {lang === "ar" ? ({ owner: "مالك", admin: "مسؤول", editor: "محرر", staff: "موظف" } as Record<string, string>)[snapshot.role] ?? snapshot.role : snapshot.role}</p>
         <p>{snapshot.members.length} {lang === "ar" ? "أعضاء" : "members"}</p>
       </section>
     </div>

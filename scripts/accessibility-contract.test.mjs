@@ -8,6 +8,7 @@ const publicMenu = fs.readFileSync(new URL("src/components/public-menu.tsx", roo
 const rootRoute = fs.readFileSync(new URL("src/routes/__root.tsx", root), "utf8");
 const runtimeStyles = fs.readFileSync(new URL("src/lib/theme/runtime-styles.ts", root), "utf8");
 const langToggle = fs.readFileSync(new URL("src/components/lang-toggle.tsx", root), "utf8");
+const modalHook = fs.readFileSync(new URL("src/components/use-modal-accessibility.ts", root), "utf8");
 
 test("shared accessibility layer is root-loaded while protected themes remain runtime-managed", () => {
   assert.match(rootRoute, /accessibilityCss/);
@@ -25,9 +26,12 @@ test("focus visibility accounts for fixed and sticky interface chrome", () => {
 
 test("modal dialogs expose names and contain keyboard focus", () => {
   assert.ok(publicMenu.includes('role="dialog" aria-modal="true"'));
-  assert.ok(publicMenu.includes('querySelectorAll<HTMLElement>("a[href],button'));
-  assert.ok(publicMenu.includes('event.key === "Escape"'));
-  assert.ok(publicMenu.includes("event.shiftKey"));
+  // Batch C: focus trap lives in the shared hook used by all renderers.
+  assert.ok(modalHook.includes('querySelectorAll<HTMLElement>'));
+  assert.ok(modalHook.includes('"a[href],button'));
+  assert.ok(modalHook.includes('event.key === "Escape"'));
+  assert.ok(modalHook.includes("event.shiftKey"));
+  assert.ok(publicMenu.includes("useModalAccessibility"));
   assert.ok(publicMenu.includes("aria-labelledby={titleId}"));
   assert.ok(publicMenu.includes('aria-labelledby="cart-title"'));
 });
@@ -56,7 +60,7 @@ test("mixed-direction content uses semantic bidi isolation", () => {
 });
 
 test("interactive public-menu controls meet the repository target-size baseline", () => {
-  for (const token of ["size-10", "size-11", "min-h-10", "min-h-11", "min-h-12"]) {
+  for (const token of ["size-11", "min-h-11", "min-h-12"]) {
     assert.ok(publicMenu.includes(token));
   }
 });

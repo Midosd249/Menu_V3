@@ -16,13 +16,16 @@ test("registration exposes account fields; brand setup stays in onboarding", () 
     'name="phone"',
     'name="identity"',
     'name="password"',
-    'name="confirmPassword"',
   ]) assert.ok(login.includes(field), `missing registration field: ${field}`);
   assert.match(contract, /fullName: z\.string\(\)\.trim\(\)\.min\(2\)\.max\(100\)/);
   assert.match(contract, /phone: z\.string\(\)\.trim\(\)\.min\(8\)\.max\(30\)/);
   assert.match(contract, /email: z\.string\(\)\.trim\(\)\.email\(\)\.max\(320\)/);
   assert.match(contract, /password: z\.string\(\)\.min\(8\)\.max\(128\)/);
   assert.match(contract, /confirmPassword: z\.string\(\)\.min\(8\)\.max\(128\)/);
+  // Batch B: no separate confirm field in the UI; show/hide replaces it and
+  // the contract still receives a matching confirmation value.
+  assert.doesNotMatch(login, /name="confirmPassword"/);
+  assert.match(login, /confirmPassword: password/);
 });
 
 test("required-field validation is enforced before signup", () => {
@@ -31,16 +34,15 @@ test("required-field validation is enforced before signup", () => {
   assert.match(login, /name="phone"[^>]*required/);
   assert.match(login, /name="identity"[^>]*required/);
   assert.match(login, /name="password"[^>]*required/);
-  assert.match(login, /name="confirmPassword"[^>]*required/);
   assert.match(login, /customerRegistrationSchema\.safeParse/);
   assert.match(registration, /customerRegistrationSchema\.safeParse\(data\)/);
 });
 
-test("password confirmation mismatch is validated on both client and server", () => {
+test("password contract stays validated server-side; UI uses show/hide instead of confirm", () => {
   assert.match(contract, /data\.password === data\.confirmPassword/);
   assert.match(registration, /customerRegistrationSchema\.safeParse\(data\)/);
-  assert.match(login, /Passwords do not match/);
-  assert.match(login, /كلمتا المرور غير متطابقتين/);
+  assert.match(login, /showPassword \? "text" : "password"/);
+  assert.match(login, /8 أحرف على الأقل/);
 });
 
 test("Saudi phone remains normalized and invalid-phone rejection stays server-side", () => {

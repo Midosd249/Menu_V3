@@ -46,7 +46,7 @@ html[data-menu-theme="gallery"] .menu-public-shell>div.sticky>div>div:last-child
 html[data-menu-theme="gallery"] .menu-public-shell>div.sticky>div>div:last-child button[aria-pressed="true"]{background:var(--gallery-ink);color:var(--gallery-lime);border-color:var(--gallery-ink)}
 html[data-menu-theme="gallery"] .menu-public-shell>nav:not(.fixed){order:4;width:100%;border-bottom:1px solid var(--gallery-line);background:var(--gallery-cream)}
 html[data-menu-theme="gallery"] .menu-public-shell>nav:not(.fixed) a{min-height:2.75rem;color:#514c42;font-size:.78rem}
-html[data-menu-theme="gallery"] .menu-public-shell main{order:5;width:100%;max-width:80rem;margin-inline:auto;padding:3.5rem clamp(1rem,4vw,1.5rem) calc(7rem + env(safe-area-inset-bottom,0px));background:var(--gallery-cream);color:var(--gallery-ink);gap:3rem}
+html[data-menu-theme="gallery"] .menu-public-shell main{order:5;width:100%;max-width:80rem;margin-inline:auto;padding:1.5rem clamp(1rem,4vw,1.5rem) calc(7rem + env(safe-area-inset-bottom,0px));background:var(--gallery-cream);color:var(--gallery-ink);gap:3rem}
 html[data-menu-theme="gallery"] .menu-public-shell main>section{gap:1rem;scroll-margin-top:8rem}
 html[data-menu-theme="gallery"] .menu-public-shell main>section>h2{color:var(--gallery-ink);font-size:clamp(1.4rem,4vw,2.25rem);line-height:1.2;font-weight:800}
 html[data-menu-theme="gallery"] .menu-public-shell main>section>h2::after{content:"";display:block;width:2.4rem;height:.16rem;margin-top:.55rem;border-radius:999px;background:var(--gallery-tomato)}
@@ -71,8 +71,13 @@ html[data-menu-theme="gallery"] .menu-public-shell main ul>li>div>button:not(.pu
 html[data-menu-theme="gallery"] .menu-public-shell main ul>li>div>button:not(.public-menu-quick-add):not(.public-menu-options-action)>:last-child{display:grid;align-content:center;gap:.2rem;min-width:0;padding:.9rem .15rem .1rem!important;background:transparent!important;border:0!important;box-shadow:none!important;overflow:visible!important}
 html[data-menu-theme="gallery"] .menu-public-shell main ul>li>div>button:not(.public-menu-quick-add):not(.public-menu-options-action)>:last-child>:first-child{color:inherit;font-size:1.05rem;line-height:1.35;font-weight:800;overflow-wrap:anywhere}
 html[data-menu-theme="gallery"] .menu-public-shell main ul>li>div>button:not(.public-menu-quick-add):not(.public-menu-options-action)>:last-child>:nth-child(2){color:inherit;opacity:.76;font-size:.82rem;line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-html[data-menu-theme="gallery"] .menu-public-shell main ul>li>div>button:not(.public-menu-quick-add):not(.public-menu-options-action)>:last-child>:nth-child(3){margin-top:.15rem;color:var(--gallery-tomato);font-size:.85rem;font-weight:850;direction:ltr;unicode-bidi:isolate}
-html[data-menu-theme="gallery"] .menu-public-shell main ul>li:nth-child(4n+4)>div>button:not(.public-menu-quick-add):not(.public-menu-options-action)>:last-child>:nth-child(3),html[data-menu-theme="gallery"] .menu-public-shell main ul>li:nth-child(7n)>div>button:not(.public-menu-quick-add):not(.public-menu-options-action)>:last-child>:nth-child(3){color:var(--gallery-lime)}
+html[data-menu-theme="gallery"] .menu-public-shell main ul>li>div>button:not(.public-menu-quick-add):not(.public-menu-options-action)>:last-child>:nth-child(3){margin-top:.15rem;color:#a93218;font-size:.85rem;font-weight:850;direction:ltr;unicode-bidi:isolate}
+html[data-menu-theme="gallery"] .menu-public-shell main ul>li:nth-child(4n+4)>div>button:not(.public-menu-quick-add):not(.public-menu-options-action)>:last-child>:nth-child(3){color:var(--gallery-ink)}
+html[data-menu-theme="gallery"] .menu-public-shell main ul>li:nth-child(7n)>div>button:not(.public-menu-quick-add):not(.public-menu-options-action)>:last-child>:nth-child(3){color:var(--gallery-lime)}
+/* Readable fixed price colors on every card surface (Batch A): paper, tomato, ink. */
+html[data-menu-theme="gallery"][data-menu-theme] .menu-public-shell main>section:not(:first-child) ul>li>div>button:not(.public-menu-quick-add):not(.public-menu-options-action)>span bdi{color:#a93218!important}
+html[data-menu-theme="gallery"][data-menu-theme] .menu-public-shell main>section:not(:first-child) ul>li:nth-child(4n+4)>div>button:not(.public-menu-quick-add):not(.public-menu-options-action)>span bdi{color:var(--gallery-ink)!important}
+html[data-menu-theme="gallery"][data-menu-theme] .menu-public-shell main>section:not(:first-child) ul>li:nth-child(7n)>div>button:not(.public-menu-quick-add):not(.public-menu-options-action)>span bdi{color:var(--gallery-lime)!important}
 html[data-menu-theme="gallery"] .menu-public-shell main ul>li>div>button:not(.public-menu-quick-add):not(.public-menu-options-action):hover{transform:translateY(-3px);box-shadow:8px 9px 0 var(--gallery-ink)!important}
 html[data-menu-theme="gallery"] .menu-public-shell main ul>li>div>button:not(.public-menu-quick-add):not(.public-menu-options-action):hover img{transform:scale(1.045)}
 html[data-menu-theme="gallery"] .menu-public-shell main ul>li>div .public-menu-quick-add,html[data-menu-theme="gallery"] .menu-public-shell main ul>li>div .public-menu-options-action{border-radius:999px!important;border:1px solid var(--gallery-ink)!important;min-height:2.7rem;font-weight:800}
@@ -88,3 +93,6 @@ html[data-menu-theme="gallery"] .gallery-canva-reference :where(a,button,input,t
 @media(min-width:1024px){html[data-menu-theme="gallery"] .menu-public-shell main ul{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:639px){html[data-menu-theme="gallery"] .gallery-canva-hero,html[data-menu-theme="gallery"] .gallery-canva-hero-copy{min-height:27rem}html[data-menu-theme="gallery"] .gallery-canva-hero-title{font-size:clamp(2rem,10vw,3.2rem)}}
 @media(prefers-reduced-motion:reduce){html[data-menu-theme="gallery"] .gallery-public-frame *{animation:none!important;transition-duration:.01ms!important}}
+
+/* Batch C: identity settled on the Canva lime/tomato/cream system;
+ * registry + preview now describe this same identity. */

@@ -31,11 +31,13 @@ export function Label({ className, ...props }: LabelHTMLAttributes<HTMLLabelElem
   return <label className={cn("block text-sm font-medium text-ink-soft", className)} {...props} />;
 }
 
-export function Field({ label, children }: { label: string; children: ReactNode }) {
+export function Field({ label, hint, error, errorId, children }: { label: string; hint?: string; error?: string; errorId?: string; children: ReactNode }) {
   return (
     <label className="grid gap-1.5 text-sm">
       <span className="font-medium text-ink-soft">{label}</span>
       {children}
+      {hint && !error ? <span className="text-xs leading-5 text-muted">{hint}</span> : null}
+      {error ? <span id={errorId} role="alert" className="text-xs font-medium leading-5 text-bad">{error}</span> : null}
     </label>
   );
 }

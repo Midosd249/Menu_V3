@@ -115,7 +115,12 @@ test("PH-01.3 keeps the self-serve authority server-side and does not use retire
   assert.doesNotMatch(onboarding, /\?new=1/);
   assert.match(onboarding, /provisionCustomerWorkspace/);
   assert.doesNotMatch(onboarding, /createSelfServeWorkspace/);
+  // Batch B: onboarding may read a theme/plan *preference* via the intent
+  // helpers, but never client storage as an authority source; the theme is
+  // re-validated by the provisioning schema enum server-side.
   assert.doesNotMatch(onboarding, /localStorage/);
+  assert.match(onboarding, /readStoredSignupIntent\(\)/);
+  assert.match(provisioning, /themeKey: z\.enum/);
   assert.doesNotMatch(onboarding, /tenantId\s*=/);
   assert.doesNotMatch(onboarding, /data\.role|role\s*:/);
   assert.doesNotMatch(owner, /self_serve_registration_grants/);

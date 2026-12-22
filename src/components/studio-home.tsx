@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowUpLeft, Clock3, Eye, MapPin, MessageCircle, ShoppingBag, TrendingUp, UtensilsCrossed } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { ActionCard, EmptyState, ErrorState, InsightCard, LoadingState, MetricRow, PageHeader, SectionHeader, StatusBadge } from "@/components/internal-design-system";
@@ -61,30 +61,25 @@ export function StudioHome() {
   const [analytics, setAnalytics] = useState<LoadState<OwnerAnalytics>>({ status: "loading" });
   const [orders, setOrders] = useState<LoadState<OrdersDashboard>>({ status: "loading" });
 
-  useEffect(() => {
-    let active = true;
-    void getOwnerAnalytics({ data: { days: 7 } })
-      .then((result) => {
-        if (!active) return;
-        setAnalytics(result.ok ? { status: "ready", data: result.data } : { status: "error", message: result.error });
-      })
-      .catch((error: unknown) => {
-        if (!active) return;
-        setAnalytics({ status: "error", message: error instanceof Error ? error.message : "تعذر تحميل الأداء" });
-      });
-    void getOrdersDashboard({ data: {} })
-      .then((result) => {
-        if (!active) return;
-        setOrders(result.ok ? { status: "ready", data: result.data } : { status: "error", message: result.error });
-      })
-      .catch((error: unknown) => {
-        if (!active) return;
-        setOrders({ status: "error", message: error instanceof Error ? error.message : "تعذر تحميل الطلبات" });
-      });
-    return () => {
-      active = false;
-    };
+  const loadAnalytics = useCallback(async () => {
+    setAnalytics({ status: "loading" });
+    try {
+      const result = await getOwnerAnalytics({ data: { days: 7 } });
+      setAnalytics(result.ok ? { status: "ready", data: result.data } : { status: "error", message: result.error });
+    } catch (error: unknown) {
+      setAnalytics({ status: "error", message: error instanceof Error ? error.message : "تعذر تحميل الأداء" });
+    }
   }, []);
+  const loadOrders = useCallback(async () => {
+    setOrders({ status: "loading" });
+    try {
+      const result = await getOrdersDashboard({ data: {} });
+      setOrders(result.ok ? { status: "ready", data: result.data } : { status: "error", message: result.error });
+    } catch (error: unknown) {
+      setOrders({ status: "error", message: error instanceof Error ? error.message : "تعذر تحميل الطلبات" });
+    }
+  }, []);
+  useEffect(() => { void loadAnalytics(); void loadOrders(); }, [loadAnalytics, loadOrders]);
 
   const advisor = useMemo<MenuGrowthAdvisor | null>(() => {
     if (analytics.status !== "ready") return null;
@@ -92,13 +87,6 @@ export function StudioHome() {
   }, [analytics, snapshot]);
 
   const attention = health.attention.filter((item) => hrefAllowed(item.href, role)).slice(0, 4);
-  const advisorAction = advisor?.actions.find((action) => hrefAllowed(action.href, role)) ?? null;
-  const primaryAction = attention[0] ?? advisorAction;
-  const primaryHref = primaryAction?.href ?? "/studio/growth";
-  const primaryTitle = primaryAction
-    ? (lang === "ar" ? primaryAction.titleAr : primaryAction.titleEn)
-    : lang === "ar" ? "راجع فرص النمو" : "Review growth opportunities";
-
   const availableProducts = products.filter((product) => product.isAvailable).length;
   const activeCategories = categories.filter((category) => category.isActive).length;
   const healthStatus = health.score >= 85 ? "success" : health.score >= 65 ? "warning" : "danger";
@@ -121,13 +109,13 @@ export function StudioHome() {
 
       <section aria-labelledby="home-performance-title" className="grid gap-3">
         <SectionHeader title={<span id="home-performance-title">{lang === "ar" ? "الأداء الحالي" : "Current performance"}</span>} description={lang === "ar" ? "آخر ٧ أيام — أحداث مسجلة فعليًا فقط." : "Last 7 days — recorded events only."} />
-        {analytics.status === "loading" ? <LoadingState label={lang === "ar" ? "جاري تحميل مؤشرات الأداء…" : "Loading performance signals…"} /> : analytics.status === "error" ? <ErrorState title={lang === "ar" ? "تعذر تحميل الأداء" : "Performance unavailable"} message={analytics.message} /> : <div className="grid gap-3 rounded-xl border border-line bg-paper p-4 sm:grid-cols-2 lg:grid-cols-4"><MetricRow label={lang === "ar" ? "الزيارات" : "Visits"} value={formatNumber(analytics.data.visits, lang)} detail={lang === "ar" ? "آخر ٧ أيام" : "Last 7 days"} /><MetricRow label={lang === "ar" ? "مشاهدات الأصناف" : "Product views"} value={formatNumber(analytics.data.productViews, lang)} detail={lang === "ar" ? "أحداث مسجلة" : "Recorded events"} /><MetricRow label={lang === "ar" ? "الجلسات" : "Sessions"} value={formatNumber(analytics.data.uniqueSessions, lang)} detail={lang === "ar" ? "جلسات فريدة مسجلة" : "Recorded unique sessions"} /><MetricRow label={lang === "ar" ? "نقرات واتساب" : "WhatsApp clicks"} value={formatNumber(analytics.data.whatsappClicks, lang)} detail={lang === "ar" ? "إشارة تواصل فقط" : "Contact signal only"} /></div>}
+        {analytics.status === "loading" ? <LoadingState label={lang === "ar" ? "جاري تحميل مؤشرات الأداء…" : "Loading performance signals…"} /> : analytics.status === "error" ? <ErrorState title={lang === "ar" ? "تعذر تحميل الأداء" : "Performance unavailable"} message={analytics.message} action={<button type="button" onClick={() => void loadAnalytics()} className="min-h-11 rounded-xl border border-line px-4 text-sm font-medium">{lang === "ar" ? "إعادة المحاولة" : "Retry"}</button>} /> : <div className="grid gap-3 rounded-xl border border-line bg-paper p-4 sm:grid-cols-2 lg:grid-cols-4"><MetricRow label={lang === "ar" ? "الزيارات" : "Visits"} value={formatNumber(analytics.data.visits, lang)} detail={lang === "ar" ? "آخر ٧ أيام" : "Last 7 days"} /><MetricRow label={lang === "ar" ? "مشاهدات الأصناف" : "Product views"} value={formatNumber(analytics.data.productViews, lang)} detail={lang === "ar" ? "أحداث مسجلة" : "Recorded events"} /><MetricRow label={lang === "ar" ? "الجلسات" : "Sessions"} value={formatNumber(analytics.data.uniqueSessions, lang)} detail={lang === "ar" ? "جلسات فريدة مسجلة" : "Recorded unique sessions"} /><MetricRow label={lang === "ar" ? "نقرات واتساب" : "WhatsApp clicks"} value={formatNumber(analytics.data.whatsappClicks, lang)} detail={lang === "ar" ? "إشارة تواصل فقط" : "Contact signal only"} /></div>}
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[1.15fr_.85fr]">
         <section aria-labelledby="home-activity-title" className="grid gap-3">
           <SectionHeader title={<span id="home-activity-title">{lang === "ar" ? "آخر النشاط التشغيلي" : "Recent operational activity"}</span>} description={lang === "ar" ? "آخر الطلبات الموجودة في المصدر التشغيلي." : "Latest orders from the operational source."} action={<Link to="/studio/orders" className="text-sm font-medium text-ink hover:underline">{lang === "ar" ? "فتح الطلبات" : "Open orders"}</Link>} />
-          {orders.status === "loading" ? <LoadingState label={lang === "ar" ? "جاري تحميل الطلبات…" : "Loading orders…"} /> : orders.status === "error" ? <ErrorState title={lang === "ar" ? "تعذر تحميل النشاط" : "Activity unavailable"} message={orders.message} /> : orders.data.orders.length === 0 ? <EmptyState title={lang === "ar" ? "لا توجد طلبات مسجلة" : "No recorded orders"} body={lang === "ar" ? "لا توجد بيانات تشغيلية يمكن عرضها هنا حاليًا." : "There is no operational activity to show here yet."} /> : <div className="overflow-hidden rounded-xl border border-line bg-paper">{orders.data.orders.slice(0, 5).map((order) => { return <div key={order.id} className="flex min-w-0 items-center justify-between gap-3 border-b border-line px-4 py-3 last:border-b-0"><div className="min-w-0"><div className="flex items-center gap-2"><ShoppingBag className="size-4 shrink-0 text-muted" aria-hidden /><p className="truncate text-sm font-semibold">#{order.orderNumber}</p><OrderStatusBadge status={order.status} lang={lang}/></div><p className="mt-1 truncate text-xs text-muted">{order.customerName || (lang === "ar" ? "عميل" : "Customer")} · {order.branchName || (lang === "ar" ? "كل الفروع" : "All branches")}</p></div><div className="shrink-0 text-end"><p className="tabular text-sm font-semibold">{new Intl.NumberFormat(lang === "ar" ? "ar-SA" : "en-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(order.total)} {order.currency}</p><p className="mt-1 inline-flex items-center gap-1 text-xs text-muted"><Clock3 className="size-3" aria-hidden />{formatTime(order.createdAt, lang)}</p></div></div>; })}</div>}
+          {orders.status === "loading" ? <LoadingState label={lang === "ar" ? "جاري تحميل الطلبات…" : "Loading orders…"} /> : orders.status === "error" ? <ErrorState title={lang === "ar" ? "تعذر تحميل النشاط" : "Activity unavailable"} message={orders.message} action={<button type="button" onClick={() => void loadOrders()} className="min-h-11 rounded-xl border border-line px-4 text-sm font-medium">{lang === "ar" ? "إعادة المحاولة" : "Retry"}</button>} /> : orders.data.orders.length === 0 ? <EmptyState title={lang === "ar" ? "لا توجد طلبات مسجلة" : "No recorded orders"} body={lang === "ar" ? "لا توجد بيانات تشغيلية يمكن عرضها هنا حاليًا." : "There is no operational activity to show here yet."} /> : <div className="overflow-hidden rounded-xl border border-line bg-paper">{orders.data.orders.slice(0, 5).map((order) => { return <div key={order.id} className="flex min-w-0 items-center justify-between gap-3 border-b border-line px-4 py-3 last:border-b-0"><div className="min-w-0"><div className="flex items-center gap-2"><ShoppingBag className="size-4 shrink-0 text-muted" aria-hidden /><p className="truncate text-sm font-semibold">#{order.orderNumber}</p><OrderStatusBadge status={order.status} lang={lang}/></div><p className="mt-1 truncate text-xs text-muted">{order.customerName || (lang === "ar" ? "عميل" : "Customer")} · {order.branchName || (lang === "ar" ? "كل الفروع" : "All branches")}</p></div><div className="shrink-0 text-end"><p className="tabular text-sm font-semibold">{new Intl.NumberFormat(lang === "ar" ? "ar-SA" : "en-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(order.total)} {order.currency}</p><p className="mt-1 inline-flex items-center gap-1 text-xs text-muted"><Clock3 className="size-3" aria-hidden />{formatTime(order.createdAt, lang)}</p></div></div>; })}</div>}
         </section>
 
         <section aria-labelledby="home-health-title" className="grid gap-3">
@@ -141,7 +129,6 @@ export function StudioHome() {
         {advisor?.actions.length || advisor?.insights.length ? (() => { const action = advisor.actions.find((item) => hrefAllowed(item.href, role)); const insight = advisor.insights[0]; if (action) return <ActionCard title={lang === "ar" ? action.titleAr : action.titleEn} body={lang === "ar" ? `${action.reasonAr} · ${action.metricAr}` : `${action.reasonEn} · ${action.metricEn}`} action={<Link to={action.href} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-ink px-4 text-sm font-medium text-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{lang === "ar" ? "ابدأ الآن" : "Start now"}<ArrowUpLeft className="size-4" aria-hidden /></Link>} />; if (!insight) return null; return <InsightCard tone="info" title={lang === "ar" ? insight.titleAr : insight.titleEn} body={lang === "ar" ? insight.evidenceAr : insight.evidenceEn} meta={lang === "ar" ? insight.interpretationAr : insight.interpretationEn} action={<Link to="/studio/growth" className="text-sm font-medium text-ink hover:underline">{lang === "ar" ? "فتح النمو" : "Open Growth"}</Link>} />; })() : <ActionCard title={lang === "ar" ? "لا توجد إشارة نمو كافية بعد" : "No growth signal yet"} body={lang === "ar" ? "اجمع بيانات فعلية من القائمة ثم استخدم مساحة النمو لمتابعتها." : "Collect observed menu activity, then use Growth to monitor it."} action={<Link to="/studio/growth" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line px-4 text-sm font-medium text-ink hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{lang === "ar" ? "فتح النمو" : "Open Growth"}<TrendingUp className="size-4" aria-hidden /></Link>} />}
       </section>
 
-      <section aria-label={lang === "ar" ? "الإجراء التالي" : "Next action"}><ActionCard title={primaryTitle} body={attention[0] ? (lang === "ar" ? "هذا هو الإجراء الأول في قائمة الحالات الحالية." : "This is the first actionable item from the current state.") : (lang === "ar" ? "إجراء محايد عندما لا توجد مشكلة عاجلة." : "A neutral next step when no urgent issue is reported.")} action={<Link to={primaryHref as never} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-ink px-5 text-sm font-medium text-paper hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{lang === "ar" ? "المتابعة" : "Continue"}<ArrowUpLeft className="size-4" aria-hidden /></Link>} /></section>
 
       <div className="grid gap-3 rounded-xl border border-line bg-sand/20 p-4 text-sm text-muted sm:grid-cols-3"><div className="flex items-center gap-2"><UtensilsCrossed className="size-4 shrink-0" aria-hidden />{formatNumber(products.length, lang)} {lang === "ar" ? "صنف" : "items"}</div><div className="flex items-center gap-2"><Eye className="size-4 shrink-0" aria-hidden />{analytics.status === "ready" ? formatNumber(analytics.data.productViews, lang) : "—"} {lang === "ar" ? "مشاهدة صنف" : "product views"}</div><div className="flex items-center gap-2"><MessageCircle className="size-4 shrink-0" aria-hidden />{analytics.status === "ready" ? formatNumber(analytics.data.whatsappClicks, lang) : "—"} {lang === "ar" ? "نقرة واتساب" : "WhatsApp clicks"}</div></div>
     </div>

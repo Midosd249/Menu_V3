@@ -14,8 +14,5 @@ html[data-menu-theme="heritage"] .taste-page .taste-product > button.absolute {
   display: none !important;
 }
 
-/* Keep the historical hero correction that belongs to the Heritage/Taste
- * presentation layer. */
-html[data-menu-theme="heritage"] .taste-page .taste-hero-copy > h1 {
-  display: none;
-}
+/* Batch C: Heritage h1 (tenant name) is visible — it was hidden here,
+ * leaving screen readers/search without the restaurant name heading. */

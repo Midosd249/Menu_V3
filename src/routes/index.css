@@ -21,7 +21,7 @@
 .menuq-home a:focus-visible,
 .menuq-home button:focus-visible,
 .menuq-home summary:focus-visible {
-  outline: 3px solid #d9a45c;
+  outline: 3px solid #8a5a1f;
   outline-offset: 3px;
 }
 
@@ -60,7 +60,7 @@
 }
 
 .menuq-eyebrow {
-  color: var(--mq-amber);
+  color: #8a5a1f;
   font-size: 0.76rem;
   font-weight: 800;
   letter-spacing: 0.1em;
@@ -851,7 +851,7 @@
 .menuq-hero-stage::before {
   width: min(39rem, 95%);
   aspect-ratio: 1;
-  inset-inline-start: 50%;
+  left: 50%;
   top: 50%;
   border: 1px solid rgba(11, 92, 80, .14);
   transform: translate(-50%, -50%) rotate(-18deg);

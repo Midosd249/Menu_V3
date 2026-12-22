@@ -84,9 +84,9 @@ test("Essential keeps touch targets and readable product hierarchy", async () =>
   const styles = await readFile("src/theme-essential.css", "utf8");
   assert.match(styles, /\.menu-public-shell > nav\.fixed[\s\S]*min-height:\s*2\.75rem/);
   assert.match(styles, /\.menu-public-shell > div\.sticky > div > div:last-child button[\s\S]*min-height:\s*2\.75rem/);
-  assert.match(styles, /font-weight:\s*720/);
-  assert.match(styles, /font-weight:\s*800/);
-  assert.match(styles, /font-size:\s*0\.78rem/);
+  // Batch C: only loaded weights (<=700) and larger small text.
+  assert.doesNotMatch(styles, /font-weight:\s*(720|750|800)/);
+  assert.match(styles, /font-size:\s*0\.875rem/);
 });
 
 test("GATHER / لَمّة owns dedicated semantic regions and one public action hierarchy", async () => {
@@ -156,11 +156,11 @@ test("GATHER / لَمّة keeps the mobile language control visible and removes 
   assert.doesNotMatch(styles, /signal-topbar-lang\{display:none\}/);
   assert.doesNotMatch(signal, /className="signal-selection"/);
   assert.doesNotMatch(signal, /signal-featured-stage/);
-  assert.match(signal, /getFeaturedProducts\(visible\)/);
+  assert.match(signal, /getFeaturedProducts\(preview \? visible : visible\.filter/);
   assert.match(signal, /className="signal-featured"/);
   assert.match(signal, /Featured picks/);
   assert.match(signal, /className="signal-topbar-lang\s/);
-  assert.match(styles, /signal-hero-media\{order:2;aspect-ratio:16\/7;max-block-size:11rem/);
+  assert.match(styles, /signal-hero-media\{order:2;aspect-ratio:16\/6;max-block-size:7\.5rem/); // Batch C compact hero
 });
 
 test("W16 QR generation uses the configured production public origin and a stable language-control hook", async () => {
@@ -173,8 +173,8 @@ test("W16 QR generation uses the configured production public origin and a stabl
   const signal = await readFile("src/components/templates/signal-table.tsx", "utf8");
   assert.match(signal, /SignalLanguageControl/);
   assert.match(signal, /data-language-switcher="true"/);
-  assert.match(signal, /🇸🇦/);
-  assert.match(signal, /🇬🇧/);
+  // Batch C audit: country flags removed from the language control.
+  assert.doesNotMatch(signal, /🇸🇦|🇬🇧/);
   assert.match(signal, /Switch to English/);
 });
 

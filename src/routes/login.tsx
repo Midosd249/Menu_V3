@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link, Navigate, useNavigate } from "@tanstack/react-router";
 import { GROK_PROVIDERS, authClient, authEnabled, signIn } from "@/lib/auth/client";
 import { getPendingInvitationToken } from "@/lib/auth/invitation-context";
@@ -12,7 +12,9 @@ import { Field, Input } from "@/components/ui/input";
 import { LoadingState, ErrorState } from "@/components/state-panel";
 import { useLang } from "@/lib/lang";
 import { copy, t } from "@/lib/menu/i18n";
-import { MarketingFooter } from "@/components/marketing-footer";
+import { MenuunLogo } from "@/components/menuun-logo";
+import { getTheme } from "@/lib/theme";
+import { mergeSignupIntent, parseSignupIntent, planDisplayName, readSignupIntent, saveSignupIntent, type SignupIntent } from "@/lib/menu/signup-intent";
 
 export const Route = createFileRoute("/login")({ component: Login });
 
@@ -27,7 +29,20 @@ function Login() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [verified, setVerified] = useState(verifiedNotice);
+  const [showPassword, setShowPassword] = useState(false);
+  const [fieldError, setFieldError] = useState<{ field: string; message: string } | null>(null);
+  const [intent, setIntent] = useState<SignupIntent>({ theme: null, plan: null });
   const invite = getPendingInvitationToken();
+  // Preserve theme/plan intent chosen on marketing surfaces through signup
+  // and email verification; onboarding applies the theme and acknowledges
+  // the plan (Batch B). Invalid values are dropped by the parser.
+  useEffect(() => {
+    try {
+      const merged = mergeSignupIntent(parseSignupIntent(window.location.search), readSignupIntent(window.localStorage));
+      saveSignupIntent(window.localStorage, merged);
+      setIntent(merged);
+    } catch { /* storage unavailable; URL intent simply is not persisted */ }
+  }, []);
 
   if (isPending) return <LoadingState label="جارٍ التحقق…" />;
   if (user && invite) return <Navigate to="/invite/$token" params={{ token: invite }} />;
@@ -40,10 +55,9 @@ function Login() {
     const form = new FormData(e.currentTarget);
     const identity = String(form.get("identity") || "").trim();
     const password = String(form.get("password") || "");
-    const confirmPassword = String(form.get("confirmPassword") || "");
     const name = String(form.get("name") || "").trim();
     const phone = String(form.get("phone") || "").trim();
-    setBusy(true); setError("");
+    setBusy(true); setError(""); setFieldError(null);
     try {
       if (mode === "up") {
         const email = identity.toLowerCase();
@@ -52,21 +66,23 @@ function Login() {
           phone,
           email,
           password,
-          confirmPassword,
+          // No separate confirm field (show/hide toggle instead); the
+          // contract still receives a matching confirmation value.
+          confirmPassword: password,
         });
         if (!contract.success) {
           const issue = contract.error.issues[0];
-          if (issue?.path[0] === "confirmPassword") {
-            throw new Error(lang === "ar" ? "كلمتا المرور غير متطابقتين." : "Passwords do not match.");
-          }
-          if (issue?.path[0] === "fullName") {
-            throw new Error(lang === "ar" ? "أدخل اسمك الكامل." : "Enter your full name.");
-          }
-          if (issue?.path[0] === "phone") {
-            throw new Error(lang === "ar" ? "أدخل رقم الجوال." : "Enter your phone number.");
-          }
-          if (issue?.path[0] === "email") {
-            throw new Error(lang === "ar" ? "أدخل بريدًا إلكترونيًا صحيحًا." : "Enter a valid email address.");
+          const fieldMessages: Record<string, [string, string, string]> = {
+            fullName: ["name", "أدخل اسمك الكامل.", "Enter your full name."],
+            phone: ["phone", "أدخل رقم جوال سعودي صحيح.", "Enter a valid Saudi phone number."],
+            email: ["identity", "أدخل بريدًا إلكترونيًا صحيحًا.", "Enter a valid email address."],
+            password: ["password", "كلمة المرور 8 أحرف على الأقل.", "Password must be at least 8 characters."],
+          };
+          const mapped = fieldMessages[String(issue?.path[0] ?? "")];
+          if (mapped) {
+            setFieldError({ field: mapped[0], message: lang === "ar" ? mapped[1] : mapped[2] });
+            setBusy(false);
+            return;
           }
           throw new Error(lang === "ar" ? "تحقق من بيانات التسجيل." : "Check your registration details.");
         }
@@ -77,7 +93,11 @@ function Login() {
           throw new Error(lang === "ar" ? "تحقق من بيانات التسجيل." : "Check your registration details.");
         }
         if (!validationResult.ok) {
-          if (validationResult.code === "invalid") throw new Error(lang === "ar" ? "أدخل رقم جوال سعودي صحيح." : "Enter a valid Saudi phone number.");
+          if (validationResult.code === "invalid") {
+            setFieldError({ field: "phone", message: lang === "ar" ? "أدخل رقم جوال سعودي صحيح." : "Enter a valid Saudi phone number." });
+            setBusy(false);
+            return;
+          }
           throw new Error(GENERIC_REGISTRATION_ERROR[lang]);
         }
         const result = await authClient.signUp.email({ email, password, name, phoneNumber: validationResult.data.phone });
@@ -112,28 +132,37 @@ function Login() {
   const signup = mode === "up";
   return <main data-platform-chrome data-auth-page dir={lang === "ar" ? "rtl" : "ltr"} className="flex min-h-dvh flex-col items-center bg-paper px-5 py-10 text-ink">
     <div className="my-auto w-full max-w-md grid gap-6">
-      <div className="flex items-center justify-between"><Link to="/" className="font-display text-xl font-semibold">{t(copy.brand, lang)}</Link><div className="flex items-center gap-2"><ThemeToggle /><LangToggle /></div></div>
+      <div className="flex items-center justify-between"><Link to="/" aria-label={lang === "ar" ? "Menuun — الصفحة الرئيسية" : "Menuun — home"} className="inline-flex min-h-10 items-center"><MenuunLogo lang={lang} className="h-9 w-auto" /></Link><div className="flex items-center gap-2"><ThemeToggle /><LangToggle /></div></div>
       <div className="grid gap-2"><p className="text-sm font-medium text-accent">{lang === "ar" ? "ابدأ مع Menuun" : "Start with Menuun"}</p><h1 className="font-display text-2xl font-semibold">{signup ? (lang === "ar" ? "أنشئ حسابك مجانًا" : "Create your free account") : t(copy.auth.title, lang)}</h1><p className="text-sm leading-6 text-muted">{invite ? (lang === "ar" ? "أنت مدعو للانضمام إلى فريق نشاط. استخدم البريد المدعو، وبعد التحقق ستعود لقبول الدعوة." : "You are invited to join a business team. Use the invited email; after verification you will return to accept the invitation.") : signup ? (lang === "ar" ? "أدخل بيانات حسابك، ثم أكمل إعداد نشاطك." : "Enter your account details, then continue setting up your business.") : t(copy.auth.subtitle, lang)}</p></div>
+      {signup && (intent.plan || intent.theme) ? <p className="rounded-xl border border-line bg-sand/30 p-3 text-sm leading-6 text-ink-soft" role="status">{intent.plan ? (lang === "ar" ? `اخترت باقة «${planDisplayName(intent.plan, lang)}». ` : `You chose the ${planDisplayName(intent.plan, lang)} plan. `) : ""}{intent.theme ? (lang === "ar" ? `وسنبدأ بتصميم «${getTheme(intent.theme).name.ar}». ` : `We will start with the ${getTheme(intent.theme).name.en} theme. `) : ""}{lang === "ar" ? "تبدأ بتجربة كاملة 14 يوماً، ولن يتم تحصيل أي رسوم تلقائياً." : "You start with a full 14-day trial, and nothing is charged automatically."}</p> : signup ? <p className="rounded-xl border border-line bg-sand/30 p-3 text-sm leading-6 text-ink-soft" role="status">{lang === "ar" ? "تجربة كاملة 14 يوماً بكل المزايا المتقدمة، ثم تختار الاستمرار مجاناً أو الترقية. لا تحصيل تلقائي." : "Full 14-day trial with all advanced features, then stay free or upgrade. No automatic charge."}</p> : null}
       {authEnabled ? <>
-        {!signup && <><div className="grid gap-2">{GROK_PROVIDERS.map((p) => <Button key={p.providerId} type="button" variant="outline" disabled={busy} onClick={() => signIn(p.providerId, { callbackURL: invite ? `/invite/${encodeURIComponent(invite)}` : "/studio" })}>{t(copy.auth.google, lang)}</Button>)}</div><p className="text-center text-xs text-muted">{t(copy.auth.or, lang)}</p></>}
+        <div className="grid gap-2">{GROK_PROVIDERS.map((p) => <Button key={p.providerId} type="button" variant="outline" disabled={busy} onClick={() => signIn(p.providerId, { callbackURL: invite ? `/invite/${encodeURIComponent(invite)}` : "/studio" })}>{t(copy.auth.google, lang)}</Button>)}</div><p className="text-center text-xs text-muted">{t(copy.auth.or, lang)}</p>
         {verified ? <p className="rounded-xl border border-line bg-sand/20 p-3 text-sm text-ink-soft" role="status">{lang === "ar" ? "تم التحقق من بريدك الإلكتروني. يمكنك تسجيل الدخول الآن." : "Your email has been verified. You can sign in now."}</p> : null}
-        <form className="grid gap-3" onSubmit={onSubmit}>
-          {signup ? <Field label={lang === "ar" ? "الاسم الكامل" : "Full name"}><Input name="name" required minLength={2} maxLength={100} autoComplete="name" /></Field> : null}
-                    {signup ? <Field label={lang === "ar" ? "رقم الجوال السعودي" : "Saudi phone number"}><Input name="phone" type="tel" required minLength={8} maxLength={30} inputMode="tel" autoComplete="tel" placeholder="05XXXXXXXX" /></Field> : null}
+        <form className="grid gap-3" onSubmit={onSubmit} onChange={() => setFieldError(null)} noValidate={signup}>
+          {signup ? <Field label={lang === "ar" ? "الاسم الكامل" : "Full name"} error={fieldError?.field === "name" ? fieldError.message : undefined} errorId="signup-name-error"><Input name="name" required minLength={2} maxLength={100} autoComplete="name" aria-invalid={fieldError?.field === "name" || undefined} aria-describedby={fieldError?.field === "name" ? "signup-name-error" : undefined} /></Field> : null}
+                    {signup ? <Field label={lang === "ar" ? "رقم الجوال السعودي" : "Saudi phone number"} hint={lang === "ar" ? "نستخدمه للتواصل بشأن حسابك وإعداد منيوك." : "We use it to contact you about your account and menu setup."} error={fieldError?.field === "phone" ? fieldError.message : undefined} errorId="signup-phone-error"><Input name="phone" type="tel" required minLength={8} maxLength={30} inputMode="tel" autoComplete="tel" placeholder="05XXXXXXXX" dir="ltr" className="text-start" aria-invalid={fieldError?.field === "phone" || undefined} aria-describedby={fieldError?.field === "phone" ? "signup-phone-error" : undefined} /></Field> : null}
           {mode === "in" ? <div className="grid grid-cols-2 gap-2 rounded-xl border border-line bg-sand/20 p-1"><button type="button" className={`rounded-lg px-3 py-2 text-sm ${loginMethod === "email" ? "bg-paper font-medium shadow-sm" : "text-muted"}`} onClick={() => setLoginMethod("email")} disabled={busy}>{lang === "ar" ? "بالبريد" : "Email"}</button><button type="button" className={`rounded-lg px-3 py-2 text-sm ${loginMethod === "phone" ? "bg-paper font-medium shadow-sm" : "text-muted"}`} onClick={() => setLoginMethod("phone")} disabled={busy}>{lang === "ar" ? "بالجوال" : "Phone"}</button></div> : null}
-          <Field label={mode === "up" || !isPhoneLogin ? t(copy.auth.email, lang) : (lang === "ar" ? "رقم الجوال" : "Phone number")}><Input name="identity" type={mode === "up" || !isPhoneLogin ? "email" : "tel"} required autoComplete={mode === "up" || !isPhoneLogin ? "email" : "tel"} placeholder={isPhoneLogin ? "+9665XXXXXXXX" : undefined} /></Field>
-          <Field label={t(copy.auth.password, lang)}><Input name="password" type="password" required minLength={8} autoComplete={signup ? "new-password" : "current-password"} /></Field>
-          {signup ? <Field label={lang === "ar" ? "تأكيد كلمة المرور" : "Confirm password"}><Input name="confirmPassword" type="password" required minLength={8} autoComplete="new-password" /></Field> : null}
+          <Field label={mode === "up" || !isPhoneLogin ? t(copy.auth.email, lang) : (lang === "ar" ? "رقم الجوال" : "Phone number")} error={fieldError?.field === "identity" ? fieldError.message : undefined} errorId="signup-email-error"><Input name="identity" type={mode === "up" || !isPhoneLogin ? "email" : "tel"} required autoComplete={mode === "up" || !isPhoneLogin ? "email" : "tel"} placeholder={isPhoneLogin ? "+9665XXXXXXXX" : undefined} aria-invalid={fieldError?.field === "identity" || undefined} aria-describedby={fieldError?.field === "identity" ? "signup-email-error" : undefined} /></Field>
+          <Field label={t(copy.auth.password, lang)} hint={signup ? (lang === "ar" ? "8 أحرف على الأقل." : "At least 8 characters.") : undefined} error={fieldError?.field === "password" ? fieldError.message : undefined} errorId="signup-password-error">
+            <span className="relative block">
+              <Input name="password" type={showPassword ? "text" : "password"} required minLength={8} autoComplete={signup ? "new-password" : "current-password"} className="pe-16" aria-invalid={fieldError?.field === "password" || undefined} aria-describedby={fieldError?.field === "password" ? "signup-password-error" : undefined} />
+              <button type="button" aria-pressed={showPassword} onClick={() => setShowPassword((value) => !value)} className="absolute inset-y-0 end-1 my-auto h-9 rounded-lg px-2 text-xs font-medium text-muted hover:text-ink">{showPassword ? (lang === "ar" ? "إخفاء" : "Hide") : (lang === "ar" ? "إظهار" : "Show")}</button>
+            </span>
+          </Field>
           {isPhoneLogin ? <p className="text-xs leading-5 text-muted">{lang === "ar" ? "الدخول بالجوال متاح للحسابات التي تم اعتماد رقمها. لا نستخدم SMS OTP في التسجيل الحالي." : "Phone sign-in is available for accounts with an approved number. SMS OTP is not used for signup currently."}</p> : null}
-          {signup ? <p className="text-xs leading-5 text-muted">{lang === "ar" ? "يُحفظ رقم الجوال مع الحساب للتحقق من بيانات التسجيل. لا تُستخدم هذه الصفحة لمنح صلاحيات أو اختيار مساحة عمل." : "Your phone is stored with the account as part of registration. This page does not grant permissions or select a workspace."}</p> : null}
+          {signup ? <p className="text-xs leading-5 text-muted">{lang === "ar" ? <>بإنشاء الحساب أنت توافق على <Link to="/terms" className="underline underline-offset-4 hover:text-ink">شروط الاستخدام</Link> و<Link to="/privacy" className="underline underline-offset-4 hover:text-ink">سياسة الخصوصية</Link>.</> : <>By creating an account you agree to the <Link to="/terms" className="underline underline-offset-4 hover:text-ink">Terms of Service</Link> and <Link to="/privacy" className="underline underline-offset-4 hover:text-ink">Privacy Policy</Link>.</>}</p> : null}
           {error ? <p className="text-sm text-bad" role="alert">{error}</p> : null}
           <Button type="submit" disabled={busy}>{busy ? t(copy.state.loading, lang) : signup ? (lang === "ar" ? "إنشاء الحساب" : "Create account") : t(copy.auth.signIn, lang)}</Button>
         </form>
         {!signup && loginMethod === "email" ? <Link to="/forgot-password" data-auth-link className="text-center text-sm text-ink-soft underline-offset-4 hover:underline">{lang === "ar" ? "نسيت كلمة المرور؟" : "Forgot password?"}</Link> : null}
         <button type="button" data-auth-link className="text-sm text-ink-soft underline-offset-4 hover:underline" disabled={busy} onClick={() => { const next = mode === "up" ? "in" : "up"; setMode(next); if (next === "up") setLoginMethod("email"); }}>{signup ? (lang === "ar" ? "لدي حساب بالفعل" : "I already have an account") : t(copy.auth.noAccount, lang)}</button>
       </> : <p className="text-sm text-muted">{t(copy.state.unavailable, lang)}</p>}
-      <Link to="/" data-auth-link className="text-center text-sm text-muted underline-offset-4 hover:underline">{lang === "ar" ? "العودة إلى الموقع" : "Back to website"}</Link>
-      <MarketingFooter />
+      <nav aria-label={lang === "ar" ? "روابط إضافية" : "More links"} className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm text-muted">
+        <Link to="/" data-auth-link className="underline-offset-4 hover:underline">{lang === "ar" ? "العودة إلى الموقع" : "Back to website"}</Link>
+        <Link to="/pricing" data-auth-link className="underline-offset-4 hover:underline">{lang === "ar" ? "الأسعار" : "Pricing"}</Link>
+        <Link to="/terms" data-auth-link className="underline-offset-4 hover:underline">{lang === "ar" ? "الشروط" : "Terms"}</Link>
+        <Link to="/privacy" data-auth-link className="underline-offset-4 hover:underline">{lang === "ar" ? "الخصوصية" : "Privacy"}</Link>
+      </nav>
     </div>
   </main>;
 }

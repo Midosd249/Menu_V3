@@ -220,3 +220,10 @@ html[data-menu-theme="noir"] .menu-public-shell footer [class*="border-line"] {
     max-width: none;
   }
 }
+
+/* Noir prices sit on dark cards, so they use the on-dark guarded tenant
+   accent instead of the light-surface one (Design Batch A). */
+html[data-menu-theme="noir"][data-menu-theme] .menu-public-shell main > section:not(:first-child) ul > li > div > button:not(.public-menu-quick-add):not(.public-menu-options-action) > span > bdi,
+html[data-menu-theme="noir"][data-menu-theme] .menu-public-shell main > section:first-child:has(> h2.text-sm) > div > button > span > bdi {
+  color: var(--menu-accent-on-dark, #e0bd8d) !important;
+}

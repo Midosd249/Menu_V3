@@ -38,9 +38,25 @@ export function MenuImportPanel({ onClose, embedded = false }: Props) {
   const [error, setError] = useState("");
   const [ok, setOk] = useState(false);
   const [imported, setImported] = useState<number | null>(null);
+  const [skippedOnSave, setSkippedOnSave] = useState(0);
 
   const saveable = useMemo(() => rows?.filter(isSaveable) ?? [], [rows]);
   const skipped = rows ? rows.length - saveable.length : 0;
+
+  function updateRow(index: number, patch: Partial<ImportRow>) {
+    setRows((current) => current?.map((row, i) => {
+      if (i !== index) return row;
+      const next = { ...row, ...patch };
+      // Editing a field clears only the blocking issue it resolves.
+      next.issues = row.issues.filter((issue) => {
+        if (issue === "الاسم العربي مطلوب") return !next.nameAr.trim();
+        if (issue === "التصنيف مطلوب") return !next.categoryAr.trim();
+        if (issue === "السعر غير صالح" || issue === "السعر غير موجود في المصدر") return !(Number.isFinite(next.price) && next.price >= 0);
+        return true;
+      });
+      return next;
+    }) ?? null);
+  }
 
   function setDraftRows(next: ImportRow[]) {
     setRows(next);
@@ -92,6 +108,7 @@ export function MenuImportPanel({ onClose, embedded = false }: Props) {
         return;
       }
       setSnapshot(result.data.snapshot);
+      setSkippedOnSave(skipped);
       setImported(result.data.imported);
       setOk(true);
       setRows(null);
@@ -138,7 +155,7 @@ export function MenuImportPanel({ onClose, embedded = false }: Props) {
           <Button type="button" variant="outline" onClick={downloadTemplate}>
             {lang === "ar" ? "تنزيل نموذج CSV" : "Download CSV template"}
           </Button>
-          <label className="inline-flex h-11 cursor-pointer items-center rounded-md bg-accent px-4 text-sm font-medium text-accent-foreground">
+          <label className="inline-flex h-11 cursor-pointer items-center rounded-md bg-accent px-4 text-sm font-medium text-accent-foreground focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink">
             {lang === "ar" ? "اختيار ملف CSV" : "Choose CSV file"}
             <input type="file" accept=".csv,text/csv" className="sr-only" onChange={(event) => onCsv(event.target.files?.[0] ?? null)} />
           </label>
@@ -162,7 +179,7 @@ export function MenuImportPanel({ onClose, embedded = false }: Props) {
       <Flash error={error} ok={ok} />
       {imported != null ? (
         <div className="rounded-xl border border-good/30 bg-good/5 p-3 text-sm text-good">
-          {lang === "ar" ? `تم حفظ ${imported} صنفاً. ${skipped ? `تم تخطي ${skipped} صفاً يحتاج معلومات أساسية.` : ""}` : `Saved ${imported} items. ${skipped ? `${skipped} rows were skipped because essential information is missing.` : ""}`}
+          {lang === "ar" ? `تم حفظ ${imported} صنفاً. ${skippedOnSave ? `تم تخطي ${skippedOnSave} صفاً يحتاج معلومات أساسية.` : ""}` : `Saved ${imported} items. ${skippedOnSave ? `${skippedOnSave} rows were skipped because essential information is missing.` : ""}`}
         </div>
       ) : null}
 
@@ -192,9 +209,9 @@ export function MenuImportPanel({ onClose, embedded = false }: Props) {
                   const ready = isSaveable(row);
                   return (
                     <tr key={`${row.nameAr}-${index}`} className="border-t border-line">
-                      <td className="px-3 py-2">{row.nameAr || "—"}</td>
-                      <td className="px-3 py-2">{row.categoryAr || "—"}</td>
-                      <td className="px-3 py-2">{Number.isFinite(row.price) ? row.price : "—"}</td>
+                      <td className="px-3 py-2"><input value={row.nameAr} onChange={(event) => updateRow(index, { nameAr: event.target.value })} aria-label={lang === "ar" ? "الاسم بالعربية" : "Arabic name"} className="min-h-11 w-full min-w-36 rounded-lg border border-line bg-paper px-2" /></td>
+                      <td className="px-3 py-2"><input value={row.categoryAr} onChange={(event) => updateRow(index, { categoryAr: event.target.value })} aria-label={lang === "ar" ? "التصنيف" : "Category"} className="min-h-11 w-full min-w-28 rounded-lg border border-line bg-paper px-2" /></td>
+                      <td className="px-3 py-2"><input type="number" min="0" step="0.01" inputMode="decimal" value={Number.isFinite(row.price) ? row.price : ""} onChange={(event) => updateRow(index, { price: event.target.value === "" ? Number.NaN : Number(event.target.value) })} aria-label={lang === "ar" ? "السعر" : "Price"} className="min-h-11 w-24 rounded-lg border border-line bg-paper px-2" dir="ltr" /></td>
                       <td className={`px-3 py-2 ${ready ? "text-good" : "text-bad"}`}>
                         {ready
                           ? (row.issues.length ? (lang === "ar" ? "جاهز مع ملاحظات" : "Ready with notes") : (lang === "ar" ? "جاهز" : "Ready"))
@@ -215,7 +232,7 @@ export function MenuImportPanel({ onClose, embedded = false }: Props) {
           </div>
           {!saveable.length ? (
             <p className="text-sm text-bad">
-              {lang === "ar" ? "لا توجد صفوف مكتملة للبدء بها. أكمل الاسم والتصنيف والسعر، ثم أعد التحليل." : "No rows have the essential fields yet. Complete name, category, and price, then analyze again."}
+              {lang === "ar" ? "لا توجد صفوف مكتملة للبدء بها. أكمل الاسم والتصنيف والسعر في الجدول أعلاه مباشرة." : "No rows have the essential fields yet. Complete name, category, and price directly in the table above."}
             </p>
           ) : null}
         </div>

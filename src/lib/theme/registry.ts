@@ -63,10 +63,10 @@ const definitions: readonly ThemeDefinition[] = [
   },
   {
     key: "gallery", family: "bakery-dessert", tier: "free", name: { ar: "غاليري", en: "Gallery" },
-    description: { ar: "منيو بصري تكون فيه الصور والمنتجات هي أبطال الصفحة.", en: "An image-led menu where dishes become the visual heroes." },
-    promise: { ar: "اعرض أطباقك ككتالوج بصري فاخر.", en: "Present your dishes like a premium visual catalogue." },
+    description: { ar: "بطاقات ملونة جريئة بألوان ليمونية وطماطمية وحدود حبرية — الصور والمنتجات هي أبطال الصفحة.", en: "Bold coloured cards in lime and tomato with ink borders — dishes are the visual heroes." },
+    promise: { ar: "اعرض أطباقك كمعرض ملون لافت، مناسب للمقاهي الشبابية.", en: "Present your dishes as a striking coloured gallery, suited to youthful cafes." },
     tags: [{ ar: "مجاني", en: "Free" }, { ar: "صور أولاً", en: "Image-first" }, { ar: "كتالوج", en: "Catalogue" }],
-    tokens: { ...baseTokens, colors: { ...baseTokens.colors, background: "#eee9e1", surface: "#fffdf9", surfaceMuted: "#e4ddd3", border: "#d1c7ba", accent: "#7b4d36" }, typography: { ...baseTokens.typography, headingWeight: 650, lineHeight: "1.58", letterSpacing: "-0.01em" }, shape: { ...baseTokens.shape, radiusLg: "1.25rem", radiusXl: "1.75rem" }, spacing: { page: "1rem", section: "3rem", card: "0", gap: "1rem" }, effects: { shadow: "0 2px 5px rgb(33 28 23 / .08)", shadowHover: "0 22px 55px rgb(33 28 23 / .17)", overlay: "rgb(20 15 12 / .36)" } },
+    tokens: { ...baseTokens, colors: { ...baseTokens.colors, background: "#f7f0e4", surface: "#fffaf2", surfaceMuted: "#d5f05c", border: "rgba(23,20,15,.16)", accent: "#ef5b3d" }, typography: { ...baseTokens.typography, headingWeight: 650, lineHeight: "1.58", letterSpacing: "-0.01em" }, shape: { ...baseTokens.shape, radiusLg: "1.25rem", radiusXl: "1.75rem" }, spacing: { page: "1rem", section: "3rem", card: "0", gap: "1rem" }, effects: { shadow: "0 2px 5px rgb(33 28 23 / .08)", shadowHover: "0 22px 55px rgb(33 28 23 / .17)", overlay: "rgb(20 15 12 / .36)" } },
     layout: { header: "standard", productGrid: "gallery-grid", productCard: "vertical", categoryNav: "scroll", imageRatio: "portrait" }, capabilities: { dark: false, imageFirst: true, compact: false, immersive: false, featuredComposition: true, decorativeSurfaces: true, motion: true }, motion: "gallery", preview: { className: "preview-gallery", image: "https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=1400&q=88" },
   },
 ] as const satisfies readonly ThemeDefinition[];

@@ -36,6 +36,7 @@ export function ActivationFunnelPanel() {
   const [funnel, setFunnel] = useState<ActivationFunnel | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -56,9 +57,10 @@ export function ActivationFunnelPanel() {
     return () => {
       cancelled = true;
     };
-  }, [rangeDays]);
+  }, [rangeDays, reloadKey]);
 
   const maxCount = funnel ? Math.max(1, ...funnel.stages.map((stage) => stage.count)) : 1;
+  const biggestLeak = funnel ? funnel.stages.reduce((worst, stage) => stage.droppedFromPrevious > (worst?.droppedFromPrevious ?? 0) ? stage : worst, null as (typeof funnel.stages)[number] | null) : null;
 
   return (
     <section className="rounded-2xl border border-line bg-paper p-4 md:col-span-2 xl:col-span-3">
@@ -84,7 +86,7 @@ export function ActivationFunnelPanel() {
 
       {error ? (
         <div className="mt-4">
-          <ErrorState title="تعذر تحميل قمع التفعيل" message={error} />
+          <ErrorState title="تعذر تحميل قمع التفعيل" message={error} action={<Button variant="outline" onClick={() => setReloadKey((k) => k + 1)}>إعادة المحاولة</Button>} />
         </div>
       ) : loading && !funnel ? (
         <div className="mt-4">
@@ -92,16 +94,18 @@ export function ActivationFunnelPanel() {
         </div>
       ) : funnel ? (
         <>
+          {funnel.cohortSize === 0 ? <p className="mt-4 rounded-xl border border-dashed border-line p-4 text-sm text-muted">لا حسابات مسجلة في هذا النطاق بعد — جرّب نطاقاً أوسع.</p> : null}
           <div className="mt-4 grid gap-2">
             {funnel.stages.map((stage) => (
               <div
                 key={stage.id}
-                className="grid gap-2 rounded-xl border border-line px-3 py-2.5 sm:grid-cols-[150px_minmax(0,1fr)_auto] sm:items-center"
+                data-biggest-leak={biggestLeak?.id === stage.id || undefined}
+                className={cn("grid gap-2 rounded-xl border px-3 py-2.5 sm:grid-cols-[150px_minmax(0,1fr)_auto] sm:items-center", biggestLeak?.id === stage.id ? "border-bad/50 bg-bad/5" : "border-line")}
               >
-                <span className="text-sm font-medium">{STAGE_LABELS[stage.id]}</span>
+                <span className="text-sm font-medium">{STAGE_LABELS[stage.id]}{biggestLeak?.id === stage.id ? <span className="ms-2 rounded-full bg-bad/10 px-2 py-0.5 text-[11px] font-semibold text-bad">أكبر تسرب</span> : null}</span>
                 <span className="h-3 overflow-hidden rounded-full bg-sand" aria-hidden="true">
                   <span
-                    className={cn("block h-full rounded-full bg-accent", loading && "opacity-50")}
+                    className={cn("block h-full rounded-full", biggestLeak?.id === stage.id ? "bg-bad" : "bg-accent", loading && "opacity-50")}
                     style={{ width: `${Math.round((stage.count / maxCount) * 100)}%` }}
                   />
                 </span>

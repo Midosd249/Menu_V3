@@ -4,7 +4,7 @@ import { authClient } from "@/lib/auth/client";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
 import { LangToggle } from "@/components/lang-toggle";
-import { MarketingFooter } from "@/components/marketing-footer";
+import { MenuunLogo } from "@/components/menuun-logo";
 import { useLang } from "@/lib/lang";
 
 export const Route = createFileRoute("/reset-password")({ component: ResetPassword });
@@ -42,7 +42,7 @@ function ResetPassword() {
 
   return <main dir={lang === "ar" ? "rtl" : "ltr"} className="grid min-h-dvh place-items-center bg-paper px-5 py-10 text-ink">
     <div className="w-full max-w-md grid gap-6">
-      <div className="flex items-center justify-between"><Link to="/" className="font-display text-xl font-semibold">Menuun</Link><LangToggle /></div>
+      <div className="flex items-center justify-between"><Link to="/" aria-label={lang === "ar" ? "Menuun — الصفحة الرئيسية" : "Menuun — home"} className="inline-flex min-h-10 items-center"><MenuunLogo lang={lang} className="h-9 w-auto" /></Link><LangToggle /></div>
       <section className="grid gap-4 rounded-2xl border border-line bg-paper p-6 shadow-sm">
         {done ? <>
           <h1 className="font-display text-2xl font-semibold">{lang === "ar" ? "تم تحديث كلمة المرور" : "Password updated"}</h1>
@@ -58,7 +58,6 @@ function ResetPassword() {
           </form> : <Button asChild variant="outline"><Link to="/forgot-password">{lang === "ar" ? "طلب رابط جديد" : "Request a new link"}</Link></Button>}
         </>}
       </section>
-      <MarketingFooter />
     </div>
   </main>;
 }

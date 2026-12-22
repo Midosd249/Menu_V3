@@ -21,7 +21,7 @@ html[data-menu-theme="noir"] .menu-public-shell > footer {
 }
 html[data-menu-theme="noir"] .menu-public-shell header { position: relative; isolation: isolate; overflow: clip; }
 html[data-menu-theme="noir"] .menu-public-shell header::before {
-  content: ""; position: absolute; width: min(72vw, 38rem); aspect-ratio: 1; inset-inline-start: 50%; top: 4rem; transform: translateX(-50%);
+  content: ""; position: absolute; width: min(72vw, 38rem); aspect-ratio: 1; left: 50%; top: 4rem; transform: translateX(-50%);
   background: radial-gradient(circle, rgb(216 167 111 / .18), rgb(216 167 111 / .05) 27%, transparent 68%); filter: blur(1px); pointer-events: none;
 }
 html[data-menu-theme="noir"] .menu-public-shell header::after { z-index: 2; }
