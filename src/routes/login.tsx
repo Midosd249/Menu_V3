@@ -13,6 +13,7 @@ import { LoadingState, ErrorState } from "@/components/state-panel";
 import { useLang } from "@/lib/lang";
 import { copy, t } from "@/lib/menu/i18n";
 import { MenuunLogo } from "@/components/menuun-logo";
+import { MarketingFooter } from "@/components/marketing-footer";
 import { getTheme } from "@/lib/theme";
 import { mergeSignupIntent, parseSignupIntent, planDisplayName, readSignupIntent, saveSignupIntent, type SignupIntent } from "@/lib/menu/signup-intent";
 
@@ -157,12 +158,8 @@ function Login() {
         {!signup && loginMethod === "email" ? <Link to="/forgot-password" data-auth-link className="text-center text-sm text-ink-soft underline-offset-4 hover:underline">{lang === "ar" ? "نسيت كلمة المرور؟" : "Forgot password?"}</Link> : null}
         <button type="button" data-auth-link className="text-sm text-ink-soft underline-offset-4 hover:underline" disabled={busy} onClick={() => { const next = mode === "up" ? "in" : "up"; setMode(next); if (next === "up") setLoginMethod("email"); }}>{signup ? (lang === "ar" ? "لدي حساب بالفعل" : "I already have an account") : t(copy.auth.noAccount, lang)}</button>
       </> : <p className="text-sm text-muted">{t(copy.state.unavailable, lang)}</p>}
-      <nav aria-label={lang === "ar" ? "روابط إضافية" : "More links"} className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm text-muted">
-        <Link to="/" data-auth-link className="underline-offset-4 hover:underline">{lang === "ar" ? "العودة إلى الموقع" : "Back to website"}</Link>
-        <Link to="/pricing" data-auth-link className="underline-offset-4 hover:underline">{lang === "ar" ? "الأسعار" : "Pricing"}</Link>
-        <Link to="/terms" data-auth-link className="underline-offset-4 hover:underline">{lang === "ar" ? "الشروط" : "Terms"}</Link>
-        <Link to="/privacy" data-auth-link className="underline-offset-4 hover:underline">{lang === "ar" ? "الخصوصية" : "Privacy"}</Link>
-      </nav>
+      <Link to="/" data-auth-link className="text-center text-sm text-muted underline-offset-4 hover:underline">{lang === "ar" ? "العودة إلى الموقع" : "Back to website"}</Link>
+      <MarketingFooter />
     </div>
   </main>;
 }

@@ -107,11 +107,15 @@ test("original logo is used on marketing and auth surfaces, not text wordmarks",
     assert.match(source, /<MenuunLogo lang=\{lang\}/, file);
     assert.doesNotMatch(source, /font-display text-xl font-semibold">Menuun</, file);
   }
-  // The crammed marketing footer is gone from narrow auth columns.
-  for (const file of ["src/routes/login.tsx", "src/routes/forgot-password.tsx", "src/routes/reset-password.tsx", "src/routes/verify-email.tsx"]) {
+  // The crammed marketing footer is gone from narrow auth columns, except
+  // login, whose brand browser contract requires the full marketing footer.
+  for (const file of ["src/routes/forgot-password.tsx", "src/routes/reset-password.tsx", "src/routes/verify-email.tsx"]) {
     const source = await readFile(file, "utf8");
     assert.doesNotMatch(source, /<MarketingFooter \/>/, file);
   }
+  const login = await readFile("src/routes/login.tsx", "utf8");
+  assert.match(login, /<MarketingFooter \/>/);
+  assert.equal((login.match(/data-auth-link/g) ?? []).length, 3);
 });
 
 test("home trust section is honest: guarantees only, no invented proof", async () => {
