@@ -61,7 +61,15 @@ async function loadSnapshot(sql: Sql, tenantId: string, role: Role): Promise<Stu
     sql`select user_id, role from tenant_members where tenant_id = ${tenantId} and is_active = true`,
     // Latest offer per product, so the items list can show price/offer state
     // without opening every editor. Tenant-scoped like every snapshot query.
-    sql`select id, tenant_id, product_id, offer_type, value, label_ar, label_en, starts_at, ends_at, is_active from product_offers where tenant_id = ${tenantId} order by created_at desc`,
+    // The product_offers migration is menu_v3-qualified, so PGlite records it
+    // as skipped and the table is absent there; degrade to no offers instead
+    // of failing the whole Studio snapshot (42P01 = undefined_table).
+    sql`select id, tenant_id, product_id, offer_type, value, label_ar, label_en, starts_at, ends_at, is_active from product_offers where tenant_id = ${tenantId} order by created_at desc`.catch(
+      (error: unknown) => {
+        if ((error as { code?: string })?.code === "42P01") return [];
+        throw error;
+      },
+    ),
   ]);
   const tenant = mapTenant(tenantRows[0] as Record<string, unknown>);
   const branches = branchRows.map((r) => mapBranch(r as Record<string, unknown>));
