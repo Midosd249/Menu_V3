@@ -65,6 +65,9 @@ html[data-menu-theme="heritage"] .taste-nav-actions > button { position: relativ
 html[data-menu-theme="heritage"] .taste-nav-actions > button:hover,
 html[data-menu-theme="heritage"] .taste-nav-actions > button:focus-visible { background: rgb(52 67 49 / .08); outline: 2px solid rgb(183 138 66 / .3); outline-offset: 2px; }
 html[data-menu-theme="heritage"] .taste-nav-cart span { position: absolute; inset-block-start: -.15rem; inset-inline-start: -.15rem; display: grid; place-items: center; min-width: 1.2rem; height: 1.2rem; padding-inline: .25rem; border-radius: 999px; background: var(--taste-gold); color: #fff; font-size: .65rem; font-weight: 700; }
+html[data-menu-theme="heritage"] .taste-nav-actions > span > button[data-share-menu-button] { border: 0; background: transparent; color: var(--taste-green); border-radius: 999px; }
+html[data-menu-theme="heritage"] .taste-nav-actions > span > button[data-share-menu-button]:hover,
+html[data-menu-theme="heritage"] .taste-nav-actions > span > button[data-share-menu-button]:focus-visible { background: rgb(52 67 49 / .08); outline: 2px solid rgb(183 138 66 / .3); outline-offset: 2px; }
 html[data-menu-theme="heritage"] .taste-nav-actions [role="group"] { border-color: var(--taste-line); background: var(--taste-paper); }
 
 /* Hero */

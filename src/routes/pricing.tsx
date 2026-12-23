@@ -44,7 +44,7 @@ function Pricing() {
             <button type="button" aria-pressed={billingInterval === "monthly"} onClick={() => setBillingInterval("monthly")} className={`min-h-11 rounded-xl px-4 py-2 text-sm font-medium ${billingInterval === "monthly" ? "bg-ink text-paper" : "text-muted"}`}>{lang === "ar" ? "شهري" : "Monthly"}</button>
             <button type="button" aria-pressed={billingInterval === "annual"} onClick={() => setBillingInterval("annual")} className={`min-h-11 rounded-xl px-4 py-2 text-sm font-medium ${billingInterval === "annual" ? "bg-ink text-paper" : "text-muted"}`}>{lang === "ar" ? "سنوي — شهران مجاناً" : "Annual — 2 months free"}</button>
           </div>
-          <p className="mx-auto mt-4 max-w-2xl text-xs leading-6 text-muted">{lang === "ar" ? "الأسعار بالريال السعودي. لن يتم تحصيل رسوم تلقائيًا عند انتهاء التجربة. يمكنك البقاء على المجاني أو طلب الباقة المدفوعة التي تختارها لاحقًا من حسابك." : "Prices are in SAR. You will not be charged automatically when the trial ends. Stay on Free or request your chosen paid plan later from your account."}</p>
+          <p className="mx-auto mt-4 max-w-2xl text-xs leading-6 text-muted">{lang === "ar" ? "الأسعار بالريال السعودي كما هي معروضة. الترقية تتم يدوياً عبر واتساب، ويُؤكَّد معك المبلغ النهائي — بما فيه أي ضريبة قيمة مضافة تنطبق — قبل أي دفع، ولن يتم تحصيل أي رسوم تلقائيًا عند انتهاء التجربة." : "Prices are shown in SAR. Upgrades are arranged manually on WhatsApp, and the final amount — including any VAT that applies — is confirmed with you before any payment. Nothing is charged automatically when the trial ends."}</p>
         </section>
 
         <section className="mx-auto grid max-w-6xl gap-4 px-5 pb-16 md:grid-cols-3 lg:pb-24">
@@ -131,6 +131,44 @@ function Pricing() {
               <MessageCircle className="size-4" />
               {lang === "ar" ? "اطلب عرضاً عبر واتساب" : "Request a quote on WhatsApp"}
             </a>
+          </div>
+        </section>
+
+
+        <section className="mx-auto max-w-4xl px-5 pb-16 lg:pb-24" aria-labelledby="pricing-faq-title">
+          <h2 id="pricing-faq-title" className="text-center font-display text-3xl font-semibold">{lang === "ar" ? "أسئلة الأسعار والتجربة" : "Pricing & trial questions"}</h2>
+          <div className="mt-8 grid gap-4">
+            {[
+              {
+                qAr: "هل الأسعار شاملة ضريبة القيمة المضافة؟",
+                qEn: "Do prices include VAT?",
+                aAr: "الأسعار معروضة بالريال السعودي، والترقية إلى باقة مدفوعة تتم يدوياً عبر واتساب لا بتحصيل تلقائي. قبل أي دفع نؤكد معك المبلغ النهائي كاملاً — بما فيه أي ضريبة قيمة مضافة تنطبق على اشتراكك — فلا تدفع مبلغاً لم يُتفق عليه مسبقاً.",
+                aEn: "Prices are shown in SAR, and upgrading to a paid plan is arranged manually on WhatsApp, never by automatic charge. Before any payment we confirm the full final amount with you — including any VAT that applies to your subscription — so you never pay an amount that was not agreed in advance.",
+              },
+              {
+                qAr: "ماذا يحدث لمنيوي وأصنافي عند انتهاء التجربة المجانية؟",
+                qEn: "What happens to my menu and items when the free trial ends?",
+                aAr: "لا يُحذف شيء ولا يُخفى: يبقى منيوك منشوراً كما هو وتبقى كل أصنافك وفروعك ظاهرة للضيوف وقابلة للتعديل، وتعود حسابك تلقائياً إلى حدود الباقة المجانية (حتى 20 صنفاً وفرع واحد وعضوين). الحدود تمنع فقط إضافة أصناف أو فروع أو أعضاء جدد فوق الحد حتى ترقّي؛ فلو أنشأت 300 صنف أثناء التجربة تبقى كلها منشورة، لكنك لن تضيف صنفاً جديداً حتى تختار باقة مدفوعة أو تنقص العدد. ولا يوجد تحصيل تلقائي أبداً.",
+                aEn: "Nothing is deleted or hidden: your menu stays published exactly as it is, and all your items and branches stay visible to guests and editable. Your account returns automatically to Free-plan limits (up to 20 items, 1 branch, 2 members). Those limits only block adding new items, branches or members above the limit until you upgrade — so 300 items created during the trial all stay published, but you cannot add another until you choose a paid plan or reduce the count. There is never an automatic charge.",
+              },
+              {
+                qAr: "ما «ذكاء القائمة» و«ذكاء المالك» وإدارة علاقات الضيوف (CRM)؟",
+                qEn: "What are Menu Intelligence, Owner Intelligence and CRM?",
+                aAr: "«ذكاء القائمة» (Menu Intelligence) يفحص منيوك ويعطيك ملاحظات عملية: أصناف بلا صور أو أوصاف، وأصنافك الأكثر مشاهدة، وما يحتاج تحسيناً. «ذكاء المالك» (Owner Intelligence) ملخص قصير لما يحدث في منيوك وما يستحق إجراءً منك. وإدارة علاقات الضيوف (CRM) تجمع ملاحظات ضيوفك وتساعدك على حملات الاحتفاظ بهم بدل التعامل مع كل زبون من الصفر.",
+                aEn: "Menu Intelligence checks your menu and gives practical notes: items without photos or descriptions, your most-viewed items, and what needs improving. Owner Intelligence is a short summary of what is happening in your menu and what deserves your action. Guest relationships (CRM) collects your guests' feedback and helps you run retention campaigns instead of starting from zero with every customer.",
+              },
+              {
+                qAr: "لمن تناسب باقة «احترافي» مقابل «نمو»؟",
+                qEn: "Who is Pro for, compared with Growth?",
+                aAr: "«نمو» تكفي مطعماً واحداً بفروع قليلة: حتى 300 صنف و3 فروع و10 أعضاء مع التحليلات والذكاء وإدارة الضيوف. «احترافي» لمن تجاوز ذلك: أصناف غير محدودة و10 فروع و25 عضواً وتحليلات موحدة عبر الفروع وأولوية في الدعم. وكل التصاميم الخمسة متاحة في كل الباقات، حتى المجانية.",
+                aEn: "Growth fits a single restaurant with few branches: up to 300 items, 3 branches and 10 members, with analytics, intelligence and guest tools. Pro is for beyond that: unlimited items, 10 branches, 25 members, cross-branch analytics and priority support. All five themes are included in every plan, including Free.",
+              },
+            ].map((item) => (
+              <article key={item.qEn} className="rounded-2xl border border-line bg-paper p-5 text-start">
+                <h3 className="font-semibold">{lang === "ar" ? item.qAr : item.qEn}</h3>
+                <p className="mt-2 text-sm leading-7 text-ink-soft">{lang === "ar" ? item.aAr : item.aEn}</p>
+              </article>
+            ))}
           </div>
         </section>
 

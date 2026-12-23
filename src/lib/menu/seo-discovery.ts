@@ -23,8 +23,28 @@ export function publicPath(slug: string, branch?: string, lang: "ar" | "en" = "a
 
 export type SitemapEntry = {
   loc: string;
-  alternates?: Array<{ hreflang: "ar" | "en"; href: string }>;
+  alternates?: Array<{ hreflang: "ar" | "en" | "x-default"; href: string }>;
 };
+
+/** Public marketing/legal pages that belong in the sitemap next to the menus. */
+export const MARKETING_SITEMAP_PATHS = ["/", "/pricing", "/themes", "/terms", "/privacy"] as const;
+
+export function buildMarketingSitemapEntries(origin: string): SitemapEntry[] {
+  const normalizedOrigin = normalizeOrigin(origin);
+  const entries: SitemapEntry[] = [];
+  for (const path of MARKETING_SITEMAP_PATHS) {
+    const ar = `${normalizedOrigin}${path}`;
+    const en = `${ar}?lang=en`;
+    const alternates = [
+      { hreflang: "ar" as const, href: ar },
+      { hreflang: "en" as const, href: en },
+      { hreflang: "x-default" as const, href: ar },
+    ];
+    entries.push({ loc: ar, alternates });
+    entries.push({ loc: en, alternates });
+  }
+  return entries;
+}
 
 export function buildSitemapXml(entries: SitemapEntry[]): string {
   const escapeXml = (value: string) => value
@@ -64,7 +84,6 @@ export function buildRobotsTxt(origin = DEFAULT_PUBLIC_ORIGIN): string {
     "Disallow: /onboarding",
     "Disallow: /invite/",
     "Disallow: /api/",
-    "Disallow: /?install=1",
     "",
     `Sitemap: ${normalized}/sitemap.xml`,
     "",
@@ -82,7 +101,11 @@ export function buildPublicMenuSitemapEntries(
     const branchPathAr = `${normalizedOrigin}${publicPath(row.slug, row.branchSlug, "ar")}`;
     const branchPathEn = `${normalizedOrigin}${publicPath(row.slug, row.branchSlug, "en")}`;
     const alternates = hasEnglish
-      ? [{ hreflang: "ar" as const, href: branchPathAr }, { hreflang: "en" as const, href: branchPathEn }]
+      ? [
+          { hreflang: "ar" as const, href: branchPathAr },
+          { hreflang: "en" as const, href: branchPathEn },
+          { hreflang: "x-default" as const, href: branchPathAr },
+        ]
       : undefined;
     entries.push({ loc: branchPathAr, alternates });
     if (hasEnglish) entries.push({ loc: branchPathEn, alternates });

@@ -38,10 +38,12 @@ test("public tenant mapping excludes owner identity from the public response sha
 
 test("public menu SEO derives Arabic title, absolute canonical, and structured restaurant/menu data", () => {
   const seo = getPublicMenuSeo(menu, "/m/najd-kitchen/olaya", "ar", "https://example.com");
-  assert.equal(seo.title, "فرع العليا — القائمة والمنيو في الرياض");
+  assert.equal(seo.title, "مطبخ نجد — فرع العليا | القائمة والمنيو في الرياض");
+  assert.equal(seo.siteName, "مطبخ نجد");
+  assert.match(seo.description, /^مطبخ نجد — /);
   assert.equal(seo.canonical, "https://example.com/m/najd-kitchen/olaya");
   assert.equal(seo.schema["@type"], "Restaurant");
-  assert.equal(seo.schema.name, "فرع العليا");
+  assert.equal(seo.schema.name, "مطبخ نجد");
   assert.equal(seo.schema.url, "https://example.com/m/najd-kitchen/olaya");
   const structuredMenu = seo.schema.hasMenu as Record<string, unknown>;
   assert.equal(structuredMenu["@type"], "Menu");
@@ -54,7 +56,7 @@ test("public menu SEO derives Arabic title, absolute canonical, and structured r
   assert.equal(seo.localSeoEligible, true);
   assert.equal(seo.locale, "ar");
   assert.deepEqual(seo.schema.address, { "@type": "PostalAddress", streetAddress: "شارع العليا", addressLocality: "الرياض", addressCountry: "SA" });
-  assert.deepEqual(seo.schema.openingHoursSpecification, [{ "@type": "OpeningHoursSpecification", dayOfWeek: "https://schema.org/Monday", opens: "10:00", closes: "23:00" }]);
+  assert.deepEqual(seo.schema.openingHoursSpecification, [{ "@type": "OpeningHoursSpecification", dayOfWeek: "https://schema.org/Sunday", opens: "10:00", closes: "23:00" }]);
 });
 
 test("English public menu SEO is a real URL-level locale variant with reciprocal alternates", () => {
@@ -63,7 +65,7 @@ test("English public menu SEO is a real URL-level locale variant with reciprocal
   const seo = getPublicMenuSeo(menu, "/m/najd-kitchen/olaya", "en", "https://example.com");
   assert.equal(seo.locale, "en");
   assert.equal(seo.localeAvailable, true);
-  assert.equal(seo.title, "Olaya Branch — Menu in الرياض");
+  assert.equal(seo.title, "Najd Kitchen — Olaya Branch | Menu in الرياض");
   assert.equal(seo.canonical, "https://example.com/m/najd-kitchen/olaya?lang=en");
   assert.deepEqual(seo.alternates, [{ hreflang: "ar", href: "https://example.com/m/najd-kitchen/olaya" }, { hreflang: "en", href: "https://example.com/m/najd-kitchen/olaya?lang=en" }]);
   assert.deepEqual(getPublicMenuLocaleAlternates(menu, "/m/najd-kitchen/olaya", "https://example.com"), seo.alternates);
@@ -91,4 +93,32 @@ test("local SEO omits location markup when verified Saudi location data is incom
 
 test("missing public menu SEO is explicitly noindex with an absolute canonical", () => {
   assert.deepEqual(getNotFoundMenuSeo("/m/missing", "https://example.com"), { canonical: "https://example.com/m/missing", robots: "noindex, nofollow" });
+});
+
+test("menu title leads with the restaurant name even when the branch name is generic", () => {
+  const genericBranch = { ...menu, branch: { ...menu.branch, nameAr: "الفرع الرئيسي", nameEn: "Main Branch" } } satisfies PublicMenu;
+  const seo = getPublicMenuSeo(genericBranch, "/m/najd-kitchen/main", "ar", "https://example.com");
+  assert.equal(seo.title, "مطبخ نجد — الفرع الرئيسي | القائمة والمنيو في الرياض");
+  assert.ok(seo.title.startsWith("مطبخ نجد"));
+});
+
+test("structured opening hours map every weekday to the same day guests see (0=Sunday … 5=Friday)", () => {
+  const allWeek = {
+    ...menu,
+    hours: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({
+      branchId: "b1",
+      weekday,
+      opensAt: weekday === 5 ? "13:00" : "07:00",
+      closesAt: "00:00",
+      isClosed: false,
+    })),
+  } satisfies PublicMenu;
+  const seo = getPublicMenuSeo(allWeek, "/m/najd-kitchen/olaya", "ar", "https://example.com");
+  const specs = seo.schema.openingHoursSpecification as Array<{ dayOfWeek: string; opens: string }>;
+  assert.deepEqual(
+    specs.map((spec) => spec.dayOfWeek.replace("https://schema.org/", "")),
+    ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+  );
+  // The audit's live symptom: Friday 13:00 must stay Friday, not become Saturday.
+  assert.equal(specs.find((spec) => spec.opens === "13:00")?.dayOfWeek, "https://schema.org/Friday");
 });

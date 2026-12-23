@@ -31,6 +31,6 @@ export type MenuHealth = { score: number; dimensions: HealthDimension[]; checks:
 export type AnalyticsPoint = { day: string; visits: number; views: number };
 export type AnalyticsTop = { id: string; nameAr: string; nameEn: string; count: number };
 export type OwnerAnalytics = { rangeDays: number; visits: number; uniqueSessions: number; productViews: number; qrScans: number; whatsappClicks: number; langAr: number; langEn: number; series: AnalyticsPoint[]; topProducts: AnalyticsTop[]; byCategory: AnalyticsTop[]; byBranch: AnalyticsTop[] };
-export type StudioSnapshot = { tenant: Tenant; role: Role; branches: Branch[]; categories: Category[]; products: Product[]; members: Array<{ userId: string; role: Role }>; health: MenuHealth };
+export type StudioSnapshot = { tenant: Tenant; role: Role; branches: Branch[]; categories: Category[]; products: Product[]; productOffers?: Record<string, ProductOffer>; members: Array<{ userId: string; role: Role }>; health: MenuHealth };
 export function hasHighSalt(product: Pick<Product, "sodiumMg">): boolean { return product.sodiumMg != null && product.sodiumMg >= 2000; }
 export type ImportRow = { nameAr: string; nameEn: string; categoryAr: string; categoryEn: string; descriptionAr: string; descriptionEn: string; price: number; imageUrl: string; calories: number | null; sodiumMg?: number | null; caffeineMg?: number | null; caffeineBasis?: CaffeineBasis | null; isFeatured: boolean; isAvailable: boolean; tags?: string[]; dietaryLabels?: string[]; issues: string[] };

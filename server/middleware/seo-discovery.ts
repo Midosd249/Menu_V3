@@ -1,6 +1,6 @@
-import { defineEventHandler, getRequestURL, setResponseHeader, setResponseStatus } from "h3";
+import { defineEventHandler, getRequestURL, setResponseHeader } from "h3";
 import { getSql } from "@/lib/db";
-import { buildPublicMenuSitemapEntries, buildRobotsTxt, buildSitemapXml, getPublicOrigin } from "@/lib/menu/seo-discovery";
+import { buildMarketingSitemapEntries, buildPublicMenuSitemapEntries, buildRobotsTxt, buildSitemapXml, getPublicOrigin } from "@/lib/menu/seo-discovery";
 
 const XML_CONTENT_TYPE = "application/xml; charset=utf-8";
 const TEXT_CONTENT_TYPE = "text/plain; charset=utf-8";
@@ -41,19 +41,25 @@ export default defineEventHandler(async (event) => {
       where t.is_active = true and t.is_published = true
       order by t.slug, b.created_at
     `;
-    const entries = buildPublicMenuSitemapEntries(rows.map((row) => ({
-      slug: String(row.slug),
-      branchSlug: String(row.branch_slug),
-      nameEn: row.name_en,
-      branchNameEn: row.branch_name_en,
-    })), origin);
+    const entries = [
+      ...buildMarketingSitemapEntries(origin),
+      ...buildPublicMenuSitemapEntries(rows.map((row) => ({
+        slug: String(row.slug),
+        branchSlug: String(row.branch_slug),
+        nameEn: row.name_en,
+        branchNameEn: row.branch_name_en,
+      })), origin),
+    ];
     setResponseHeader(event, "content-type", XML_CONTENT_TYPE);
     setResponseHeader(event, "cache-control", "public, max-age=900, s-maxage=3600, stale-while-revalidate=86400");
     return buildSitemapXml(entries);
   } catch (error) {
-    console.error("public sitemap generation failed", error);
-    setResponseStatus(event, 503);
-    setResponseHeader(event, "content-type", TEXT_CONTENT_TYPE);
-    return "Sitemap temporarily unavailable";
+    // The marketing pages are static truth: keep serving a valid sitemap
+    // for them even when the menu query fails, instead of a 503 that drops
+    // every URL from discovery until the database recovers.
+    console.error("public sitemap menu query failed; serving marketing entries only", error);
+    setResponseHeader(event, "content-type", XML_CONTENT_TYPE);
+    setResponseHeader(event, "cache-control", "public, max-age=300, s-maxage=300");
+    return buildSitemapXml(buildMarketingSitemapEntries(origin));
   }
 });

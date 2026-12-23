@@ -9,6 +9,7 @@ import { updateTenant } from "@/lib/menu/owner";
 import { authClient } from "@/lib/auth/client";
 import { useStudio, useStudioFlash } from "@/lib/menu/studio";
 import { deriveMenuCompletion } from "@/lib/menu/completion";
+import { ShareMenuButton } from "@/components/share-menu-button";
 
 export const Route = createFileRoute("/studio/settings")({ component: SettingsPage });
 
@@ -55,6 +56,8 @@ function SettingsPage() {
   const publicHref = `/m/${tenant.slug}${snapshot.branches[0] ? `/${snapshot.branches[0].slug}` : ""}`;
   const completion = deriveMenuCompletion(snapshot);
   const [copied, setCopied] = useState(false);
+  const [justPublished, setJustPublished] = useState(false);
+  const absolutePublicUrl = typeof window !== "undefined" ? `${window.location.origin}${publicHref}` : publicHref;
 
   return (
     <div className="mx-auto grid max-w-2xl gap-6">
@@ -99,7 +102,11 @@ function SettingsPage() {
             aria-describedby={!tenant.isPublished && !completion.publishReady ? "publish-blocked-hint" : undefined}
             onClick={() => {
               if (tenant.isPublished && !window.confirm(lang === "ar" ? "سيختفي المنيو عن الضيوف فوراً ولن تعمل روابط QR حتى تعيد النشر. إلغاء النشر؟" : "Guests will no longer see the menu and QR links will stop working until you republish. Unpublish?")) return;
-              void flash.run(() => updateTenant({ data: { isPublished: !tenant.isPublished } }));
+              const publishing = !tenant.isPublished;
+              void flash.run(() => updateTenant({ data: { isPublished: publishing } })).then((ok) => {
+                if (ok && publishing) setJustPublished(true);
+                if (ok && !publishing) setJustPublished(false);
+              });
             }}
           >
             {tenant.isPublished ? t(copy.studio.unpublish, lang) : t(copy.studio.publish, lang)}
@@ -112,7 +119,34 @@ function SettingsPage() {
               <a href={publicHref}>{t(copy.studio.openMenu, lang)}</a>
             </Button>
           ) : null}
+          {tenant.isPublished ? (
+            <ShareMenuButton
+              lang={lang}
+              variant="button"
+              url={absolutePublicUrl}
+              restaurantName={lang === "ar" ? tenant.nameAr : tenant.nameEn || tenant.nameAr}
+              branchName={snapshot.branches[0] ? (lang === "ar" ? snapshot.branches[0].nameAr : snapshot.branches[0].nameEn || snapshot.branches[0].nameAr) : undefined}
+            />
+          ) : null}
         </div>
+        {justPublished && tenant.isPublished ? (
+          <div role="status" className="grid gap-2 rounded-xl border border-good/30 bg-good/10 p-4">
+            <p className="font-medium">{lang === "ar" ? "تم نشر منيوك 🎉 شاركه الآن مع زبائنك" : "Your menu is published 🎉 Share it with your customers now"}</p>
+            <p className="text-sm text-ink-soft" dir="ltr">{absolutePublicUrl}</p>
+            <div className="flex flex-wrap gap-2">
+              <ShareMenuButton
+                lang={lang}
+                variant="button"
+                url={absolutePublicUrl}
+                restaurantName={lang === "ar" ? tenant.nameAr : tenant.nameEn || tenant.nameAr}
+                branchName={snapshot.branches[0] ? (lang === "ar" ? snapshot.branches[0].nameAr : snapshot.branches[0].nameEn || snapshot.branches[0].nameAr) : undefined}
+              />
+              <Button type="button" variant="outline" onClick={() => { void navigator.clipboard?.writeText(absolutePublicUrl).then(() => setCopied(true)).catch(() => setCopied(false)); }}>
+                {copied ? (lang === "ar" ? "تم النسخ" : "Copied") : lang === "ar" ? "نسخ الرابط" : "Copy link"}
+              </Button>
+            </div>
+          </div>
+        ) : null}
         {!tenant.isPublished && !completion.publishReady ? <p id="publish-blocked-hint" className="text-xs text-muted">{lang === "ar" ? "زر النشر معطّل حتى يكتمل تصنيف واحد وصنف متاح واحد على الأقل." : "Publish stays disabled until you have at least one category and one available item."}</p> : null}
       </section>
 

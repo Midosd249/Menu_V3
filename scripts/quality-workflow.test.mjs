@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
@@ -8,7 +8,7 @@ import { buildPublicMenuSitemapEntries, buildRobotsTxt, buildSitemapXml } from "
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const WORKFLOW = readFileSync(join(ROOT, ".github/workflows/quality.yml"), "utf8");
 const DISCOVERY_MIDDLEWARE = readFileSync(join(ROOT, "server/middleware/seo-discovery.ts"), "utf8");
-const PWA_MIDDLEWARE = readFileSync(join(ROOT, "server/middleware/grok-pwa.ts"), "utf8");
+const VITE_CONFIG = readFileSync(join(ROOT, "vite.config.ts"), "utf8");
 const BRANCH_PUBLIC_MENU_ROUTE = readFileSync(join(ROOT, "src/routes/m.$slug.$branch.tsx"), "utf8");
 const PUBLIC_MENU = readFileSync(join(ROOT, "src/components/public-menu.tsx"), "utf8");
 const PUBLIC_MENU_ROUTE = readFileSync(join(ROOT, "src/routes/m.$slug.tsx"), "utf8");
@@ -106,8 +106,14 @@ test("public discovery has one owner for robots and sitemap responses", () => {
   assert.match(DISCOVERY_MIDDLEWARE, /join branches b on b\.tenant_id = t\.id and b\.is_active = true/);
   assert.match(DISCOVERY_MIDDLEWARE, /where t\.is_active = true and t\.is_published = true/);
   assert.match(DISCOVERY_MIDDLEWARE, /order by t\.slug, b\.created_at/);
-  assert.doesNotMatch(PWA_MIDDLEWARE, /path === "\/robots\.txt"/);
-  assert.doesNotMatch(PWA_MIDDLEWARE, /path === "\/sitemap\.xml"/);
+  // Audit batch 1 (2026-12-23): the platform PWA middleware/plugin that
+  // stripped per-page OG/Twitter tags and injected the grok.com extensions
+  // script into every document is removed; the app owns its manifest and
+  // share meta. It must not come back through the Vite config.
+  assert.doesNotMatch(VITE_CONFIG, /grokPwaPlugin/);
+  assert.doesNotMatch(VITE_CONFIG, /grok-pwa/);
+  assert.match(ROOT_ROUTE, /rel: "manifest", href: "\/manifest\.webmanifest"/);
+  assert.equal(existsSync(join(ROOT, "server/middleware/grok-pwa.ts")), false);
 });
 
 test("public menu keeps below-the-fold product media lazy-loaded and low-priority", () => {

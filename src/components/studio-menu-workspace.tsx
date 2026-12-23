@@ -6,6 +6,8 @@ import { copy, t } from "@/lib/menu/i18n";
 import type { Category, Product, StudioSnapshot } from "@/lib/menu/types";
 import { cn, formatSar } from "@/lib/utils";
 import { getOptimizedImageUrl } from "@/lib/menu/image";
+import { calculateOffer, describeOffer, getOfferState, offerStateLabel } from "@/lib/menu/offers";
+import type { ProductOffer } from "@/lib/menu/types";
 import type { Lang } from "@/lib/menu/types";
 
 type AvailabilityFilter = "all" | "available" | "unavailable";
@@ -46,6 +48,49 @@ function ActionLink({ to, icon: Icon, label }: { to: "/studio/options" | "/studi
       <Icon className="size-4" />
       {label}
     </Link>
+  );
+}
+
+function OfferBadge({ offer, lang }: { offer: ProductOffer; lang: Lang }) {
+  const state = getOfferState(offer);
+  return (
+    <span
+      className={cn(
+        "inline-flex min-h-6 items-center rounded-full border px-2 text-[11px] font-medium",
+        state === "active" ? "border-accent/40 bg-accent/10 text-accent" : "border-line bg-sand/60 text-muted",
+      )}
+      title={offerStateLabel(state, lang)}
+    >
+      {describeOffer(offer, lang)}
+      {state !== "active" ? <span className="ms-1 opacity-80">· {offerStateLabel(state, lang)}</span> : null}
+    </span>
+  );
+}
+
+function PriceCell({ product, offer, lang }: { product: Product; offer?: ProductOffer; lang: Lang }) {
+  const active = offer && getOfferState(offer) === "active" ? offer : undefined;
+  const salePrice = active && active.offerType !== "bogo"
+    ? calculateOffer(product.price, 0, 1, active).discountedBaseUnitPrice
+    : null;
+  return (
+    <span className="grid justify-items-start gap-1">
+      <span className="flex flex-wrap items-baseline gap-1.5 whitespace-nowrap font-medium tabular-nums">
+        {formatSar(salePrice ?? product.price, lang)}
+        {salePrice != null && salePrice !== product.price ? (
+          <del className="text-xs font-normal text-muted tabular-nums">{formatSar(product.price, lang)}</del>
+        ) : null}
+      </span>
+      {offer ? <OfferBadge offer={offer} lang={lang} /> : null}
+    </span>
+  );
+}
+
+function AvailabilityBadge({ product, lang }: { product: Product; lang: Lang }) {
+  return (
+    <span className={cn("inline-flex min-h-8 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium", product.isAvailable ? "border-good/30 bg-good/10 text-good" : "border-bad/30 bg-bad/10 text-bad")}>
+      {product.isAvailable ? <CheckCircle2 className="size-3.5" /> : <XCircle className="size-3.5" />}
+      {product.isAvailable ? t(copy.studio.available, lang) : lang === "ar" ? "نفد / غير متاح" : "Sold out"}
+    </span>
   );
 }
 
@@ -224,7 +269,37 @@ export function StudioMenuWorkspace({
             <Button type="button" className="mt-3" variant="outline" onClick={onAddProduct}>{t(copy.studio.addProduct, lang)}</Button>
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-2xl border border-line">
+          <>
+          {/* Mobile: one card per item so price, sold-out state and offer are
+              visible without horizontal scrolling (the 680px table hid them). */}
+          <ul className="grid gap-3 md:hidden">
+            {products.map((product) => {
+              const category = snapshot.categories.find((item) => item.id === product.categoryId);
+              return (
+                <li key={product.id} className="grid gap-3 rounded-2xl border border-line bg-paper p-3">
+                  <div className="flex min-w-0 items-start gap-3">
+                    {product.imageUrl ? <img src={getOptimizedImageUrl(product.imageUrl, { width: 192, quality: 72, fit: "crop" })} alt="" loading="lazy" decoding="async" width="48" height="48" className="size-12 shrink-0 rounded-lg object-cover" /> : <div className="grid size-12 shrink-0 place-items-center rounded-lg bg-sand text-[10px] text-muted">{t(copy.studio.noImage, lang)}</div>}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium">{lang === "ar" ? product.nameAr : product.nameEn || product.nameAr}</p>
+                      <p className="truncate text-xs text-muted">
+                        {category ? (lang === "ar" ? category.nameAr : category.nameEn || category.nameAr) : lang === "ar" ? "بدون تصنيف" : "No category"}
+                        {product.isFeatured ? ` · ${lang === "ar" ? "مميز" : "Featured"}` : ""}
+                      </p>
+                      <div className="mt-1.5"><PriceCell product={product} offer={snapshot.productOffers?.[product.id]} lang={lang} /></div>
+                    </div>
+                    <AvailabilityBadge product={product} lang={lang} />
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="button" size="sm" variant="outline" className="min-h-11 flex-1" onClick={() => onEditProduct(product)}>{lang === "ar" ? "تعديل" : "Edit"}</Button>
+                    <Button type="button" size="sm" variant="ghost" className="min-h-11 flex-1" aria-pressed={!product.isAvailable} onClick={() => onToggleAvailability(product)}>
+                      {product.isAvailable ? (lang === "ar" ? "تعليم كنافد" : "Mark sold out") : lang === "ar" ? "إعادة الإتاحة" : "Make available"}
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="hidden overflow-x-auto rounded-2xl border border-line md:block">
             <table className="w-full min-w-[680px] border-collapse text-sm">
               <thead className="bg-sand/40 text-xs text-muted">
                 <tr>
@@ -251,18 +326,13 @@ export function StudioMenuWorkspace({
                         </div>
                       </td>
                       <td className="px-4 py-3 text-muted">{category ? lang === "ar" ? category.nameAr : category.nameEn || category.nameAr : lang === "ar" ? "بدون تصنيف" : "No category"}</td>
-                      <td className="px-4 py-3 whitespace-nowrap font-medium tabular-nums">{formatSar(product.price, lang)}</td>
-                      <td className="px-4 py-3">
-                        <span className={cn("inline-flex min-h-8 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium", product.isAvailable ? "border-good/30 bg-good/10 text-good" : "border-bad/30 bg-bad/10 text-bad")}>
-                          {product.isAvailable ? <CheckCircle2 className="size-3.5" /> : <XCircle className="size-3.5" />}
-                          {product.isAvailable ? t(copy.studio.available, lang) : t(copy.studio.unavailable, lang)}
-                        </span>
-                      </td>
+                      <td className="px-4 py-3"><PriceCell product={product} offer={snapshot.productOffers?.[product.id]} lang={lang} /></td>
+                      <td className="px-4 py-3"><AvailabilityBadge product={product} lang={lang} /></td>
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap justify-end gap-2">
                           {canReorder && catFilter !== "all" && !query.trim() && availabilityFilter === "all" ? <span className="flex gap-1" aria-label={lang === "ar" ? "ترتيب الصنف" : "Item order"}><button type="button" disabled={orderingBusy || products.findIndex((item) => item.id === product.id) === 0} onClick={() => onMoveProduct(product.id, catFilter, "up")} aria-label={lang === "ar" ? "تحريك للأعلى" : "Move up"} title={lang === "ar" ? "للأعلى" : "Move up"} className="grid size-9 place-items-center rounded-lg border border-line disabled:opacity-40 hover:bg-sand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"><ChevronUp className="size-4" /></button><button type="button" disabled={orderingBusy || products.findIndex((item) => item.id === product.id) === products.length - 1} onClick={() => onMoveProduct(product.id, catFilter, "down")} aria-label={lang === "ar" ? "تحريك للأسفل" : "Move down"} title={lang === "ar" ? "للأسفل" : "Move down"} className="grid size-9 place-items-center rounded-lg border border-line disabled:opacity-40 hover:bg-sand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"><ChevronDown className="size-4" /></button></span> : null}
                           <Button type="button" size="sm" variant="outline" onClick={() => onEditProduct(product)}>{lang === "ar" ? "تعديل" : "Edit"}</Button>
-                          <Button type="button" size="sm" variant="ghost" onClick={() => onToggleAvailability(product)}>{product.isAvailable ? lang === "ar" ? "إخفاء" : "Hide" : lang === "ar" ? "إتاحة" : "Make available"}</Button>
+                          <Button type="button" size="sm" variant="ghost" onClick={() => onToggleAvailability(product)}>{product.isAvailable ? lang === "ar" ? "تعليم كنافد" : "Mark sold out" : lang === "ar" ? "إعادة الإتاحة" : "Make available"}</Button>
                         </div>
                       </td>
                     </tr>
@@ -271,6 +341,7 @@ export function StudioMenuWorkspace({
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
 
