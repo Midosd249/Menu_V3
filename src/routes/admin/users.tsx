@@ -9,6 +9,7 @@ import { useLang } from "@/lib/lang";
 import { deletePlatformUser, getPlatformUsers, setPlatformUserBan, verifyPlatformUserPhone, type PlatformUser } from "@/lib/menu/platform-users";
 import { changePlatformSubscriptionPlan, getPlatformSubscriptionAudit, getPlatformSubscriptions, managePlatformTrial, setPlatformAccountFrozen, setPlatformBillingInterval, setPlatformSubscriptionStatus, type PlatformSubscription, type PlatformSubscriptionAudit } from "@/lib/menu/platform-subscriptions";
 import { buildInvoiceWhatsAppUrl, getPlatformInvoices, issuePlatformInvoice, type PlatformInvoice } from "@/lib/menu/platform-billing";
+import { deletePlatformWorkspace } from "@/lib/menu/platform-workspace-delete";
 
 export const Route = createFileRoute("/admin/users")({ component: PlatformUsersPage });
 
@@ -29,6 +30,9 @@ function PlatformUsersPage() {
   const [invoiceBusy, setInvoiceBusy] = useState<string | null>(null);
   const [selectedInvoice, setSelectedInvoice] = useState<PlatformInvoice | null>(null);
   const [invoiceForm, setInvoiceForm] = useState({ planCode: "pro", amountSar: "", periodStart: "", periodEnd: "", notes: "" });
+  const [deleteTarget, setDeleteTarget] = useState<PlatformSubscription | null>(null);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [accountDeleteTarget, setAccountDeleteTarget] = useState<PlatformUser | null>(null);
 
   const load = async () => {
     if (!user) return;
@@ -98,14 +102,25 @@ function PlatformUsersPage() {
 
   async function remove(target: PlatformUser) {
     if (busyId || target.isPlatformAdmin) return;
-    const confirmed = window.confirm(lang === "ar"
-      ? `حذف حساب ${target.name || target.email} نهائيًا؟ هذا الإجراء متاح فقط للحساب غير المرتبط بأي مطعم.`
-      : `Permanently delete ${target.name || target.email}? This is only allowed for an account with no restaurant membership.`);
-    if (!confirmed) return;
     setBusyId(target.id); setError("");
     try {
       const result = await deletePlatformUser({ data: { userId: target.id } });
-      if (!result.ok) setError(result.error); else setUsers((current) => current.filter((x) => x.id !== target.id));
+      if (!result.ok) setError(result.error);
+      else { setUsers((current) => current.filter((x) => x.id !== target.id)); setAccountDeleteTarget(null); }
+    } finally { setBusyId(null); }
+  }
+
+  async function removeWorkspace(target: PlatformSubscription) {
+    if (busyId) return;
+    setBusyId(target.tenantId); setError("");
+    try {
+      const result = await deletePlatformWorkspace({ data: { tenantId: target.tenantId, confirmation: deleteConfirmText } });
+      if (!result.ok) setError(result.error);
+      else {
+        setSubscriptions((current) => current.filter((x) => x.tenantId !== target.tenantId));
+        setDeleteTarget(null); setDeleteConfirmText("");
+        await load();
+      }
     } finally { setBusyId(null); }
   }
 
@@ -306,7 +321,7 @@ function PlatformUsersPage() {
               ))}
             </section>
           ) : null}
-          <div className="flex flex-wrap items-end gap-2"><Button variant="outline" disabled={busy} onClick={() => void toggleAccountFreeze(subscription)}>{subscription.accountFrozen ? <UserRound className="size-4" /> : <UserX className="size-4" />}{subscription.accountFrozen ? (lang === "ar" ? "إلغاء تجميد" : "Unfreeze") : (lang === "ar" ? "تجميد الحساب" : "Freeze account")}</Button></div>
+          <div className="flex flex-wrap items-end gap-2"><Button variant="outline" disabled={busy} onClick={() => { setDeleteTarget(subscription); setDeleteConfirmText(""); }}><Trash2 className="size-4" />{lang === "ar" ? "حذف مساحة العمل" : "Delete workspace"}</Button><Button variant="outline" disabled={busy} onClick={() => void toggleAccountFreeze(subscription)}>{subscription.accountFrozen ? <UserRound className="size-4" /> : <UserX className="size-4" />}{subscription.accountFrozen ? (lang === "ar" ? "إلغاء تجميد" : "Unfreeze") : (lang === "ar" ? "تجميد الحساب" : "Freeze account")}</Button></div>
           {subscription.trialEndsAt ? <p className="text-xs text-muted">{lang === "ar" ? "نهاية التجربة:" : "Trial ends:"} <span dir="ltr">{subscription.trialEndsAt}</span></p> : null}
           {audit.length ? <div className="grid gap-2 rounded-2xl border border-line p-3"><strong className="text-sm">{lang === "ar" ? "آخر تغييرات الإدارة" : "Recent administrative changes"}</strong>{audit.slice(0, 5).map((entry) => <div key={entry.id} className="grid gap-1 border-t border-line pt-2 text-xs text-muted md:grid-cols-[auto_1fr_auto]"><span dir="ltr">{entry.action}</span><span>{entry.reason || "—"}</span><span dir="ltr">{entry.createdAt}</span></div>)}</div> : null}
         </article>;
@@ -319,11 +334,40 @@ function PlatformUsersPage() {
       <div className="grid gap-3">
         {visible.map((target) => <article key={target.id} className="grid gap-4 rounded-2xl border border-line bg-sand/20 p-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
           <div className="grid gap-2 min-w-0"><div className="flex flex-wrap items-center gap-2"><strong className="text-base">{target.name || "—"}</strong>{target.isPlatformAdmin ? <span className="rounded-full bg-ink px-2 py-1 text-[11px] text-paper">Platform Owner</span> : null}{target.banned ? <span className="rounded-full bg-bad/10 px-2 py-1 text-[11px] text-bad">{lang === "ar" ? "مجمد" : "Frozen"}</span> : null}</div><div className="grid gap-1 text-sm text-muted md:grid-cols-3"><span dir="ltr">{target.email || "—"}</span><span dir="ltr">{target.phoneNumber || "—"}</span><span>{target.tenantCount} {lang === "ar" ? "مساحة/ارتباط" : "workspace links"}</span></div>{target.banReason ? <p className="text-xs text-muted">{target.banReason}</p> : null}</div>
-          <div className="flex flex-wrap gap-2 lg:justify-end">{!target.isPlatformAdmin ? <><Button variant="outline" disabled={busyId === target.id} onClick={() => void verifyPhone(target)}><Smartphone className="size-4" />{target.phoneVerified ? (lang === "ar" ? "الجوال معتمد" : "Phone verified") : (lang === "ar" ? "اعتماد الجوال" : "Verify phone")}</Button><Button variant="outline" disabled={busyId === target.id} onClick={() => void toggleBan(target)}>{target.banned ? <UserRound className="size-4" /> : <UserX className="size-4" />}{target.banned ? (lang === "ar" ? "إلغاء التجميد" : "Unfreeze") : (lang === "ar" ? "تجميد" : "Freeze")}</Button><Button variant="outline" disabled={busyId === target.id || target.tenantCount > 0} onClick={() => void remove(target)}><Trash2 className="size-4" />{lang === "ar" ? "حذف" : "Delete"}</Button></> : <span className="inline-flex items-center gap-2 px-3 py-2 text-xs text-muted"><CheckCircle2 className="size-4" />{lang === "ar" ? "حساب محمي" : "Protected account"}</span>}</div>
+          <div className="flex flex-wrap gap-2 lg:justify-end">{!target.isPlatformAdmin ? <><Button variant="outline" disabled={busyId === target.id} onClick={() => void verifyPhone(target)}><Smartphone className="size-4" />{target.phoneVerified ? (lang === "ar" ? "الجوال معتمد" : "Phone verified") : (lang === "ar" ? "اعتماد الجوال" : "Verify phone")}</Button><Button variant="outline" disabled={busyId === target.id} onClick={() => void toggleBan(target)}>{target.banned ? <UserRound className="size-4" /> : <UserX className="size-4" />}{target.banned ? (lang === "ar" ? "إلغاء التجميد" : "Unfreeze") : (lang === "ar" ? "تجميد" : "Freeze")}</Button><Button variant="outline" disabled={busyId === target.id || target.tenantCount > 0} onClick={() => setAccountDeleteTarget(target)}><Trash2 className="size-4" />{lang === "ar" ? "حذف" : "Delete"}</Button></> : <span className="inline-flex items-center gap-2 px-3 py-2 text-xs text-muted"><CheckCircle2 className="size-4" />{lang === "ar" ? "حساب محمي" : "Protected account"}</span>}</div>
         </article>)}
         {!loading && !visible.length ? <div className="grid min-h-40 place-items-center rounded-2xl border border-dashed border-line p-6 text-sm text-muted">{lang === "ar" ? "لا توجد حسابات مطابقة." : "No matching accounts."}</div> : null}
       </div>
     </section>
+
+    {deleteTarget ? (
+      <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label={lang === "ar" ? "حذف مساحة العمل" : "Delete workspace"}>
+        <div className="grid w-full max-w-lg gap-4 rounded-3xl bg-paper p-6 shadow-xl">
+          <strong className="text-lg">{lang === "ar" ? `حذف مساحة «${deleteTarget.tenantName || deleteTarget.tenantSlug}» نهائيًا؟` : `Permanently delete workspace "${deleteTarget.tenantName || deleteTarget.tenantSlug}"?`}</strong>
+          <p className="text-sm leading-6 text-muted">{lang === "ar"
+            ? `سيُحذف المطعم وكل تبعياته: ${deleteTarget.branchCount} فرع، ${deleteTarget.productCount} صنف، ${deleteTarget.orderCount} طلب، الاشتراك والفواتير. حسابات الأعضاء تُحذف فقط إن لم يكن لها مساحة أخرى؛ من له مساحة أخرى يبقى حسابه. لا يمكن التراجع.`
+            : `The restaurant and all its data will be deleted: ${deleteTarget.branchCount} branches, ${deleteTarget.productCount} products, ${deleteTarget.orderCount} orders, subscription and invoices. Member accounts are deleted only if they have no other workspace. This cannot be undone.`}</p>
+          <label className="grid gap-1 text-xs text-muted"><span>{lang === "ar" ? `اكتب اسم المطعم أو معرّفه (${deleteTarget.tenantSlug}) للتأكيد` : `Type the restaurant name or slug (${deleteTarget.tenantSlug}) to confirm`}</span>
+            <Input value={deleteConfirmText} onChange={(e) => setDeleteConfirmText(e.target.value)} dir="auto" /></label>
+          <div className="flex flex-wrap gap-2">
+            <Button disabled={busyId === deleteTarget.tenantId || (deleteConfirmText.trim() !== deleteTarget.tenantSlug && deleteConfirmText.trim() !== (deleteTarget.tenantName || ""))} onClick={() => void removeWorkspace(deleteTarget)}><Trash2 className="size-4" />{lang === "ar" ? "حذف نهائي" : "Delete permanently"}</Button>
+            <Button variant="outline" onClick={() => setDeleteTarget(null)}>{lang === "ar" ? "إلغاء" : "Cancel"}</Button>
+          </div>
+        </div>
+      </div>
+    ) : null}
+    {accountDeleteTarget ? (
+      <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label={lang === "ar" ? "حذف الحساب" : "Delete account"}>
+        <div className="grid w-full max-w-lg gap-4 rounded-3xl bg-paper p-6 shadow-xl">
+          <strong className="text-lg">{lang === "ar" ? `حذف حساب ${accountDeleteTarget.name || accountDeleteTarget.email} نهائيًا؟` : `Permanently delete ${accountDeleteTarget.name || accountDeleteTarget.email}?`}</strong>
+          <p className="text-sm leading-6 text-muted">{lang === "ar" ? "هذا الإجراء متاح فقط للحساب غير المرتبط بأي مطعم، ولا يمكن التراجع عنه." : "This is only allowed for an account with no restaurant membership and cannot be undone."}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button disabled={busyId === accountDeleteTarget.id} onClick={() => void remove(accountDeleteTarget)}><Trash2 className="size-4" />{lang === "ar" ? "حذف نهائي" : "Delete permanently"}</Button>
+            <Button variant="outline" onClick={() => setAccountDeleteTarget(null)}>{lang === "ar" ? "إلغاء" : "Cancel"}</Button>
+          </div>
+        </div>
+      </div>
+    ) : null}
   </main>;
 }
 
