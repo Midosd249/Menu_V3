@@ -4,6 +4,7 @@ import { EmptyState } from "@/components/state-panel";
 import { OrderReceiptButton } from "@/components/order-receipt";
 import { MenuBadge, MenuMedia, MenuPrice } from "@/components/menu";
 import { PublicActionLinks } from "@/components/public-action-links";
+import { ShareMenuButton } from "@/components/share-menu-button";
 import { useLang } from "@/lib/lang";
 import { getFeaturedProducts } from "@/lib/menu/presentation";
 import { PublicOffersFilter } from "@/components/public-offer-filter";
@@ -129,6 +130,7 @@ export function SignalTableTemplate({ menu, preview = false }: Props) {
         </div>
         <div className="signal-topbar-actions">
           <SignalLanguageControl lang={lang} englishAvailable={englishAvailable} />
+          {!preview ? <ShareMenuButton lang={lang} variant="icon" className="signal-icon-button" restaurantName={text(lang, tenant.nameAr, tenant.nameEn)} branchName={text(lang, branch.nameAr, branch.nameEn)} /> : null}
           {!preview ? (
             <button
               type="button"

@@ -9,6 +9,7 @@ import { mapBranch, mapCategory, mapHour, mapProduct, mapTenant } from "./map";
 import type {
   FnResult,
   ImportRow,
+  ProductOffer,
   OwnerAnalytics,
   Role,
   StudioSnapshot,
@@ -52,23 +53,44 @@ function canWriteSettings(role: Role) {
 }
 
 async function loadSnapshot(sql: Sql, tenantId: string, role: Role): Promise<StudioSnapshot> {
-  const [tenantRows, branchRows, catRows, prodRows, memberRows] = await Promise.all([
+  const [tenantRows, branchRows, catRows, prodRows, memberRows, offerRows] = await Promise.all([
     sql`select * from tenants where id = ${tenantId} limit 1`,
     sql`select * from branches where tenant_id = ${tenantId} order by created_at`,
     sql`select * from categories where tenant_id = ${tenantId} order by sort_order, created_at`,
     sql`select * from products where tenant_id = ${tenantId} order by sort_order, created_at`,
     sql`select user_id, role from tenant_members where tenant_id = ${tenantId} and is_active = true`,
+    // Latest offer per product, so the items list can show price/offer state
+    // without opening every editor. Tenant-scoped like every snapshot query.
+    sql`select id, tenant_id, product_id, offer_type, value, label_ar, label_en, starts_at, ends_at, is_active from product_offers where tenant_id = ${tenantId} order by created_at desc`,
   ]);
   const tenant = mapTenant(tenantRows[0] as Record<string, unknown>);
   const branches = branchRows.map((r) => mapBranch(r as Record<string, unknown>));
   const categories = catRows.map((r) => mapCategory(r as Record<string, unknown>));
   const products = prodRows.map((r) => mapProduct(r as Record<string, unknown>));
+  const productOffers: Record<string, ProductOffer> = {};
+  for (const row of offerRows as Array<Record<string, unknown>>) {
+    const productId = String(row.product_id);
+    if (productOffers[productId]) continue;
+    productOffers[productId] = {
+      id: String(row.id),
+      tenantId: String(row.tenant_id),
+      productId,
+      offerType: row.offer_type as ProductOffer["offerType"],
+      value: row.value == null ? null : Number(row.value),
+      labelAr: String(row.label_ar ?? ""),
+      labelEn: String(row.label_en ?? ""),
+      startsAt: row.starts_at ? new Date(String(row.starts_at)).toISOString() : null,
+      endsAt: row.ends_at ? new Date(String(row.ends_at)).toISOString() : null,
+      isActive: Boolean(row.is_active),
+    };
+  }
   return {
     tenant,
     role,
     branches,
     categories,
     products,
+    productOffers,
     members: memberRows.map((r) => ({
       userId: String(r.user_id),
       role: r.role as Role,

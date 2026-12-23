@@ -6,7 +6,39 @@ import { MENU_THEMES } from "@/lib/theme";
 import { MenuunLogo } from "@/components/menuun-logo";
 import { MarketingFooter } from "@/components/marketing-footer";
 
-export const Route = createFileRoute("/themes/")({ component: ThemesPage });
+export const Route = createFileRoute("/themes/")({
+  head: ({ matches }) => {
+    const search = matches[matches.length - 1]?.search as Record<string, unknown> | undefined;
+    const en = search?.lang === "en";
+    const title = en ? "Menu themes | Menuun" : "تصاميم المنيو | Menuun";
+    const description = en
+      ? "Five bilingual digital-menu themes for Saudi restaurants and cafes — Essential, Gather, Noir, Taste and Gallery — all included in every plan, switchable without losing your items."
+      : "خمسة تصاميم منيو رقمي ثنائية اللغة للمطاعم والكافيهات السعودية — أساسي ولَمّة ونوار ومذاق وغاليري — متاحة في كل الباقات وقابلة للتبديل دون فقدان أصنافك.";
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:type", content: "website" },
+        { property: "og:site_name", content: "Menuun" },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:url", content: en ? "https://www.menuun.com/themes?lang=en" : "https://www.menuun.com/themes" },
+        { property: "og:image", content: "https://www.menuun.com/og.jpg" },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: description },
+        { name: "twitter:image", content: "https://www.menuun.com/og.jpg" },
+      ],
+      links: [
+        { rel: "canonical", href: en ? "https://www.menuun.com/themes?lang=en" : "https://www.menuun.com/themes" },
+        { rel: "alternate", hrefLang: "ar", href: "https://www.menuun.com/themes" },
+        { rel: "alternate", hrefLang: "en", href: "https://www.menuun.com/themes?lang=en" },
+        { rel: "alternate", hrefLang: "x-default", href: "https://www.menuun.com/themes" },
+      ],
+    };
+  },
+  component: ThemesPage,
+});
 
 function ThemesPage() {
   const [qr, setQr] = useState<Record<string, string>>({});

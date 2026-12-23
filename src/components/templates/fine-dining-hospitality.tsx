@@ -1,6 +1,7 @@
 import { LangToggle } from "@/components/lang-toggle";
 import { MenuMedia } from "@/components/menu";
 import { PublicMenuView } from "@/components/public-menu";
+import { ShareMenuButton } from "@/components/share-menu-button";
 import { useLang } from "@/lib/lang";
 import type { Lang, PublicMenu } from "@/lib/menu/types";
 
@@ -34,7 +35,7 @@ export function FineDiningHospitalityTemplate({ menu, preview = false }: { menu:
               <p className="noir-template-branch">{text(lang, branch.nameAr, branch.nameEn)}{tenant.city ? ` · ${tenant.city}` : ""}</p>
             </div>
           </div>
-          <div className="noir-template-lang"><LangToggle /></div>
+          <div className="noir-template-lang flex items-center gap-2">{!preview ? <ShareMenuButton lang={lang} variant="icon" restaurantName={text(lang, tenant.nameAr, tenant.nameEn)} branchName={text(lang, branch.nameAr, branch.nameEn)} /> : null}<LangToggle /></div>
         </div>
         {tagline ? <p className="noir-template-tagline" dir="auto">{tagline}</p> : null}
       </div>
@@ -42,7 +43,7 @@ export function FineDiningHospitalityTemplate({ menu, preview = false }: { menu:
 
     <main className="noir-template-main">
       <section className="noir-template-menu" aria-label={text(lang, "القائمة الكاملة", "Full menu")}>
-        <PublicMenuView menu={menu} preview={preview} />
+        <PublicMenuView menu={menu} preview={preview} shareInHeader={false} />
       </section>
     </main>
   </div>;

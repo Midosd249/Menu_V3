@@ -7,8 +7,6 @@ import viteReact from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { nitro } from "nitro/vite";
 // @ts-expect-error JS plugin alongside the TS vite config
-import { grokPwaPlugin } from "./scripts/grok-pwa-plugin.mjs";
-// @ts-expect-error JS plugin alongside the TS vite config
 import { appEnvPlugin } from "./scripts/app-env-plugin.mjs";
 import { isMigrationFile } from "./scripts/migration-plan.mjs";
 
@@ -163,8 +161,11 @@ export default defineConfig(({ command, isPreview }) => ({
     authPopupPlugin(),
     // Dev-only /__app-env, read by scripts/check-auth-invariant.mjs.
     appEnvPlugin(),
-    // PWA head + ?install=1 tutorial page; runs before Start/Nitro.
-    grokPwaPlugin(),
+    // NOTE: no platform head-injection plugin. The app owns its PWA chrome
+    // (public/manifest.webmanifest + theme-color in src/routes/__root.tsx)
+    // and every route owns its OG/Twitter tags; the former Grok PWA plugin
+    // stripped per-page share meta and injected a third-party script into
+    // every document (audit batch 1, 2026-12-23).
     tailwindcss(),
     tanstackStart(),
     ...(command === "build" || isPreview
@@ -174,9 +175,9 @@ export default defineConfig(({ command, isPreview }) => ({
             // Work around the current Nitro/Rolldown SSR chunking bug that
             // emits an undefined `ssr_exports` binding at runtime.
             inlineDynamicImports: true,
-            // Auto-registers server/middleware/* (the PWA install page +
-            // manifest + head-tag middleware). Nitro v3 defaults serverDir to
-            // false, so removing this silently unwires /?install=1 on deploys.
+            // Auto-registers server/middleware/* (SEO discovery: robots.txt
+            // + sitemap.xml). Nitro v3 defaults serverDir to false, so
+            // removing this silently unwires those routes on deploys.
             serverDir: "./server",
           }),
         ]

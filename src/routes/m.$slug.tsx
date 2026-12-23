@@ -65,14 +65,14 @@ export const Route = createFileRoute("/m/$slug")({
         { name: "description", content: seo.description },
         { name: "robots", content: previewTheme ? "noindex, nofollow" : localeAvailable ? "index, follow" : "noindex, follow" },
         { property: "og:type", content: "website" },
-        { property: "og:site_name", content: "منيو" },
+        { property: "og:site_name", content: seo.siteName },
         { property: "og:title", content: seo.title },
         { property: "og:description", content: seo.description },
         { property: "og:url", content: seo.canonical },
         { property: "og:locale", content: locale === "ar" ? "ar_SA" : "en_US" },
         { name: "twitter:card", content: "summary_large_image" },
         ...(seo.image ? [{ property: "og:image", content: seo.image }, { name: "twitter:image", content: seo.image }] : []),
-      ], links: [{ rel: "canonical", href: seo.canonical }, ...seo.alternates.map((alternate) => ({ rel: "alternate", hreflang: alternate.hreflang, href: alternate.href })), ...getThemeStylesheets(activeTheme).map((href) => ({ rel: "stylesheet" as const, href }))], scripts: [{ children: createThemeBootstrapScript(activeTheme, Boolean(previewTheme)) }, { type: "application/ld+json", children: JSON.stringify(seo.schema) }] };
+      ], links: [{ rel: "canonical", href: seo.canonical }, ...seo.alternates.map((alternate) => ({ rel: "alternate", hrefLang: alternate.hreflang, href: alternate.href })), ...getThemeStylesheets(activeTheme).map((href) => ({ rel: "stylesheet" as const, href }))], scripts: [{ children: createThemeBootstrapScript(activeTheme, Boolean(previewTheme)) }, { type: "application/ld+json", children: JSON.stringify(seo.schema) }] };
     }
     const fallback = getNotFoundMenuSeo(pathname);
     return { meta: [{ title: "المنيو غير موجود" }, { name: "robots", content: fallback.robots }], links: [{ rel: "canonical", href: fallback.canonical }] };

@@ -56,3 +56,39 @@ export function isoToRiyadhLocal(value: string | null): string {
   const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "";
   return `${part("year")}-${part("month")}-${part("day")}T${part("hour")}:${part("minute")}`;
 }
+
+export type OfferState = "active" | "scheduled" | "ended" | "inactive";
+
+export function getOfferState(
+  offer: Pick<ProductOffer, "isActive" | "startsAt" | "endsAt">,
+  now = new Date(),
+): OfferState {
+  if (!offer.isActive) return "inactive";
+  if (offer.startsAt && now.getTime() < new Date(offer.startsAt).getTime()) return "scheduled";
+  if (offer.endsAt && now.getTime() >= new Date(offer.endsAt).getTime()) return "ended";
+  return "active";
+}
+
+/** Short human summary of an offer for list surfaces (Studio items, badges). */
+export function describeOffer(offer: ProductOffer, lang: "ar" | "en"): string {
+  const label = (lang === "ar" ? offer.labelAr : offer.labelEn).trim();
+  if (label) return label;
+  const value = offer.value == null ? null : Number(offer.value);
+  switch (offer.offerType) {
+    case "percentage":
+      return value == null ? (lang === "ar" ? "عرض" : "Offer") : lang === "ar" ? `خصم ${value}%` : `${value}% off`;
+    case "fixed":
+      return value == null ? (lang === "ar" ? "عرض" : "Offer") : lang === "ar" ? `خصم ${value} ر.س` : `${value} SAR off`;
+    case "sale_price":
+      return value == null ? (lang === "ar" ? "عرض" : "Offer") : lang === "ar" ? `سعر العرض ${value} ر.س` : `Sale price ${value} SAR`;
+    case "bogo":
+      return lang === "ar" ? "اشترِ 1 واحصل على 1 مجاناً" : "Buy 1 Get 1 Free";
+  }
+}
+
+export function offerStateLabel(state: OfferState, lang: "ar" | "en"): string {
+  if (lang === "ar") {
+    return state === "active" ? "عرض فعّال" : state === "scheduled" ? "عرض مجدول" : state === "ended" ? "عرض منتهٍ" : "عرض متوقف";
+  }
+  return state === "active" ? "Active offer" : state === "scheduled" ? "Scheduled offer" : state === "ended" ? "Ended offer" : "Inactive offer";
+}

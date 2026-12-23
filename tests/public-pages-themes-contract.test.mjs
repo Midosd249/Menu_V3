@@ -38,7 +38,7 @@ test("homepage uses the commercial feature tiers and never renders the Pro senti
   assert.match(home, /plan\.code === "pro" \? \(lang === "ar" \? "أصناف غير محدودة"/);
   assert.match(catalog, /maxProducts: 20, maxTeamMembers: 2/);
   assert.match(catalog, /حتى 20 صنفًا وفرع واحد/);
-  assert.match(catalog, /تحليلات أعمق وMenu Intelligence/);
+  assert.match(catalog, /ذكاء القائمة.*Menu Intelligence/);
   assert.match(catalog, /تحليلات موحدة عبر الفروع/);
 });
 

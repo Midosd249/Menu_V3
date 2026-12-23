@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildPublicMenuSitemapEntries, buildRobotsTxt, buildSitemapXml, getPublicOrigin, publicPath } from "./seo-discovery.ts";
+import { buildMarketingSitemapEntries, buildPublicMenuSitemapEntries, buildRobotsTxt, buildSitemapXml, getPublicOrigin, publicPath } from "./seo-discovery.ts";
 
 test("public discovery defaults to the Menu V3 production domain and supports explicit origin configuration", () => {
   assert.equal(getPublicOrigin({}), "https://www.menuun.com");
@@ -30,6 +30,7 @@ test("sitemap contains only published branch paths and reciprocal locale alterna
   assert.deepEqual(entries[0].alternates, [
     { hreflang: "ar", href: "https://example.com/m/najd-kitchen/olaya" },
     { hreflang: "en", href: "https://example.com/m/najd-kitchen/olaya?lang=en" },
+    { hreflang: "x-default", href: "https://example.com/m/najd-kitchen/olaya" },
   ]);
   assert.equal(entries[1].loc, "https://example.com/m/najd-kitchen/olaya?lang=en");
   assert.equal(entries[2].loc, "https://example.com/m/arabic-only/central");
@@ -40,4 +41,16 @@ test("sitemap contains only published branch paths and reciprocal locale alterna
   assert.match(xml, /<loc>https:\/\/example\.com\/m\/najd-kitchen\/olaya<\/loc>/);
   assert.match(xml, /hreflang="en" href="https:\/\/example\.com\/m\/najd-kitchen\/olaya\?lang=en"/);
   assert.doesNotMatch(xml, /arabic-only\/central\?lang=en/);
+});
+
+test("sitemap includes the marketing and legal pages beside the menus, with x-default", () => {
+  const entries = buildMarketingSitemapEntries("https://example.com");
+  const locs = entries.map((entry) => entry.loc);
+  for (const path of ["/", "/pricing", "/themes", "/terms", "/privacy"]) {
+    assert.ok(locs.includes(`https://example.com${path}`), `missing ${path}`);
+    assert.ok(locs.includes(`https://example.com${path}?lang=en`), `missing ${path}?lang=en`);
+  }
+  const xml = buildSitemapXml(entries);
+  assert.match(xml, /hreflang="x-default" href="https:\/\/example\.com\/pricing"/);
+  assert.doesNotMatch(xml, /\/studio|\/login|\/admin/);
 });

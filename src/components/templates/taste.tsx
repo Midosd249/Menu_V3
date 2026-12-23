@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Clock3, MapPin, Minus, Plus, Search, ShoppingBag, Sparkles, X } from "lucide-react";
 import { LangToggle } from "@/components/lang-toggle";
+import { ShareMenuButton } from "@/components/share-menu-button";
 import { OrderReceiptButton } from "@/components/order-receipt";
 import { MenuBadge, MenuMedia, MenuPrice } from "@/components/menu";
 import { PublicActionLinks } from "@/components/public-action-links";
@@ -177,7 +178,7 @@ export function TasteTemplate({ menu, preview = false }: Props) {
     <div className="taste-page" dir={lang === "ar" ? "rtl" : "ltr"}>
       <nav className="taste-nav" aria-label={text(lang, "التنقل", "Navigation")}>
         <button type="button" className="taste-brand" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label={text(lang, "العودة إلى الأعلى", "Back to top")}><span className="taste-brand-icon"><ShoppingBag className="size-5" /></span><span>{text(lang, tenant.nameAr, tenant.nameEn)}</span></button>
-        <div className="taste-nav-actions"><LangToggle disabled={!englishAvailable} /><button type="button" onClick={() => document.getElementById("taste-search")?.focus()} aria-label={text(lang, "بحث", "Search")}><Search className="size-5" /></button><button type="button" className="taste-nav-cart" onClick={() => setCartOpen(true)} aria-label={text(lang, "فتح السلة", "Open cart")}><ShoppingBag className="size-5" /><span>{cartCount}</span></button></div>
+        <div className="taste-nav-actions"><LangToggle disabled={!englishAvailable} />{!preview ? <ShareMenuButton lang={lang} variant="icon" restaurantName={text(lang, tenant.nameAr, tenant.nameEn)} branchName={text(lang, branch.nameAr, branch.nameEn)} /> : null}<button type="button" onClick={() => document.getElementById("taste-search")?.focus()} aria-label={text(lang, "بحث", "Search")}><Search className="size-5" /></button><button type="button" className="taste-nav-cart" onClick={() => setCartOpen(true)} aria-label={text(lang, "فتح السلة", "Open cart")}><ShoppingBag className="size-5" /><span>{cartCount}</span></button></div>
       </nav>
 
       <header className="taste-hero">
