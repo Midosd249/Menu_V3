@@ -32,6 +32,7 @@ export type PlatformSubscription = {
   branchCount: number;
   productCount: number;
   teamMemberCount: number;
+  orderCount: number;
 };
 
 export type PlatformSubscriptionAudit = {
@@ -85,6 +86,7 @@ function mapSubscription(row: Record<string, unknown>): PlatformSubscription {
     branchCount: Number(row.branch_count ?? 0),
     productCount: Number(row.product_count ?? 0),
     teamMemberCount: Number(row.team_member_count ?? 0),
+    orderCount: Number(row.order_count ?? 0),
   };
 }
 
@@ -112,7 +114,8 @@ async function loadSubscription(sql: Awaited<ReturnType<typeof getSql>>, tenantI
       ts.current_period_end,
       (select count(*)::int from branches b where b.tenant_id = t.id) as branch_count,
       (select count(*)::int from products p where p.tenant_id = t.id) as product_count,
-      (select count(*)::int from tenant_members tm where tm.tenant_id = t.id and tm.is_active = true) as team_member_count
+      (select count(*)::int from tenant_members tm where tm.tenant_id = t.id and tm.is_active = true) as team_member_count,
+      (select count(*)::int from orders o where o.tenant_id = t.id) as order_count
     from tenants t
     join "user" u on u.id = t.owner_user_id
     left join tenant_subscriptions ts on ts.tenant_id = t.id
@@ -181,7 +184,8 @@ export const getPlatformSubscriptions = createServerFn({ method: "GET" })
           ts.current_period_end,
           (select count(*)::int from branches b where b.tenant_id = t.id) as branch_count,
           (select count(*)::int from products p where p.tenant_id = t.id) as product_count,
-          (select count(*)::int from tenant_members tm where tm.tenant_id = t.id and tm.is_active = true) as team_member_count
+          (select count(*)::int from tenant_members tm where tm.tenant_id = t.id and tm.is_active = true) as team_member_count,
+      (select count(*)::int from orders o where o.tenant_id = t.id) as order_count
         from tenants t
         join "user" u on u.id = t.owner_user_id
         left join tenant_subscriptions ts on ts.tenant_id = t.id
