@@ -36,8 +36,8 @@ html[data-menu-theme="gallery"] .menu-public-shell main { background: transparen
 html[data-menu-theme="gallery"] .menu-public-shell header {
   position: relative;
   overflow: hidden;
-  background: var(--gallery-surface);
-  color: var(--gallery-ink);
+  background: var(--gallery-ink);
+  color: #fff7ea;
   border-bottom: 1px solid var(--gallery-border);
   box-shadow: 0 10px 30px rgb(36 32 29 / 0.06);
 }
@@ -51,12 +51,12 @@ html[data-menu-theme="gallery"] .menu-public-shell header::after {
   opacity: 0.65;
   pointer-events: none;
 }
-html[data-menu-theme="gallery"] .menu-public-shell header > div:first-child { opacity: 0.9; }
+html[data-menu-theme="gallery"] .menu-public-shell header > div:first-child { opacity: 1; }
 html[data-menu-theme="gallery"] .menu-public-shell header > div:first-child::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgb(36 32 29 / 0.02), rgb(36 32 29 / 0.34));
+  background: linear-gradient(180deg, rgb(23 20 15 / 0.42), rgb(23 20 15 / 0.72));
 }
 html[data-menu-theme="gallery"] .menu-public-shell header > div.relative {
   gap: 0.7rem;
@@ -64,7 +64,8 @@ html[data-menu-theme="gallery"] .menu-public-shell header > div.relative {
 }
 html[data-menu-theme="gallery"] .menu-public-shell header h1 {
   max-width: 15ch;
-  color: var(--gallery-ink);
+  color: #fff7ea;
+  text-shadow: 0 1px 12px rgb(0 0 0 / 0.5);
   font-size: clamp(1.6rem, 6.5vw, 2.8rem);
   line-height: 1.2;
   font-weight: 750;
@@ -72,7 +73,7 @@ html[data-menu-theme="gallery"] .menu-public-shell header h1 {
   text-wrap: balance;
 }
 html[dir="rtl"][data-menu-theme="gallery"] .menu-public-shell header h1 { line-height: 1.32; letter-spacing: -0.015em; }
-html[data-menu-theme="gallery"] .menu-public-shell header p { max-width: 44ch; color: var(--gallery-ink-soft); line-height: 1.65; }
+html[data-menu-theme="gallery"] .menu-public-shell header p { max-width: 44ch; color: rgb(255 247 234 / 0.92); line-height: 1.65; text-shadow: 0 1px 10px rgb(0 0 0 / 0.5); }
 html[data-menu-theme="gallery"] .menu-public-shell header img,
 html[data-menu-theme="gallery"] .menu-public-shell header > div.relative > div:first-child > div:first-child {
   border: 1px solid var(--gallery-border-strong);
@@ -92,23 +93,23 @@ html[data-menu-theme="gallery"] .menu-public-shell header > div.relative > div:n
   min-height: 2rem;
   display: inline-flex;
   align-items: center;
-  border: 1px solid var(--gallery-border);
-  background: var(--gallery-surface);
-  color: var(--gallery-ink-soft);
+  border: 1px solid rgb(255 247 234 / 0.3);
+  background: rgb(23 20 15 / 0.5);
+  color: #fff7ea;
 }
 html[data-menu-theme="gallery"] .menu-public-shell header > div.relative > div:last-child { gap: 0.4rem; }
 html[data-menu-theme="gallery"] .menu-public-shell header > div.relative > div:last-child a {
   min-height: 2.75rem;
-  border: 1px solid var(--gallery-border);
+  border: 1px solid rgb(255 247 234 / 0.3);
   border-radius: 0.8rem;
-  background: var(--gallery-surface);
-  color: var(--gallery-ink);
+  background: rgb(23 20 15 / 0.5);
+  color: #fff7ea;
   padding-inline: 0.8rem;
 }
 html[data-menu-theme="gallery"] .menu-public-shell header > div.relative > div:last-child a:first-child {
-  background: var(--gallery-ink);
-  border-color: var(--gallery-ink);
-  color: var(--gallery-paper);
+  background: #d5f05c;
+  border-color: #d5f05c;
+  color: #17140f;
 }
 html[data-menu-theme="gallery"] .menu-public-shell header > div.relative > div:last-child a:hover,
 html[data-menu-theme="gallery"] .menu-public-shell header > div.relative > div:last-child a:focus-visible { border-color: var(--gallery-border-strong); background: var(--gallery-surface-soft); }

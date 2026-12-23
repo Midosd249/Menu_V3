@@ -291,3 +291,108 @@ html[data-menu-theme="heritage"] .taste-search input { padding-inline-end: 3rem;
   html[data-menu-theme="heritage"] .taste-hero h1 { font-size: clamp(1.7rem, 8vw, 2.4rem); margin: .45rem 0 .35rem; }
   html[data-menu-theme="heritage"] .taste-hero-button { margin-top: .8rem; min-height: 2.75rem; }
 }
+
+/* Theme polish 2026-12-23 — density after the first (featured) section,
+ * legible city eyebrow, smaller logo, contextual desktop hero.
+ * Logo selectors are deliberately more specific than the later
+ * theme-qr-final-fixes layer, which owns the current large white square. */
+
+/* City («الرياض») over the cover: dark pill + blur + shadow instead of
+ * bare gold text on the photo. */
+html[data-menu-theme="heritage"] .taste-page .taste-hero .taste-eyebrow {
+  padding: .3rem .8rem .4rem;
+  border: 1px solid rgb(217 187 125 / .55);
+  border-radius: 999px;
+  background: rgb(38 53 34 / .58);
+  color: #f3e2bb;
+  text-shadow: 0 1px 8px rgb(0 0 0 / .45);
+  backdrop-filter: blur(8px);
+}
+
+/* Logo: small round semi-transparent mark, not a large white square
+ * covering the cover. The logo image itself is unchanged. */
+html[data-menu-theme="heritage"] .taste-page .taste-hero .taste-hero-copy .taste-hero-logo-wrap {
+  min-height: 0;
+  margin-block-end: .8rem;
+}
+html[data-menu-theme="heritage"] .taste-page .taste-hero .taste-hero-copy .taste-hero-logo {
+  width: 3.4rem;
+  height: 3.4rem;
+  padding: .3rem;
+  border: 1px solid rgb(217 187 125 / .45);
+  border-radius: 999px;
+  background: rgb(255 253 248 / .88);
+  box-shadow: 0 8px 22px rgb(0 0 0 / .22);
+}
+
+/* Density after the featured section: the product list stays horizontal
+ * rows with a side image, but the image column is capped (was 28% of the
+ * measure — a ~19rem-wide image on desktop) and descriptions clamp to
+ * two lines, so several items fit per screen. */
+html[data-menu-theme="heritage"] .taste-page .taste-section {
+  margin-bottom: clamp(2rem, 5vw, 3.25rem);
+}
+html[data-menu-theme="heritage"] .taste-page .taste-product-main {
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: .85rem;
+  padding: .75rem 0;
+}
+html[dir="rtl"][data-menu-theme="heritage"] .taste-page .taste-product-main {
+  grid-template-columns: minmax(0, 1fr) 7rem;
+}
+html[data-menu-theme="heritage"] .taste-page .taste-product-copy > p {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+@media (max-width: 540px) {
+  html[data-menu-theme="heritage"] .taste-page .taste-product-main {
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    gap: .7rem;
+    padding: .65rem 0;
+  }
+  html[dir="rtl"][data-menu-theme="heritage"] .taste-page .taste-product-main {
+    grid-template-columns: minmax(0, 1fr) 5.5rem;
+  }
+}
+
+/* Desktop: logo + city + title + tagline + CTA sit in one contextual
+ * panel over the hero instead of floating separately; the branch meta
+ * gets the same pill treatment. Product rows run in two columns. */
+@media (min-width: 761px) {
+  html[data-menu-theme="heritage"] .taste-page .taste-hero-copy {
+    max-width: 36rem;
+    padding: 1.5rem 1.75rem;
+    border: 1px solid rgb(217 187 125 / .35);
+    border-radius: 1.25rem;
+    background: linear-gradient(180deg, rgb(28 40 23 / .42), rgb(28 40 23 / .6));
+    box-shadow: 0 18px 44px rgb(0 0 0 / .22);
+    backdrop-filter: blur(10px);
+  }
+  html[data-menu-theme="heritage"] .taste-page .taste-hero-meta {
+    padding: .5rem .9rem;
+    border: 1px solid rgb(217 187 125 / .35);
+    border-radius: 999px;
+    background: rgb(38 53 34 / .55);
+    color: #fffaf0;
+    backdrop-filter: blur(8px);
+  }
+}
+@media (min-width: 1024px) {
+  html[data-menu-theme="heritage"] .taste-page .taste-main,
+  html[data-menu-theme="heritage"] .taste-page .taste-category-inner {
+    width: min(100%, 78rem);
+  }
+  html[data-menu-theme="heritage"] .taste-page .taste-product-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 2.5rem;
+  }
+  html[data-menu-theme="heritage"] .taste-page .taste-product-main {
+    grid-template-columns: 8.5rem minmax(0, 1fr);
+  }
+  html[dir="rtl"][data-menu-theme="heritage"] .taste-page .taste-product-main {
+    grid-template-columns: minmax(0, 1fr) 8.5rem;
+  }
+}

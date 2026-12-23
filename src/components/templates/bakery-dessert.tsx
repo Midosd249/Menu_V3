@@ -23,8 +23,8 @@ export function BakeryDessertTemplate({ menu, preview = false }: { menu: PublicM
           background-attachment: scroll !important;
           overflow: hidden !important;
           min-height: 0 !important;
-          background: var(--gallery-surface, #fffdf9) !important;
-          color: var(--gallery-ink, #24201d) !important;
+          background: var(--gallery-ink, #17140f) !important;
+          color: #fff7ea !important;
           border-bottom: 1px solid rgb(36 32 29 / .12) !important;
           box-shadow: 0 8px 24px rgb(36 32 29 / .055) !important;
           z-index: 1 !important;
@@ -32,56 +32,16 @@ export function BakeryDessertTemplate({ menu, preview = false }: { menu: PublicM
         .gallery-canva-reference .menu-public-shell > header > div:first-child {
           position: absolute !important;
           inset: 0 !important;
-          opacity: .08 !important;
+          opacity: 1 !important;
           z-index: 0 !important;
         }
-        /* Featured cards: Gallery had no card CSS, so title+price rendered
-           inline and cramped at the card edge (visual QA 2026-12-22). */
-        .gallery-canva-reference .menu-featured-card-shell {
-          min-width: 0 !important;
-          overflow: hidden !important;
-          border: 1px solid rgb(36 32 29 / .12) !important;
-          border-radius: 1rem !important;
-          background: var(--gallery-surface, #fffdf9) !important;
-          box-shadow: 0 8px 24px rgb(36 32 29 / .06) !important;
+        .gallery-canva-reference .menu-public-shell > header > div:first-child::after {
+          content: "" !important;
+          position: absolute !important;
+          inset: 0 !important;
+          background: linear-gradient(180deg, rgb(23 20 15 / .42), rgb(23 20 15 / .72)) !important;
         }
-        .gallery-canva-reference .menu-featured-card-shell > button:first-child {
-          display: grid !important;
-          width: 100% !important;
-          padding: 0 !important;
-        }
-        .gallery-canva-reference .menu-featured-card-shell > button:first-child > :first-child {
-          width: 100% !important;
-          aspect-ratio: 4 / 3 !important;
-          overflow: hidden !important;
-        }
-        .gallery-canva-reference .menu-featured-card-shell img {
-          display: block !important;
-          width: 100% !important;
-          height: 100% !important;
-          object-fit: cover !important;
-        }
-        .gallery-canva-reference .menu-featured-card-copy {
-          display: grid !important;
-          gap: .3rem !important;
-          min-width: 0 !important;
-          padding: .8rem .9rem .9rem !important;
-          text-align: start !important;
-        }
-        .gallery-canva-reference .menu-featured-card-title {
-          display: block !important;
-          min-width: 0 !important;
-          color: var(--gallery-ink, #24201d) !important;
-          font-size: 1.05rem !important;
-          line-height: 1.35 !important;
-          overflow-wrap: anywhere !important;
-        }
-        .gallery-canva-reference .menu-featured-card-price {
-          display: block !important;
-          color: var(--gallery-accent, #9a5a3a) !important;
-          font-weight: 750 !important;
-          white-space: nowrap !important;
-        }
+        /* Featured cards are settled in theme-gallery-canva-parity.css. */
         .gallery-canva-reference .menu-public-shell > header > div.relative {
           position: relative !important;
           z-index: 1 !important;
@@ -118,7 +78,8 @@ export function BakeryDessertTemplate({ menu, preview = false }: { menu: PublicM
         .gallery-canva-reference .menu-public-shell > header h1 {
           max-width: 15ch !important;
           margin: 0 !important;
-          color: var(--gallery-ink, #24201d) !important;
+          color: #fff7ea !important;
+          text-shadow: 0 1px 12px rgb(0 0 0 / .5) !important;
           font-size: clamp(1.2rem, 5vw, 1.7rem) !important;
           line-height: 1.25 !important;
           font-weight: 800 !important;
@@ -127,7 +88,8 @@ export function BakeryDessertTemplate({ menu, preview = false }: { menu: PublicM
         }
         .gallery-canva-reference .menu-public-shell > header p {
           max-width: 34ch !important;
-          color: var(--gallery-ink-soft, #514942) !important;
+          color: rgb(255 247 234 / .92) !important;
+          text-shadow: 0 1px 10px rgb(0 0 0 / .5) !important;
           line-height: 1.5 !important;
         }
         .gallery-canva-reference .menu-public-shell > header > div.relative > div:first-child > div:last-child {
@@ -143,15 +105,15 @@ export function BakeryDessertTemplate({ menu, preview = false }: { menu: PublicM
           place-items: center !important;
           min-width: 2.55rem !important;
           min-height: 2.55rem !important;
-          border: 1px solid rgb(36 32 29 / .13) !important;
+          border: 1px solid rgb(255 247 234 / .3) !important;
           border-radius: 999px !important;
-          background: rgb(255 253 249 / .94) !important;
-          color: var(--gallery-ink, #24201d) !important;
+          background: rgb(23 20 15 / .55) !important;
+          color: #fff7ea !important;
           box-shadow: 0 3px 10px rgb(36 32 29 / .045) !important;
         }
         .gallery-canva-reference .menu-public-shell > header button:hover,
         .gallery-canva-reference .menu-public-shell > header button:focus-visible {
-          background: #ebe5dc !important;
+          background: rgb(23 20 15 / .75) !important;
           transform: none !important;
         }
         /* Status/branch metadata sits below the rail, not as floating pills. */
@@ -168,10 +130,10 @@ export function BakeryDessertTemplate({ menu, preview = false }: { menu: PublicM
           display: inline-flex !important;
           align-items: center !important;
           padding-inline: .65rem !important;
-          border: 1px solid rgb(36 32 29 / .12) !important;
+          border: 1px solid rgb(255 247 234 / .3) !important;
           border-radius: 999px !important;
-          background: rgb(255 253 249 / .8) !important;
-          color: var(--gallery-ink-soft, #514942) !important;
+          background: rgb(23 20 15 / .5) !important;
+          color: #fff7ea !important;
         }
         /* Valid customer actions stay grouped and aligned with the header. */
         .gallery-canva-reference .menu-public-shell > header > div.relative > div:last-child {
@@ -187,16 +149,16 @@ export function BakeryDessertTemplate({ menu, preview = false }: { menu: PublicM
           display: inline-flex !important;
           align-items: center !important;
           gap: .35rem !important;
-          border: 1px solid rgb(36 32 29 / .12) !important;
+          border: 1px solid rgb(255 247 234 / .3) !important;
           border-radius: 999px !important;
-          background: rgb(255 253 249 / .94) !important;
-          color: var(--gallery-ink, #24201d) !important;
+          background: rgb(23 20 15 / .5) !important;
+          color: #fff7ea !important;
           padding-inline: .75rem !important;
         }
         .gallery-canva-reference .menu-public-shell > header > div.relative > div:last-child a:first-child {
-          background: var(--gallery-ink, #24201d) !important;
-          border-color: var(--gallery-ink, #24201d) !important;
-          color: var(--gallery-paper, #fffdf9) !important;
+          background: var(--gallery-lime, #d5f05c) !important;
+          border-color: var(--gallery-lime, #d5f05c) !important;
+          color: var(--gallery-ink, #17140f) !important;
         }
         /* Taste-style floating dock: cart is primary, phone/map/WhatsApp remain secondary. */
         .gallery-canva-reference .menu-public-shell > .public-menu-bottom-bar {

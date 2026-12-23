@@ -5,7 +5,7 @@ html[data-menu-theme="noir"] .noir-template-shell {
   --noir-hard-surface-2: #1b1815;
   --noir-hard-ink: #f3eee7;
   --noir-hard-soft: #c9c0b7;
-  --noir-hard-muted: #91877d;
+  --noir-hard-muted: #c4bab0; /* raised from #91877d for description legibility on black */
   --noir-hard-bronze: #c79a67;
   --noir-hard-line: rgb(243 238 231 / 0.13);
   min-height: 100dvh;
@@ -493,3 +493,123 @@ html[data-menu-theme="noir"] .menu-public-shell main > section:has(> #featured-h
 
 /* Batch C: identity scrim so hero text survives bright covers. */
 html[data-menu-theme="noir"] .noir-template-hero-inner { background: linear-gradient(180deg, rgb(8 7 6 / .62), rgb(8 7 6 / .38) 55%, rgb(8 7 6 / .72)); }
+
+/* Theme polish 2026-12-23 — description contrast, active category, and a
+ * fixed price position.
+ *
+ * Why the price jumped: the shared price-consistency layer (loaded after
+ * this file) grids the card copy as "name price / description / meta" but
+ * only assigns the price area to a bare `> bdi`. With an active offer,
+ * PublicPrice instead renders a `span[data-public-offer]` wrapper, which
+ * missed the price area and fell into the meta row under the description.
+ * That layer also excludes `section:first-child`, so when no featured
+ * section precedes it (or a category is filtered) the first category's
+ * prices stacked under the description while later categories sat beside
+ * the name. The rules below cover every category section and both price
+ * shapes, always in the same cell: end of the name row (left in RTL,
+ * right in LTR). Selectors carry the featured-heading id inside :not()
+ * so they outrank the later shared layer without !important. */
+html[data-menu-theme="noir"][data-menu-theme] .noir-template-menu > .menu-public-shell main > section:not(:has(> #featured-heading)) ul > li > div > button:not(.public-menu-quick-add):not(.public-menu-options-action) > span:last-child {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "name price"
+    "description description"
+    "meta meta"
+    "meta2 meta2";
+  align-items: start;
+  gap: 0.25rem 0.65rem;
+  min-width: 0;
+}
+html[data-menu-theme="noir"][data-menu-theme] .noir-template-menu > .menu-public-shell main > section:not(:has(> #featured-heading)) ul > li > div > button:not(.public-menu-quick-add):not(.public-menu-options-action) > span:last-child > span:first-child {
+  grid-area: name;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+html[data-menu-theme="noir"][data-menu-theme] .noir-template-menu > .menu-public-shell main > section:not(:has(> #featured-heading)) ul > li > div > button:not(.public-menu-quick-add):not(.public-menu-options-action) > span:last-child > span.line-clamp-2 {
+  grid-area: description;
+  min-width: 0;
+  color: #d8cfc4;
+  font-size: 0.86rem;
+  line-height: 1.65;
+}
+html[data-menu-theme="noir"][data-menu-theme] .noir-template-menu > .menu-public-shell main > section:not(:has(> #featured-heading)) ul > li > div > button:not(.public-menu-quick-add):not(.public-menu-options-action) > span:last-child > bdi,
+html[data-menu-theme="noir"][data-menu-theme] .noir-template-menu > .menu-public-shell main > section:not(:has(> #featured-heading)) ul > li > div > button:not(.public-menu-quick-add):not(.public-menu-options-action) > span:last-child > span[data-public-offer] {
+  grid-area: price;
+  justify-self: end;
+  align-self: start;
+  min-width: max-content;
+  margin: 0;
+  text-align: end;
+}
+html[data-menu-theme="noir"][data-menu-theme] .noir-template-menu > .menu-public-shell main > section:not(:has(> #featured-heading)) ul > li > div > button:not(.public-menu-quick-add):not(.public-menu-options-action) > span:last-child > span[data-public-offer] > span:first-child {
+  justify-content: flex-end;
+}
+html[data-menu-theme="noir"][data-menu-theme] .noir-template-menu > .menu-public-shell main > section:not(:has(> #featured-heading)) ul > li > div > button:not(.public-menu-quick-add):not(.public-menu-options-action) > span:last-child > span[class*="bg-bad"] {
+  grid-area: meta2;
+}
+html[data-menu-theme="noir"][data-menu-theme] .noir-template-menu > .menu-public-shell main > section:not(:has(> #featured-heading)) ul > li > div > button:not(.public-menu-quick-add):not(.public-menu-options-action) > span:last-child > span:last-child:not(:first-child):not(.line-clamp-2):not([data-public-offer]):not([class*="bg-bad"]) {
+  grid-area: meta;
+  min-width: 0;
+  color: #c4bab0;
+  font-size: 0.78rem;
+}
+
+/* Featured cards: same fixed price cell (end of the title row) instead of
+ * relying on grid auto-placement of the price wrapper. */
+html[data-menu-theme="noir"] .menu-public-shell main > section:has(> #featured-heading) .menu-featured-card-copy {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "name price";
+  align-items: start;
+  column-gap: 0.65rem;
+}
+html[data-menu-theme="noir"] .menu-public-shell main > section:has(> #featured-heading) .menu-featured-card-title {
+  grid-area: name;
+}
+html[data-menu-theme="noir"] .menu-public-shell main > section:has(> #featured-heading) .menu-featured-card-price {
+  grid-area: price;
+  justify-self: end;
+  text-align: end;
+}
+
+/* Category rail: the generic sticky-button rule in theme-noir.css flattened
+ * every button to transparent/muted, erasing the active state. Restore a
+ * clear bronze active pill; inactive labels stay readable. */
+html[data-menu-theme="noir"] .noir-template-menu > .menu-public-shell > .sticky button[aria-pressed] {
+  border: 1px solid transparent;
+  color: #c9beb2;
+}
+html[data-menu-theme="noir"] .noir-template-menu > .menu-public-shell > .sticky button[data-public-offers-filter="true"][aria-pressed="false"] {
+  border-color: rgb(199 154 103 / 0.45);
+  background: rgb(199 154 103 / 0.12);
+  color: #e0bd8d;
+}
+html[data-menu-theme="noir"] .noir-template-menu > .menu-public-shell > .sticky button[aria-pressed="true"] {
+  border-color: #e0bd8d;
+  background: #c79a67;
+  color: #17120d;
+  font-weight: 800;
+  box-shadow: 0 8px 22px rgb(199 154 103 / 0.28);
+}
+
+/* Item-detail description on the dark dialog surface. */
+html[data-menu-theme="noir"] .menu-public-shell [role="dialog"] .text-ink-soft {
+  color: #d8cfc4;
+}
+
+/* Sold-out badge keeps its own colors; it takes the meta row when last. */
+html[data-menu-theme="noir"][data-menu-theme] .noir-template-menu > .menu-public-shell main > section:not(:has(> #featured-heading)) ul > li > div > button:not(.public-menu-quick-add):not(.public-menu-options-action) > span:last-child > span[class*="bg-bad"]:last-child {
+  grid-area: meta;
+}
+
+/* Featured copy stays one column: title full width, price below it, so short
+ * names never split around the price (visual QA 2026-12-23). */
+html[data-menu-theme="noir"][data-menu-theme] .menu-public-shell main > section:has(> #featured-heading) .menu-featured-card-copy {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: none;
+}
+html[data-menu-theme="noir"][data-menu-theme] .menu-public-shell main > section:has(> #featured-heading) .menu-featured-card-title,
+html[data-menu-theme="noir"][data-menu-theme] .menu-public-shell main > section:has(> #featured-heading) .menu-featured-card-price {
+  grid-area: auto;
+}

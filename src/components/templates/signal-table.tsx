@@ -126,7 +126,6 @@ export function SignalTableTemplate({ menu, preview = false }: Props) {
             fallback={tenant.nameAr.slice(0, 1)}
             className="signal-topbar-logo"
           />
-          <span>{text(lang, tenant.nameAr, tenant.nameEn)}</span>
         </div>
         <div className="signal-topbar-actions">
           <SignalLanguageControl lang={lang} englishAvailable={englishAvailable} />
