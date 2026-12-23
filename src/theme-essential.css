@@ -84,20 +84,27 @@ html[data-menu-theme="essential"] .menu-public-shell header {
 
 html[data-menu-theme="essential"] .menu-public-shell header > div:first-child {
   z-index: -1;
-  opacity: 0.22;
-  filter: saturate(0.75) contrast(1.04);
+  opacity: 0.55;
+  filter: contrast(1.04);
 }
 
 html[data-menu-theme="essential"] .menu-public-shell header > div:first-child::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgb(33 27 23 / 0.55), rgb(33 27 23 / 0.92));
+  background: linear-gradient(180deg, rgb(33 27 23 / 0.2), rgb(33 27 23 / 0.75));
 }
 
 html[data-menu-theme="essential"] .menu-public-shell header > div.relative {
-  gap: 0.8rem;
-  padding: 1rem 1rem 1.15rem;
+  gap: 0.55rem;
+  padding: 0.75rem 1rem 0.85rem;
+}
+
+html[data-menu-theme="essential"] .menu-public-shell header > div.relative > div:first-child > div:first-child img,
+html[data-menu-theme="essential"] .menu-public-shell header > div.relative > div:first-child > div:first-child > div:first-child {
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
 }
 
 html[data-menu-theme="essential"] .menu-public-shell header img,
@@ -112,16 +119,18 @@ html[data-menu-theme="essential"] .menu-public-shell header h1 {
   font-size: clamp(1.25rem, 5vw, 1.65rem);
   line-height: 1.2;
   letter-spacing: 0;
+  text-shadow: 0 1px 12px rgb(0 0 0 / 0.45);
 }
 
 html[data-menu-theme="essential"] .menu-public-shell header p {
-  color: rgb(255 250 244 / 0.85);
+  color: rgb(255 250 244 / 0.92);
   letter-spacing: 0.04em;
+  text-shadow: 0 1px 10px rgb(0 0 0 / 0.45);
 }
 
 html[data-menu-theme="essential"] .menu-public-shell header button {
-  min-width: 2.75rem;
-  min-height: 2.75rem;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
   border: 1px solid rgb(255 255 255 / 0.2);
   border-radius: 999px;
   background: rgb(255 255 255 / 0.08);
@@ -172,30 +181,36 @@ html[data-menu-theme="essential"] .menu-public-shell header .menu-lang-toggle bu
 
 html[data-menu-theme="essential"] .menu-public-shell header > div.relative > p {
   max-width: 42ch;
-  color: rgb(255 250 244 / 0.76);
-  line-height: 1.55;
+  color: rgb(255 250 244 / 0.9);
+  line-height: 1.45;
+}
+
+html[data-menu-theme="essential"] .menu-public-shell header > div.relative > div:nth-last-child(2) {
+  gap: 0.35rem;
 }
 
 html[data-menu-theme="essential"] .menu-public-shell header > div.relative > div:nth-last-child(2) span {
-  border: 1px solid rgb(255 255 255 / 0.13);
-  background: rgb(255 255 255 / 0.07);
-  color: rgb(255 250 244 / 0.82);
-  min-height: 2rem;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  background: rgb(33 27 23 / 0.42);
+  color: rgb(255 250 244 / 0.92);
+  min-height: 1.75rem;
+  padding: 0.15rem 0.6rem;
   display: inline-flex;
   align-items: center;
 }
 
 html[data-menu-theme="essential"] .menu-public-shell header > div.relative > div:last-child {
-  gap: 0.45rem;
+  gap: 0.35rem;
 }
 
 html[data-menu-theme="essential"] .menu-public-shell header > div.relative > div:last-child a {
-  min-height: 2.75rem;
-  border: 1px solid rgb(255 255 255 / 0.15);
+  min-height: 2.5rem;
+  border: 1px solid rgb(255 255 255 / 0.2);
   border-radius: 0.8rem;
-  background: rgb(255 255 255 / 0.08);
+  background: rgb(33 27 23 / 0.42);
   color: #fffaf4;
-  padding-inline: 0.75rem;
+  padding-inline: 0.65rem;
+  font-size: 0.85rem;
   transition: transform 180ms var(--ease-out), background-color 180ms ease, border-color 180ms ease;
 }
 
@@ -241,12 +256,12 @@ html[data-menu-theme="essential"] .menu-public-shell > div.sticky {
 }
 
 html[data-menu-theme="essential"] .menu-public-shell > div.sticky > div {
-  gap: 0.65rem;
-  padding-block: 0.65rem;
+  gap: 0.5rem;
+  padding-block: 0.5rem;
 }
 
 html[data-menu-theme="essential"] .menu-public-shell > div.sticky input {
-  min-height: 3rem;
+  min-height: 2.75rem;
   border: 1px solid var(--essential-border-strong);
   border-radius: 0.95rem;
   background: var(--essential-surface);
@@ -269,8 +284,8 @@ html[data-menu-theme="essential"] .menu-public-shell > div.sticky > div > div:la
 }
 
 html[data-menu-theme="essential"] .menu-public-shell > div.sticky > div > div:last-child button {
-  min-width: 2.75rem;
-  min-height: 2.75rem;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
   border: 1px solid transparent;
   border-radius: 999px;
   padding-inline: 0.95rem;
@@ -295,7 +310,8 @@ html[data-menu-theme="essential"] .menu-public-shell > div.sticky > div > div:la
 /* 04 — SECTIONS + FEATURED                                                  */
 /* -------------------------------------------------------------------------- */
 html[data-menu-theme="essential"] .menu-public-shell main {
-  gap: clamp(2.25rem, 7vw, 3.5rem);
+  gap: clamp(1.75rem, 6vw, 3.5rem);
+  padding-top: 1.25rem;
 }
 
 html[data-menu-theme="essential"] .menu-public-shell main > section {
@@ -676,6 +692,30 @@ html[data-menu-theme="essential"] .menu-public-shell .no-scrollbar {
     left: 50%;
     right: auto;
     transform: translateX(-50%);
+  }
+}
+
+@media (min-width: 1024px) {
+  html[data-menu-theme="essential"] .menu-public-shell header > div.relative,
+  html[data-menu-theme="essential"] .menu-public-shell > div.sticky > div,
+  html[data-menu-theme="essential"] .menu-public-shell main,
+  html[data-menu-theme="essential"] .menu-public-shell > nav:not(.fixed) {
+    max-width: 72rem;
+    margin-inline: auto;
+  }
+
+  html[data-menu-theme="essential"] .menu-public-shell header > div.relative {
+    padding-inline: 2rem;
+  }
+
+  html[data-menu-theme="essential"] .menu-public-shell main {
+    padding-inline: 2rem;
+  }
+
+  html[data-menu-theme="essential"] .menu-public-shell main ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
   }
 }
 

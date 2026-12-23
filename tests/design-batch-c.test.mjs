@@ -83,7 +83,11 @@ test("Gallery identity settled on lime/tomato and preview is honoured", async ()
 test("Essential larger text, loaded weights, stronger header scrim", async () => {
   const css = await read("src/theme-essential.css");
   assert.doesNotMatch(css, /font-size: 0\.74rem|font-weight: 750|font-weight: 720/);
-  assert.match(css, /rgb\(33 27 23 \/ 0\.55\)/);
+  // Theme polish 2026-12-23: cover is visible again (opacity 0.55, no
+  // desaturation) under a lighter 0.20 -> 0.75 scrim; text stays readable.
+  assert.match(css, /opacity: 0\.55/);
+  assert.doesNotMatch(css, /saturate\(0\.75\)/);
+  assert.match(css, /rgb\(33 27 23 \/ 0\.2\), rgb\(33 27 23 \/ 0\.75\)/);
 });
 
 test("shared menu: one primary cart CTA with disabled reason, sticky table chip", async () => {

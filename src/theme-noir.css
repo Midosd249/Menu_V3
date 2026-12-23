@@ -11,7 +11,7 @@ html[data-menu-theme="noir"] .menu-public-shell {
   --noir-void: #0b0a09;
   --noir-ink: #f3eee7;
   --noir-soft: #c9c0b7;
-  --noir-muted: #8f877f;
+  --noir-muted: #b8aea2; /* raised from #8f877f: descriptions/inactive labels were faint on black */
   --noir-line: rgb(243 238 231 / 0.12);
   --noir-line-strong: rgb(243 238 231 / 0.22);
   --noir-bronze: #c79a67;

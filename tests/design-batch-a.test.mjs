@@ -40,14 +40,15 @@ test("Signal cards, dialog, and quick-add honor active offer prices", async () =
   assert.match(source, /offer=\{menu\.productOffers\?\.\[selected\.id\]\}/);
 });
 
-test("Gallery price colors pass AA on paper, tomato, and ink cards", async () => {
+test("Gallery price colors pass AA on paper, lime, and tomato cards", async () => {
+  // Theme polish 2026-12-23: three-way paper/lime/soft-tomato rotation,
+  // always with dark ink text so name, description, and price stay readable.
   const css = await readFile("src/theme-gallery-canva-parity.css", "utf8");
-  assert.match(css, /ul>li>div>button[^}]*>span bdi\{color:#a93218!important\}/);
-  assert.match(css, /nth-child\(4n\+4\)[^}]*>span bdi\{color:var\(--gallery-ink\)!important\}/);
-  assert.match(css, /nth-child\(7n\)[^}]*>span bdi\{color:var\(--gallery-lime\)!important\}/);
+  assert.match(css, />span bdi\{color:#a93218!important\}/);
+  assert.match(css, /nth-child\(3n\+2\)[^}]*>span bdi,[^}]*nth-child\(3n\)[^}]*>span bdi\{color:var\(--gallery-ink\)!important\}/);
   assert.ok(contrast("#a93218", "#fffaf2") >= 4.5);
-  assert.ok(contrast("#17140f", "#ef5b3d") >= 4.5);
-  assert.ok(contrast("#d5f05c", "#17140f") >= 4.5);
+  assert.ok(contrast("#17140f", "#d5f05c") >= 4.5);
+  assert.ok(contrast("#17140f", "#f7b09c") >= 4.5);
 });
 
 test("Heritage gold text passes AA on cream and behind white button text", async () => {
