@@ -1,0 +1,8 @@
+/* theme-heritage bundle: @import order is the previous stylesheet link order (cascade preserved). */
+@import "../theme-premium.css";
+@import "../menu-preview-layer.css";
+@import "../theme-heritage.css";
+@import "../theme-public-quality-recovery.css";
+@import "../theme-price-consistency.css";
+@import "../theme-qr-final-fixes.css";
+@import "../quick-add-compact-refinement.css";

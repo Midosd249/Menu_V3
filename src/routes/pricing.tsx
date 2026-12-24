@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check, ArrowUpLeft, MessageCircle } from "lucide-react";
 import { LangToggle } from "@/components/lang-toggle";
@@ -8,6 +8,7 @@ import { MenuunLogo } from "@/components/menuun-logo";
 import { useLang } from "@/lib/lang";
 import { COMMERCIAL_PLAN_FEATURES, COMMERCIAL_PLANS, getAnnualDiscountPercent, getCommercialPrice, type BillingInterval } from "@/lib/menu/commercial-catalog";
 import { MANAGED_SETUP_TURNAROUND_HOURS, managedSetupWhatsAppUrl } from "@/lib/menu/managed-setup";
+import { trackMarketingEvent } from "@/lib/menu/marketing-funnel";
 
 export const Route = createFileRoute("/pricing")({
   head: ({ matches }) => {
@@ -25,6 +26,11 @@ export const Route = createFileRoute("/pricing")({
 
 function Pricing() {
   const { lang } = useLang();
+  useEffect(() => {
+    trackMarketingEvent({ event: "page_view", page: "pricing", lang });
+    // Once per mount; language switches are not new visits.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [billingInterval, setBillingInterval] = useState<BillingInterval>("monthly");
   return (
     <div data-platform-chrome data-pricing-page className="min-h-dvh bg-paper text-ink">

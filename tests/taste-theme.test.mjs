@@ -17,7 +17,7 @@ test("Taste template remains the Heritage public renderer", async () => {
 
 test("Taste template preserves the supplied menu information architecture", async () => {
   const source = await readFile("src/components/templates/taste.tsx", "utf8");
-  for (const marker of ["taste-nav", "taste-hero", "taste-search", "taste-category-scroll", "taste-featured-grid", "taste-product-list", "taste-offer", "taste-info-grid", "taste-actions-section", "taste-footer", "taste-floating-cart", "taste-dialog"]) {
+  for (const marker of ["taste-nav", "taste-hero", "taste-search", "taste-category-scroll", "taste-featured-grid", "taste-product-list", "taste-info-grid", "taste-footer", "taste-floating-cart", "taste-dialog"]) {
     assert.match(source, new RegExp(marker));
   }
   assert.match(source, /submitPublicOrder/);

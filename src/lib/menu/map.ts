@@ -1,6 +1,6 @@
 import { isThemeKey, DEFAULT_THEME_KEY } from "../theme/index.ts";
 import { bool, num } from "../utils.ts";
-import { getPublicTenantMediaUrl } from "./image.ts";
+import { getPublicProductMediaUrl, getPublicTenantMediaUrl } from "./image.ts";
 import type { Branch, BranchHour, Category, CaffeineBasis, Product, PublicTenant, Tenant } from "./types";
 
 function str(value: unknown): string {
@@ -105,6 +105,7 @@ export function mapCategory(row: Record<string, unknown>): Category {
     nameAr: str(row.name_ar),
     nameEn: str(row.name_en),
     isActive: bool(row.is_active),
+    isSample: bool(row.is_sample),
   };
 }
 
@@ -129,8 +130,24 @@ export function mapProduct(row: Record<string, unknown>): Product {
     caffeineBasis,
     isAvailable: bool(row.is_available),
     isFeatured: bool(row.is_featured),
+    isSample: bool(row.is_sample),
     allergens: str(row.allergens),
     tags: stringArray(row.tags),
     dietaryLabels: stringArray(row.dietary_labels),
+  };
+}
+
+/**
+ * Public-menu product projection: uploaded (data URL) product photos are
+ * served through the cached /api/media/product route instead of being
+ * embedded in every menu document. External URLs and empty values pass
+ * through unchanged; the owner projection (mapProduct) keeps the stored
+ * value so Studio editing/preview of unpublished menus is unaffected.
+ */
+export function mapPublicProduct(row: Record<string, unknown>): Product {
+  const product = mapProduct(row);
+  return {
+    ...product,
+    imageUrl: getPublicProductMediaUrl(product.imageUrl, product.tenantId, product.id, str(row.updated_at)) ?? "",
   };
 }

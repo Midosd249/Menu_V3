@@ -62,9 +62,11 @@ test("expired invitations are revoked before replacement under the existing uniq
   assert.ok(invitations.includes("set revoked_at = now()"));
 });
 
-test("owner invitation UI clearly communicates manual link sharing and copy feedback", () => {
-  assert.ok(team.includes("No email was sent automatically"));
-  assert.ok(team.includes("لم يتم إرسال بريد تلقائي"));
+test("owner invitation UI clearly communicates emailed invite, manual link fallback and copy feedback", () => {
+  assert.ok(team.includes("The invitation was emailed to the invitee"));
+  assert.ok(team.includes("تم إرسال الدعوة بالبريد إلى المدعو"));
+  assert.ok(team.includes("The email could not be sent automatically"));
+  assert.ok(team.includes("تعذر إرسال البريد تلقائياً"));
   assert.ok(team.includes("/invite/${encodeURIComponent(result.data.token)}"));
   assert.ok(team.includes("role: inviteRole"));
   assert.ok(team.includes("Invitation link copied"));

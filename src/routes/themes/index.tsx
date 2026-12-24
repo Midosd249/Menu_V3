@@ -1,10 +1,11 @@
 import { ArrowUpLeft, Check, QrCode, Sparkles } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useLang } from "@/lib/lang";
 import { MENU_THEMES } from "@/lib/theme";
 import { MenuunLogo } from "@/components/menuun-logo";
 import { MarketingFooter } from "@/components/marketing-footer";
+import { trackMarketingEvent } from "@/lib/menu/marketing-funnel";
 
 export const Route = createFileRoute("/themes/")({
   head: ({ matches }) => {
@@ -43,6 +44,11 @@ export const Route = createFileRoute("/themes/")({
 function ThemesPage() {
   const [qr, setQr] = useState<Record<string, string>>({});
   const { lang } = useLang();
+  useEffect(() => {
+    trackMarketingEvent({ event: "page_view", page: "themes", lang });
+    // Once per mount; language switches are not new visits.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     <main className="min-h-dvh bg-paper text-ink">
       <div className="mx-auto max-w-6xl px-5 py-10 sm:py-16">

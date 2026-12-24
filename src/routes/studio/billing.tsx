@@ -92,6 +92,15 @@ function BillingPage() {
 
           {billing.trialEndsAt ? <p className="rounded-2xl bg-sand/40 px-4 py-3 text-sm text-muted">{lang === "ar" ? "نهاية التجربة:" : "Trial ends:"} {formatDate(billing.trialEndsAt, lang)}</p> : null}
 
+          <div data-plan-limits className="grid gap-3">
+            <h2 className="text-sm font-semibold">{lang === "ar" ? "حدود خطتك واستهلاكك" : "Your plan limits and usage"}</h2>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <PlanLimitMeter lang={lang} label={lang === "ar" ? "الأصناف" : "Products"} used={billing.usage.products} limit={billing.limits.maxProducts} />
+              <PlanLimitMeter lang={lang} label={lang === "ar" ? "الفروع" : "Branches"} used={billing.usage.branches} limit={billing.limits.maxBranches} />
+              <PlanLimitMeter lang={lang} label={lang === "ar" ? "أعضاء الفريق" : "Team members"} used={billing.usage.teamMembers} limit={billing.limits.maxTeamMembers} />
+            </div>
+          </div>
+
           <div className="grid gap-3 rounded-2xl border border-line bg-sand/20 p-4 md:grid-cols-[1fr_auto] md:items-end">
             <div className="grid gap-2">
               <div>
@@ -132,6 +141,33 @@ function BillingPage() {
 
       {selected ? <InvoicePrintView invoice={selected} lang={lang} onClose={() => setSelected(null)} /> : null}
     </main>
+  );
+}
+
+function PlanLimitMeter({ lang, label, used, limit }: { lang: "ar" | "en"; label: string; used: number; limit: number | null }) {
+  const percent = limit == null || limit <= 0 ? 0 : Math.min(100, Math.round((used / limit) * 100));
+  const nearLimit = limit != null && limit > 0 && used / limit >= 0.8;
+  return (
+    <div className="grid gap-2 rounded-2xl border border-line bg-sand/20 p-4">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-xs font-medium text-muted">{label}</span>
+        <span className="text-sm font-semibold" dir="ltr">
+          {used} / {limit == null ? (lang === "ar" ? "غير محدود" : "Unlimited") : limit}
+        </span>
+      </div>
+      {limit == null ? null : (
+        <div className="h-2 overflow-hidden rounded-full bg-line/60" role="progressbar" aria-valuenow={used} aria-valuemin={0} aria-valuemax={limit} aria-label={label}>
+          <div className={nearLimit ? "h-full rounded-full bg-warn" : "h-full rounded-full bg-accent"} style={{ width: `${percent}%` }} />
+        </div>
+      )}
+      {nearLimit ? (
+        <p className="text-[11px] text-muted">
+          {used >= (limit ?? 0)
+            ? (lang === "ar" ? "بلغت حد الخطة؛ الترقية تفتح مساحة أكبر." : "You reached the plan limit; upgrading opens more room.")
+            : (lang === "ar" ? "اقتربت من حد الخطة." : "You are close to the plan limit.")}
+        </p>
+      ) : null}
+    </div>
   );
 }
 

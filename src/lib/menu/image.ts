@@ -111,3 +111,44 @@ export function getPublicTenantMediaUrl(
   const version = updatedAt ? `?v=${encodeURIComponent(updatedAt)}` : "";
   return `/api/media/tenant/${encodeURIComponent(tenantId)}/${kind}${version}`;
 }
+
+export function getPublicProductMediaUrl(
+  src: string | undefined,
+  tenantId: string,
+  productId: string,
+  updatedAt?: string,
+): string | undefined {
+  if (!src) return src;
+  if (!src.startsWith("data:image/")) return src;
+  const version = updatedAt ? `?v=${encodeURIComponent(updatedAt)}` : "";
+  return `/api/media/product/${encodeURIComponent(tenantId)}/${encodeURIComponent(productId)}${version}`;
+}
+
+const PUBLIC_MEDIA_MIME_TYPES = new Set(["image/webp", "image/png", "image/jpeg", "image/gif"]);
+
+/**
+ * Decode a stored image data URL for the public media routes. Returns null
+ * for anything that is not a bounded, whitelisted base64 image so callers
+ * can answer 404 without leaking stored content.
+ */
+export function decodeImageDataUrl(value: string): { mime: string; bytes: Uint8Array } | null {
+  if (!value.startsWith("data:image/")) return null;
+  if (value.length > MAX_IMAGE_DATA_URL_LENGTH) return null;
+  const comma = value.indexOf(",");
+  if (comma < 0) return null;
+
+  const header = value.slice(5, comma).toLowerCase();
+  const payload = value.slice(comma + 1);
+  const mime = header.split(";")[0];
+  if (!PUBLIC_MEDIA_MIME_TYPES.has(mime)) return null;
+  if (!/;base64$/i.test(header)) return null;
+
+  try {
+    const binary = atob(payload);
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+    return { mime, bytes };
+  } catch {
+    return null;
+  }
+}

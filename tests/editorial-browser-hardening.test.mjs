@@ -42,12 +42,14 @@ test("SIGNAL TABLE uses one presentation owner and preserves configured actions"
   const loader = await readFile("src/components/theme-template-loader.tsx", "utf8");
   const template = await readFile("src/components/templates/signal-table.tsx", "utf8");
   const runtimeStyles = await readFile("src/lib/theme/runtime-styles.ts", "utf8");
+  const editorialBundle = await readFile("src/css-bundles/theme-editorial.css", "utf8");
   assert.match(loader, /SignalTableTemplate/);
   assert.doesNotMatch(renderer, /ContemporaryRestaurantTemplate/);
   assert.match(template, /<PublicActionLinks\s/);
   assert.match(template, /isPublicMenuLocaleAvailable\(menu, "en"\)/);
-  assert.match(runtimeStyles, /signalTableCss/);
-  assert.match(runtimeStyles, /editorial:\s*\[[\s\S]*signalTableCss/);
+  assert.match(runtimeStyles, /editorialThemeBundleCss/);
+  assert.match(runtimeStyles, /editorial:\s*\[editorialThemeBundleCss\]/);
+  assert.match(editorialBundle, /theme-signal-table\.css/);
   assert.doesNotMatch(runtimeStyles, /theme-editorial-canvas\.css\?url/);
 });
 

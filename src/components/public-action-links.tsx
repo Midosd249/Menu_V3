@@ -13,11 +13,13 @@ type PublicActionLinksProps = {
   preview?: boolean;
   className?: string;
   experimentVariant?: "control" | "prominent";
+  /** Icon-only buttons (WhatsApp keeps its label) for compact menu headers. */
+  compact?: boolean;
 };
 
 const ICONS = { whatsapp: MessageCircle, location: MapPin, phone: Phone, website: WebsiteIcon, instagram: InstagramBrandIcon, snapchat: SnapchatBrandIcon, facebook: FacebookBrandIcon, tiktok: TikTokBrandIcon };
 
-export function PublicActionLinks({ tenant, branch, lang, preview = false, className, experimentVariant = "control" }: PublicActionLinksProps) {
+export function PublicActionLinks({ tenant, branch, lang, preview = false, className, experimentVariant = "control", compact = false }: PublicActionLinksProps) {
   const actions = getPublicActions(tenant, branch, lang);
 
   if (!actions.length) return null;
@@ -41,14 +43,17 @@ export function PublicActionLinks({ tenant, branch, lang, preview = false, class
                 void recordPublicEvent({ data: { slug: tenant.slug, branchSlug: branch.slug, eventType: "whatsapp", lang } });
               }
             }}
+            aria-label={compact && action.key !== "whatsapp" ? action.label : undefined}
+            title={compact && action.key !== "whatsapp" ? action.label : undefined}
             className={cn(
               "inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-paper/70 px-4 text-sm font-medium text-ink-soft transition hover:-translate-y-0.5 hover:border-ink/30 hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+              compact && action.key !== "whatsapp" && "size-11 justify-center px-0",
               action.key === "whatsapp" && "border-accent/35 text-accent",
               isExperimentTreatment && "font-semibold shadow-sm",
             )}
           >
-            <Icon className="size-4" aria-hidden />
-            <span>{action.label}</span>
+            <Icon className={compact && action.key !== "whatsapp" ? "size-5" : "size-4"} aria-hidden />
+            {compact && action.key !== "whatsapp" ? null : <span>{action.label}</span>}
           </a>
         );
       })}

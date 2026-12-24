@@ -86,6 +86,17 @@ export const provisionCustomerWorkspace = createServerFn({ method: "POST" })
       }
       // Best-effort: consent storage never blocks provisioning. Dynamic
       // import keeps the server-only module out of the client bundle.
+      // Seed a clearly-labelled sample menu so the owner can preview,
+      // publish and QR in the first minute, then delete/replace it
+      // (audit batch 3). Best-effort and idempotent: only an empty
+      // workspace is seeded, and a failure (e.g. migration not yet
+      // applied) never blocks provisioning.
+      try {
+        const { seedSampleMenu } = await import("@/lib/menu/sample-menu");
+        await seedSampleMenu(sql, result[0].tenant_id);
+      } catch (seedErr) {
+        console.error("provisionCustomerWorkspace sample menu seed failed", seedErr);
+      }
       const { recordWhatsAppConsent } = await import("@/lib/menu/lifecycle-emails.server");
       await recordWhatsAppConsent(context.userId, data.whatsappConsent === true);
       const studio = await getMyStudio({ data: {} });

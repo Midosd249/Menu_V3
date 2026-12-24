@@ -1,8 +1,11 @@
-import { ArrowUpLeft, Camera, CheckCircle2, Circle, MessageCircle, QrCode, Rocket } from "lucide-react";
+import { useState } from "react";
+import { ArrowUpLeft, Camera, CheckCircle2, Circle, MessageCircle, QrCode, Rocket, Trash2 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useLang } from "@/lib/lang";
 import { deriveMenuCompletion, type CompletionStepKey } from "@/lib/menu/completion";
 import { useStudio } from "@/lib/menu/studio";
+import { deleteSampleMenu } from "@/lib/menu/sample-menu";
+import { managedSetupWhatsAppUrl } from "@/lib/menu/managed-setup";
 import { cn } from "@/lib/utils";
 
 // Same published support number as the marketing footer.
@@ -43,8 +46,11 @@ const STEP_COPY: Record<CompletionStepKey, { titleAr: string; titleEn: string; b
 
 export function StudioActivationChecklist() {
   const { lang } = useLang();
-  const { snapshot } = useStudio();
+  const { snapshot, reload } = useStudio();
   const completion = deriveMenuCompletion(snapshot);
+  const [confirmDeleteSample, setConfirmDeleteSample] = useState(false);
+  const [deletingSample, setDeletingSample] = useState(false);
+  const [sampleError, setSampleError] = useState("");
   const ar = lang === "ar";
 
   // Published: shrink to a compact share strip so completed restaurants
@@ -92,6 +98,64 @@ export function StudioActivationChecklist() {
               </p>
             </div>
           </div>
+
+          {completion.hasSampleMenu ? (
+            <div className="grid gap-3 rounded-xl border border-dashed border-accent/60 bg-sand/30 p-4" data-sample-menu-banner>
+              <div>
+                <p className="text-sm font-semibold">{ar ? "هذا منيو نموذجي للتجربة" : "This is a sample menu to try"}</p>
+                <p className="mt-1 text-xs leading-5 text-muted">
+                  {ar
+                    ? `زرعنا ${completion.sampleProductCount} أصناف موسومة «مثال» لتجرّب المعاينة والنشر وQR فوراً. احذفها بضغطة واحدة واستبدلها بمنيوك الحقيقي: صوّره، أو استورده، أو نجهّزه عنك.`
+                    : `We seeded ${completion.sampleProductCount} items labelled "example" so you can try preview, publishing and QR right away. Delete them in one tap and replace them with your real menu: photograph it, import it, or let us set it up.`}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Link to="/studio/preview" className="inline-flex min-h-10 items-center justify-center rounded-lg border border-line bg-paper px-3 text-sm font-medium text-ink hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  {ar ? "جرّب المعاينة الآن" : "Try the preview now"}
+                </Link>
+                <Link to="/studio/import" className="inline-flex min-h-10 items-center justify-center rounded-lg border border-line bg-paper px-3 text-sm font-medium text-ink hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  {ar ? "استبدله بمنيوّي: صوّر/استورد" : "Replace with my menu: photo/import"}
+                </Link>
+                <a href={managedSetupWhatsAppUrl(ar ? "ar" : "en")} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center justify-center rounded-lg border border-line bg-paper px-3 text-sm font-medium text-ink hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  {ar ? "نجهّزه عنك — اطلب عرضاً" : "We set it up — request a quote"}
+                </a>
+                {confirmDeleteSample ? (
+                  <button
+                    type="button"
+                    disabled={deletingSample}
+                    onClick={async () => {
+                      setDeletingSample(true);
+                      setSampleError("");
+                      try {
+                        const result = await deleteSampleMenu();
+                        if (!result.ok) throw new Error(result.error);
+                        setConfirmDeleteSample(false);
+                        await reload();
+                      } catch (err) {
+                        setSampleError(err instanceof Error && err.message ? err.message : (ar ? "تعذر حذف المنيو النموذجي." : "Could not delete the sample menu."));
+                      } finally {
+                        setDeletingSample(false);
+                      }
+                    }}
+                    className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-bad px-3 text-sm font-medium text-paper hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <Trash2 className="size-4" aria-hidden />
+                    {deletingSample ? (ar ? "جارٍ الحذف…" : "Deleting…") : (ar ? "تأكيد حذف الأصناف النموذجية فقط" : "Confirm: delete sample items only")}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteSample(true)}
+                    className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-bad/50 px-3 text-sm font-medium text-bad hover:bg-bad/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <Trash2 className="size-4" aria-hidden />
+                    {ar ? "حذف المنيو النموذجي" : "Delete sample menu"}
+                  </button>
+                )}
+              </div>
+              {sampleError ? <p className="text-sm text-bad" role="alert">{sampleError}</p> : null}
+            </div>
+          ) : null}
 
           <div className="grid gap-2">
             {completion.steps.map((step, index) => {

@@ -26,8 +26,11 @@ test("motion system centralizes durations, easing, distances, and scale", () => 
 });
 
 test("motion system is root-loaded while protected themes remain runtime-managed", () => {
-  assert.match(rootRoute, /motionCss/);
-  assert.match(rootRoute, /href: motionCss/);
+  assert.match(rootRoute, /rootMenuCss/);
+  assert.match(rootRoute, /rootPlatformCss/);
+  for (const bundle of ["root-menu", "root-platform"]) {
+    assert.match(fs.readFileSync(new URL(`src/css-bundles/${bundle}.css`, root), "utf8"), /@import "..\/motion\.css";/);
+  }
   assert.match(runtimeStyles, /THEME_STYLESHEETS/);
   assert.doesNotMatch(rootRoute, /theme-(?:premium|essential|noir|heritage|gallery|refinements|refinements-v2|signal-table|public-quality-recovery|gallery-canva-parity|gallery-hardening|noir-hardening|w16-mobile-qr-hardening|final-visual-hardening|qr-final-fixes|price-consistency|quick-add-compact-refinement)-[^"]*\.css\?url/);
 });

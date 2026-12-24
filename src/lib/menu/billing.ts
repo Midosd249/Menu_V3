@@ -24,6 +24,9 @@ export type BillingSummary = {
   ownerName: string;
   ownerEmail: string;
   invoices: SubscriptionInvoice[];
+  /** Plan ceilings from subscription_plans; null maxProducts = unlimited. */
+  limits: { maxBranches: number; maxProducts: number | null; maxTeamMembers: number };
+  usage: { branches: number; products: number; teamMembers: number };
 };
 
 type Membership = { tenant_id: string; role: Role };
@@ -77,6 +80,12 @@ async function loadBilling(sql: Sql, tenantId: string): Promise<BillingSummary |
       sp.name_en as plan_name_en,
       sp.monthly_price_sar,
       sp.annual_price_sar,
+      sp.max_branches,
+      sp.max_products,
+      sp.max_team_members,
+      (select count(*)::int from branches b where b.tenant_id = t.id and b.is_active = true) as usage_branches,
+      (select count(*)::int from products pr where pr.tenant_id = t.id) as usage_products,
+      (select count(*)::int from tenant_members tm where tm.tenant_id = t.id and tm.is_active = true) as usage_team_members,
       ts.billing_interval,
       ts.status,
       ts.current_period_end,
@@ -131,6 +140,19 @@ async function loadBilling(sql: Sql, tenantId: string): Promise<BillingSummary |
     ownerName: String(row.owner_name ?? ""),
     ownerEmail: String(row.owner_email ?? ""),
     invoices: invoiceRows.map(mapInvoice),
+    limits: {
+      maxBranches: Number(row.max_branches ?? 0),
+      // Commercial catalog contract: Pro products are unlimited.
+      maxProducts: String(row.plan_code) === "pro" || row.max_products == null
+        ? null
+        : Number(row.max_products),
+      maxTeamMembers: Number(row.max_team_members ?? 0),
+    },
+    usage: {
+      branches: Number(row.usage_branches ?? 0),
+      products: Number(row.usage_products ?? 0),
+      teamMembers: Number(row.usage_team_members ?? 0),
+    },
   };
 }
 

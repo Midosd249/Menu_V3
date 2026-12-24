@@ -34,12 +34,12 @@ test("Public theme recovery preserves mobile safe-area clearance and reduced mot
 
 test("Public theme recovery is mapped after existing theme hardening", async () => {
   const runtimeStyles = await readFile("src/lib/theme/runtime-styles.ts", "utf8");
+  const galleryBundle = await readFile("src/css-bundles/theme-gallery.css", "utf8");
 
-  assert.match(runtimeStyles, /galleryHardeningCss/);
-  assert.match(runtimeStyles, /publicThemeQualityRecoveryCss/);
+  assert.match(runtimeStyles, /gallery:\s*\[galleryThemeBundleCss\]/);
   assert.match(
-    runtimeStyles,
-    /gallery:\s*\[[\s\S]*galleryHardeningCss,[\s\S]*publicThemeQualityRecoveryCss/,
+    galleryBundle,
+    /theme-gallery-hardening\.css[\s\S]*theme-public-quality-recovery\.css/,
   );
 });
 

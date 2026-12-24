@@ -24,11 +24,13 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { useLang } from "@/lib/lang";
 import { COMMERCIAL_FEATURES, COMMERCIAL_PLAN_FEATURES, COMMERCIAL_PLANS, getAnnualDiscountPercent, getCommercialPrice, type BillingInterval } from "@/lib/menu/commercial-catalog";
-import { MENU_THEMES } from "@/lib/theme";
+import { MENU_THEMES, getTheme, normalizeThemeKey } from "@/lib/theme";
 import { DEMO_MENU } from "@/lib/menu/demo";
 import { MarketingFooter } from "@/components/marketing-footer";
 import { MenuunLogo } from "@/components/menuun-logo";
 import { MANAGED_SETUP_TURNAROUND_HOURS, managedSetupWhatsAppUrl } from "@/lib/menu/managed-setup";
+import { getLiveMenuShowcase, type LiveShowcaseMenu } from "@/lib/menu/live-showcase";
+import { trackMarketingEvent } from "@/lib/menu/marketing-funnel";
 import "./index.css";
 
 export const Route = createFileRoute("/")({
@@ -60,6 +62,16 @@ export const Route = createFileRoute("/")({
         { name: "twitter:image", content: image },
       ],
     };
+  },
+  // Live proof: owner's published demo menus, verified server-side.
+  // A database hiccup must never take the homepage down with it.
+  loader: async (): Promise<{ showcase: LiveShowcaseMenu[] }> => {
+    try {
+      const result = await getLiveMenuShowcase();
+      return { showcase: result.ok ? result.data : [] };
+    } catch {
+      return { showcase: [] };
+    }
   },
   component: Home,
 });
@@ -196,6 +208,12 @@ const FAQS = [
 
 function Home() {
   const { lang } = useLang();
+  const { showcase } = Route.useLoaderData();
+  useEffect(() => {
+    trackMarketingEvent({ event: "page_view", page: "home", lang });
+    // Once per mount; language switches are not new visits.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [demoSearchOpen, setDemoSearchOpen] = useState(false);
   const [demoSearchQuery, setDemoSearchQuery] = useState("");
@@ -358,24 +376,58 @@ function Home() {
 
             <p className="mt-6 max-w-2xl text-lg leading-8 text-muted-foreground sm:text-xl">
               {lang === "ar"
-                ? "Menuun منصة حضور وتشغيل للمطاعم، عربي أولاً، تبني منيو يحمل هويتك، تجربة ضيف واضحة، ومساحة Studio تساعدك على الإدارة والفهم والنمو."
-                : "Menuun is an Arabic-first restaurant presence and operating platform: a branded menu, a clear guest experience, and Studio tools for management, insight, and growth."}
+                ? "Menuun منصة منيو QR رقمي للمطاعم والكافيهات، عربي أولاً: منيو يحمل هويتك، تجربة ضيف واضحة، ومساحة Studio تساعدك على الإدارة والفهم والنمو."
+                : "Menuun is an Arabic-first QR digital menu platform for restaurants and cafés: a branded menu, a clear guest experience, and Studio tools for management, insight, and growth."}
             </p>
 
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Button asChild size="lg">
-                <Link to="/login" search={{ mode: "signup" } as never}>
-                  {lang === "ar" ? "ابدأ مجانًا" : "Start free"}
-                  <ArrowUpLeft className="ms-2" size={18} />
-                </Link>
-              </Button>
-              <Button asChild size="lg" variant="outline">
-                <Link to="/themes/preview">
-                  {lang === "ar" ? "شاهد التجربة" : "Explore the experience"}
-                  <ExternalLink className="ms-2" size={17} />
-                </Link>
-              </Button>
+            <div className="mt-8 grid gap-3 sm:grid-cols-2" data-hero-paths>
+              <div className="rounded-2xl border bg-background/70 p-4">
+                <p className="font-semibold">{lang === "ar" ? "ابنِه بنفسك" : "Build it yourself"}</p>
+                <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                  {lang === "ar"
+                    ? "أنشئ حسابك، صوّر منيوك الحالي أو أضف أصنافك، وانشر منيو QR برابطك الخاص."
+                    : "Create your account, photograph your current menu or add items, and publish your QR menu on your own link."}
+                </p>
+                <Button asChild size="lg" className="mt-3 w-full">
+                  <Link
+                    to="/login"
+                    search={{ mode: "signup" } as never}
+                    onClick={() => trackMarketingEvent({ event: "cta_click", page: "home", source: "hero_self", lang })}
+                  >
+                    {lang === "ar" ? "ابدأ مجانًا بنفسك" : "Start free yourself"}
+                    <ArrowUpLeft className="ms-2" size={18} />
+                  </Link>
+                </Button>
+              </div>
+              <div className="rounded-2xl border bg-background/70 p-4">
+                <p className="font-semibold">{lang === "ar" ? "نجهّزه عنك" : "We set it up for you"}</p>
+                <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                  {lang === "ar"
+                    ? `لا وقت للإدخال؟ أرسل صور منيوك ونسلّمك منيو QR جاهزاً للنشر خلال ${MANAGED_SETUP_TURNAROUND_HOURS} ساعة من استلامه كاملاً.`
+                    : `No time for data entry? Send your menu photos and we deliver a publish-ready QR menu within ${MANAGED_SETUP_TURNAROUND_HOURS} hours of receiving it complete.`}
+                </p>
+                <Button asChild size="lg" variant="outline" className="mt-3 w-full">
+                  <a
+                    href={managedSetupWhatsAppUrl(lang === "ar" ? "ar" : "en")}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => trackMarketingEvent({ event: "managed_quote_click", page: "home", source: "hero_managed", lang })}
+                  >
+                    {lang === "ar" ? "اطلب عرضاً عبر واتساب" : "Request a quote on WhatsApp"}
+                    <ExternalLink className="ms-2" size={17} />
+                  </a>
+                </Button>
+              </div>
             </div>
+            <p className="mt-4 text-sm">
+              <Link
+                to="/themes/preview"
+                className="font-medium underline underline-offset-4"
+                onClick={() => trackMarketingEvent({ event: "cta_click", page: "home", source: "hero_demo", lang })}
+              >
+                {lang === "ar" ? "أو شاهد التجربة والتصاميم أولاً" : "Or explore the experience and themes first"}
+              </Link>
+            </p>
 
             <p className="mt-4 max-w-xl text-sm font-medium leading-7 text-muted-foreground">
               {lang === "ar"
@@ -459,6 +511,60 @@ function Home() {
         </div>
       </section>
 
+      {showcase.length ? (
+        <section id="live-menus" className="border-t px-4 py-16 sm:px-6 sm:py-20" aria-labelledby="live-menus-title">
+          <div className="mx-auto max-w-7xl">
+            <div className="max-w-3xl">
+              <p className="menuq-eyebrow">{lang === "ar" ? "دليل حي" : "LIVE PROOF"}</p>
+              <h2 id="live-menus-title" className="menuq-section-title mt-3">
+                {lang === "ar" ? "منيوهات منشورة فعلاً — افتحها كما يراها الضيف." : "Actually published menus — open them as a guest would."}
+              </h2>
+              <p className="mt-4 leading-7 text-muted-foreground">
+                {lang === "ar"
+                  ? "هذه مساحاتنا التجريبية المنشورة على Menuun بروابطها الحقيقية، لا صوراً ولا شهادات. امسح، تصفح، وجرّب بنفسك قبل أن تسجل."
+                  : "These are our own published demo workspaces on Menuun, at their real links — no screenshots, no testimonials. Browse and try them yourself before signing up."}
+              </p>
+            </div>
+            <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {showcase.map((menu) => {
+                const themeKey = normalizeThemeKey(menu.themeKey);
+                const themeName = themeKey ? getTheme(themeKey).name : null;
+                const displayName = lang === "ar" ? menu.nameAr : (menu.nameEn || menu.nameAr);
+                return (
+                  <article key={menu.slug} className="menuq-card">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <h3 className="font-semibold">{displayName}</h3>
+                        <p className="mt-1 text-sm text-muted-foreground" dir="ltr">menuun.com{menu.href}</p>
+                      </div>
+                      <span className="inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-[11px] font-medium">
+                        <span className="size-1.5 rounded-full bg-good" aria-hidden="true" />
+                        {lang === "ar" ? "منشور" : "Live"}
+                      </span>
+                    </div>
+                    <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                      {menu.productCount.toLocaleString(lang === "ar" ? "ar-SA" : "en-US")} {lang === "ar" ? "صنفاً متاحاً" : "available items"}
+                      {themeName ? <> · {lang === "ar" ? `تصميم ${themeName.ar}` : `${themeName.en} theme`}</> : null}
+                    </p>
+                    <Button asChild variant="outline" className="mt-4 w-full">
+                      <a
+                        href={menu.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => trackMarketingEvent({ event: "live_menu_click", page: "home", source: "live_menu", lang })}
+                      >
+                        {lang === "ar" ? "افتح المنيو الحي" : "Open the live menu"}
+                        <ExternalLink className="ms-2" size={16} />
+                      </a>
+                    </Button>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      ) : null}
+
       <section id="journey" className="border-y bg-muted/25 px-4 py-20 sm:px-6 sm:py-24">
         <div className="mx-auto max-w-7xl">
           <div className="menuq-section-heading">
@@ -532,6 +638,10 @@ function Home() {
                   <div className="menuq-theme-image">
                     <img
                       src={theme.preview.image}
+                      srcSet={`/homepage/themes/${theme.key}-480.webp 480w, /homepage/themes/${theme.key}.webp 960w`}
+                      sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw"
+                      width={960}
+                      height={720}
                       alt={lang === "ar" ? `صورة تعبر عن تصميم ${theme.name.ar}` : `${theme.name.en} theme visual`}
                       className="h-full w-full object-cover"
                       loading="lazy"
@@ -585,7 +695,11 @@ function Home() {
             <div className="menuq-analytics-visual">
               <span className="sr-only">Guest signals / إشارات الضيوف</span>
               <img
-                src="/homepage-analytics-real.png"
+                src="/homepage-analytics-real.webp"
+                srcSet="/homepage-analytics-real-640.webp 640w, /homepage-analytics-real.webp 1200w"
+                sizes="(min-width: 1024px) 560px, 100vw"
+                width={1200}
+                height={900}
                 alt={lang === "ar" ? "لوحة تحليلات تعرض الزيارات ومشاهدات المنتجات ومسح الرموز وأداء الفروع" : "Analytics dashboard showing visits, product views, QR scans, and branch performance"}
                 loading="lazy"
               />
@@ -700,7 +814,7 @@ function Home() {
                   ))}
                 </div>
                 <Button asChild className="mt-7 w-full">
-<Link to="/login" search={{ mode: "signup", plan: plan.code } as never}>{lang === "ar" ? "ابدأ مجانًا" : "Start free"}</Link>
+<Link to="/login" search={{ mode: "signup", plan: plan.code } as never} onClick={() => trackMarketingEvent({ event: "cta_click", page: "home", source: "pricing_plan", lang, plan: plan.code })}>{lang === "ar" ? "ابدأ مجانًا" : "Start free"}</Link>
                 </Button>
               </article>
               );
@@ -785,7 +899,7 @@ function Home() {
             </div>
             <div className="flex shrink-0 flex-wrap gap-2">
               <Button asChild>
-                <a href={managedSetupWhatsAppUrl(lang === "ar" ? "ar" : "en")} target="_blank" rel="noopener noreferrer">{lang === "ar" ? "اطلب عرضاً عبر واتساب" : "Request a quote on WhatsApp"}</a>
+                <a href={managedSetupWhatsAppUrl(lang === "ar" ? "ar" : "en")} target="_blank" rel="noopener noreferrer" onClick={() => trackMarketingEvent({ event: "managed_quote_click", page: "home", source: "trust_managed", lang })}>{lang === "ar" ? "اطلب عرضاً عبر واتساب" : "Request a quote on WhatsApp"}</a>
               </Button>
               <Button asChild variant="outline">
                 <Link to="/pricing">{lang === "ar" ? "تفاصيل الإعداد المُدار" : "Managed setup details"}</Link>

@@ -68,7 +68,7 @@
       "descriptionEn": null,
       "price": 12,
       "currency": "SAR",
-      "imagePath": "/homepage/menu-dish.webp",
+      "imagePath": "/assets/homepage/menu-dish.webp",
       "imageProvider": "local",
       "isAvailable": true,
       "isFeatured": true
@@ -83,7 +83,7 @@
       "descriptionEn": "Carefully Baked Butter Croissant prepared with balanced details and carefully selected ingredients for a clear mobile presentation.",
       "price": 15,
       "currency": "SAR",
-      "imagePath": "/homepage/nafas-menu-cover.png",
+      "imagePath": "/assets/homepage/menu-cover.webp",
       "imageProvider": "local",
       "isAvailable": true,
       "isFeatured": true
@@ -98,7 +98,7 @@
       "descriptionEn": "Cold Creamy Saffron Latte prepared with balanced details and carefully selected ingredients for a clear mobile presentation.",
       "price": 18,
       "currency": "SAR",
-      "imagePath": "/homepage/themes/essential.webp",
+      "imagePath": "/assets/homepage/themes/essential.webp",
       "imageProvider": "unsplash-shape",
       "isAvailable": true,
       "isFeatured": true
@@ -113,7 +113,7 @@
       "descriptionEn": "Premium Arabic Coffee with Cardamom prepared with balanced details and carefully selected ingredients for a clear mobile presentation.",
       "price": 21,
       "currency": "SAR",
-      "imagePath": "/homepage/themes/editorial.webp",
+      "imagePath": "/assets/homepage/themes/editorial.webp",
       "imageProvider": "local",
       "isAvailable": true,
       "isFeatured": true
@@ -128,7 +128,7 @@
       "descriptionEn": "Matcha Latte with Oat Milk prepared with balanced details and carefully selected ingredients for a clear mobile presentation.",
       "price": 24,
       "currency": "SAR",
-      "imagePath": "/homepage/themes/noir.webp",
+      "imagePath": "/assets/homepage/themes/noir.webp",
       "imageProvider": "theme-asset",
       "isAvailable": true,
       "isFeatured": true
@@ -143,7 +143,7 @@
       "descriptionEn": null,
       "price": 27,
       "currency": "SAR",
-      "imagePath": "/homepage/menu-dish.webp",
+      "imagePath": "/assets/homepage/menu-dish.webp",
       "imageProvider": "local",
       "isAvailable": true,
       "isFeatured": true
@@ -158,7 +158,7 @@
       "descriptionEn": "Fresh Mint Green Tea prepared with balanced details and carefully selected ingredients for a clear mobile presentation.",
       "price": 30,
       "currency": "SAR",
-      "imagePath": "/homepage/nafas-menu-cover.png",
+      "imagePath": "/assets/homepage/menu-cover.webp",
       "imageProvider": "local",
       "isAvailable": true,
       "isFeatured": true
@@ -173,7 +173,7 @@
       "descriptionEn": "Creamy Saffron Cheesecake prepared with balanced details and carefully selected ingredients for a clear mobile presentation.",
       "price": 33,
       "currency": "SAR",
-      "imagePath": "/homepage/themes/essential.webp",
+      "imagePath": "/assets/homepage/themes/essential.webp",
       "imageProvider": "unsplash-shape",
       "isAvailable": true,
       "isFeatured": true
@@ -188,7 +188,7 @@
       "descriptionEn": "Honey Pancakes with Seasonal Fruit prepared with balanced details and carefully selected ingredients for a clear mobile presentation.",
       "price": 36,
       "currency": "SAR",
-      "imagePath": "/homepage/themes/editorial.webp",
+      "imagePath": "/assets/homepage/themes/editorial.webp",
       "imageProvider": "local",
       "isAvailable": true,
       "isFeatured": true
@@ -203,7 +203,7 @@
       "descriptionEn": "Avocado Toast with Organic Eggs prepared with balanced details and carefully selected ingredients for a clear mobile presentation.",
       "price": 39,
       "currency": "SAR",
-      "imagePath": "/homepage/themes/noir.webp",
+      "imagePath": "/assets/homepage/themes/noir.webp",
       "imageProvider": "theme-asset",
       "isAvailable": true,
       "isFeatured": true
@@ -218,7 +218,7 @@
       "descriptionEn": null,
       "price": 42,
       "currency": "SAR",
-      "imagePath": "/homepage/menu-dish.webp",
+      "imagePath": "/assets/homepage/menu-dish.webp",
       "imageProvider": "local",
       "isAvailable": true,
       "isFeatured": true
@@ -233,7 +233,7 @@
       "descriptionEn": "Quinoa Salad with Fresh Vegetables prepared with balanced details and carefully selected ingredients for a clear mobile presentation.",
       "price": 45,
       "currency": "SAR",
-      "imagePath": "/homepage/nafas-menu-cover.png",
+      "imagePath": "/assets/homepage/menu-cover.webp",
       "imageProvider": "local",
       "isAvailable": true,
       "isFeatured": true
@@ -248,7 +248,7 @@
       "descriptionEn": "Grilled Chicken Alfredo Pasta prepared with balanced details and carefully selected ingredients for a clear mobile presentation.",
       "price": 48,
       "currency": "SAR",
-      "imagePath": "/homepage/themes/essential.webp",
+      "imagePath": "/assets/homepage/themes/essential.webp",
       "imageProvider": "unsplash-shape",
       "isAvailable": true,
       "isFeatured": true
@@ -263,7 +263,7 @@
       "descriptionEn": "Beef Burger with Aged Cheddar prepared with balanced details and carefully selected ingredients for a clear mobile presentation.",
       "price": 13,
       "currency": "SAR",
-      "imagePath": "/homepage/themes/editorial.webp",
+      "imagePath": "/assets/homepage/themes/editorial.webp",
       "imageProvider": "local",
       "isAvailable": true,
       "isFeatured": true
@@ -278,7 +278,7 @@
       "descriptionEn": "Mediterranean Vegetable Herb Pizza prepared with balanced details and carefully selected ingredients for a clear mobile presentation.",
       "price": 16,
       "currency": "SAR",
-      "imagePath": "/homepage/themes/noir.webp",
+      "imagePath": "/assets/homepage/themes/noir.webp",
       "imageProvider": "theme-asset",
       "isAvailable": true,
       "isFeatured": true
@@ -293,7 +293,7 @@
       "descriptionEn": null,
       "price": 19,
       "currency": "SAR",
-      "imagePath": "/homepage/menu-dish.webp",
+      "imagePath": "/assets/homepage/menu-dish.webp",
       "imageProvider": "local",
       "isAvailable": true,
       "isFeatured": true
@@ -308,7 +308,7 @@
       "descriptionEn": "Crispy Potatoes with House Seasoning prepared with balanced details and carefully selected ingredients for a clear mobile presentation.",
       "price": 22,
       "currency": "SAR",
-      "imagePath": "/homepage/nafas-menu-cover.png",
+      "imagePath": "/assets/homepage/menu-cover.webp",
       "imageProvider": "local",
       "isAvailable": true,
       "isFeatured": true
@@ -323,7 +323,7 @@
       "descriptionEn": "Spiced Chicken Rice with Eastern Aromatics prepared with balanced details and carefully selected ingredients for a clear mobile presentation.",
       "price": 25,
       "currency": "SAR",
-      "imagePath": "/homepage/themes/essential.webp",
+      "imagePath": "/assets/homepage/themes/essential.webp",
       "imageProvider": "unsplash-shape",
       "isAvailable": true,
       "isFeatured": true
@@ -338,7 +338,7 @@
       "descriptionEn": "Grilled Fish with Lemon Sauce prepared with balanced details and carefully selected ingredients for a clear mobile presentation.",
       "price": 28,
       "currency": "SAR",
-      "imagePath": "/homepage/themes/editorial.webp",
+      "imagePath": "/assets/homepage/themes/editorial.webp",
       "imageProvider": "local",
       "isAvailable": true,
       "isFeatured": true
@@ -353,7 +353,7 @@
       "descriptionEn": "Asian Rice and Vegetable Bowl prepared with balanced details and carefully selected ingredients for a clear mobile presentation.",
       "price": 31,
       "currency": "SAR",
-      "imagePath": "/homepage/themes/noir.webp",
+      "imagePath": "/assets/homepage/themes/noir.webp",
       "imageProvider": "theme-asset",
       "isAvailable": true,
       "isFeatured": true
@@ -368,7 +368,7 @@
       "descriptionEn": null,
       "price": 34,
       "currency": "SAR",
-      "imagePath": "/homepage/menu-dish.webp",
+      "imagePath": "/assets/homepage/menu-dish.webp",
       "imageProvider": "local",
       "isAvailable": true,
       "isFeatured": true
@@ -383,7 +383,7 @@
       "descriptionEn": "Double Espresso with Chocolate Finish prepared with balanced details and carefully selected ingredients for a clear mobile presentation.",
       "price": 37,
       "currency": "SAR",
-      "imagePath": "/homepage/nafas-menu-cover.png",
+      "imagePath": "/assets/homepage/menu-cover.webp",
       "imageProvider": "local",
       "isAvailable": true,
       "isFeatured": true
@@ -398,7 +398,7 @@
       "descriptionEn": "Fruit-Forward Pour Over Coffee prepared with balanced details and carefully selected ingredients for a clear mobile presentation.",
       "price": 40,
       "currency": "SAR",
-      "imagePath": "/homepage/themes/essential.webp",
+      "imagePath": "/assets/homepage/themes/essential.webp",
       "imageProvider": "unsplash-shape",
       "isAvailable": true,
       "isFeatured": true
@@ -413,7 +413,7 @@
       "descriptionEn": "Dark Mocha with Light Cream prepared with balanced details and carefully selected ingredients for a clear mobile presentation.",
       "price": 43,
       "currency": "SAR",
-      "imagePath": "/homepage/themes/editorial.webp",
+      "imagePath": "/assets/homepage/themes/editorial.webp",
       "imageProvider": "local",
       "isAvailable": true,
       "isFeatured": true
@@ -428,7 +428,7 @@
       "descriptionEn": "Fresh Orange Juice with Ginger prepared with balanced details and carefully selected ingredients for a clear mobile presentation.",
       "price": 46,
       "currency": "SAR",
-      "imagePath": "/homepage/themes/noir.webp",
+      "imagePath": "/assets/homepage/themes/noir.webp",
       "imageProvider": "theme-asset",
       "isAvailable": true,
       "isFeatured": true
@@ -443,7 +443,7 @@
       "descriptionEn": null,
       "price": 49,
       "currency": "SAR",
-      "imagePath": "/homepage/menu-dish.webp",
+      "imagePath": "/assets/homepage/menu-dish.webp",
       "imageProvider": "local",
       "isAvailable": true,
       "isFeatured": true
@@ -458,7 +458,7 @@
       "descriptionEn": "Natural Berry and Strawberry Smoothie prepared with balanced details and carefully selected ingredients for a clear mobile presentation.",
       "price": 14,
       "currency": "SAR",
-      "imagePath": "/homepage/nafas-menu-cover.png",
+      "imagePath": "/assets/homepage/menu-cover.webp",
       "imageProvider": "local",
       "isAvailable": true,
       "isFeatured": true
@@ -473,7 +473,7 @@
       "descriptionEn": "Rich Chocolate Cake with Cream Layers prepared with balanced details and carefully selected ingredients for a clear mobile presentation.",
       "price": 17,
       "currency": "SAR",
-      "imagePath": "/homepage/themes/essential.webp",
+      "imagePath": "/assets/homepage/themes/essential.webp",
       "imageProvider": "unsplash-shape",
       "isAvailable": true,
       "isFeatured": true
@@ -488,7 +488,7 @@
       "descriptionEn": "Soft Cinnamon Roll with Vanilla Glaze prepared with balanced details and carefully selected ingredients for a clear mobile presentation.",
       "price": 20,
       "currency": "SAR",
-      "imagePath": "/homepage/themes/editorial.webp",
+      "imagePath": "/assets/homepage/themes/editorial.webp",
       "imageProvider": "local",
       "isAvailable": true,
       "isFeatured": true
@@ -503,7 +503,7 @@
       "descriptionEn": "Seasonal Fruit Plate with Natural Honey prepared with balanced details and carefully selected ingredients for a clear mobile presentation.",
       "price": 23,
       "currency": "SAR",
-      "imagePath": "/homepage/themes/noir.webp",
+      "imagePath": "/assets/homepage/themes/noir.webp",
       "imageProvider": "theme-asset",
       "isAvailable": true,
       "isFeatured": true

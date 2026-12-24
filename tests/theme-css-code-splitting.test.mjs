@@ -18,7 +18,7 @@ test("theme CSS is not eagerly linked from the root document", () => {
 
 test("runtime stylesheet registry covers every canonical theme", () => {
   for (const theme of themes) assert.match(runtime, new RegExp(`  ${theme}:\\s*\\[`));
-  assert.match(runtime, /SHARED_PUBLIC_STYLESHEETS/);
+  assert.match(runtime, /css-bundles\/theme-/);
   assert.match(runtime, /syncThemeStylesheets/);
   assert.match(controller, /syncThemeStylesheets\(key\)/);
 });
