@@ -3,8 +3,6 @@
 export const DEFAULT_SHOWCASE_SLUGS = [
   "nafas",
   "sura-table",
-  "nouvo-caf",
-  "shosho-cafe",
   "mndy-alwtnya",
   "saudi-shopping-world",
 ] as const;
@@ -18,3 +16,9 @@ export function parseShowcaseSlugs(raw: string | undefined): string[] {
   return slugs.length ? [...new Set(slugs)].slice(0, 12) : [...DEFAULT_SHOWCASE_SLUGS];
 }
 
+
+// Display-name overrides for showcase cards only. The workspace itself is
+// renamed by the owner in Studio; the public link (slug) never changes.
+export const SHOWCASE_DISPLAY_NAMES: Record<string, { ar: string; en: string }> = {
+  "saudi-shopping-world": { ar: "دار الضيافة", en: "Dar Al Diyafa" },
+};
