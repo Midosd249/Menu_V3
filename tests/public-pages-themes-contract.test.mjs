@@ -80,11 +80,11 @@ test("homepage presents product proof instead of a generic feature-only hero", (
   assert.match(home, /id="control"/);
   assert.match(home, /Guest signals|إشارات الضيوف/);
   assert.match(home, /Arabic.*translation layer|العربية ليست طبقة ترجمة/);
-  assert.match(home, /MENU_THEMES\.map/);
+  assert.match(home, /themeCards\.map/);
 });
 
 test("homepage exposes all protected themes without a premium gate", () => {
-  assert.match(home, /MENU_THEMES\.map/);
+  assert.match(home, /themeCards\.map/);
   assert.match(themes, /MENU_THEMES\.map/);
   assert.match(themes, /without an artificial gate|دون بوابة اصطناعية/);
   for (const theme of expectedThemes) assert.match(registry, new RegExp(`key: "${theme}"`));
@@ -237,11 +237,10 @@ test("homepage pricing can switch billing cadence and discloses the current upgr
   assert.match(home, /<Link to="\/pricing">/);
 });
 
-test("homepage theme and analytics artwork references resolve to tracked assets", () => {
-  for (const theme of expectedThemes) {
-    assert.ok(fs.existsSync(new URL(`../public/homepage/themes/${theme}.webp`, import.meta.url)), `missing homepage artwork for ${theme}`);
-  }
-  assert.ok(fs.existsSync(new URL("../public/homepage-analytics-real.webp", import.meta.url)), "missing analytics preview artwork");
+test("homepage theme artwork reuses themes-page previews, no local binary assets", () => {
+  assert.match(home, /const themeCards = MENU_THEMES/);
+  assert.doesNotMatch(home, /\/homepage\/themes\//);
+  assert.doesNotMatch(home, /homepage-analytics-real/);
 });
 
 

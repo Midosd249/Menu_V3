@@ -61,28 +61,20 @@ test("product media route is published-only, tenant-scoped and immutable-cached"
   assert.match(publicSource, /'updated_at', p\.updated_at/);
 });
 
-test("homepage artwork is display-sized and unused oversized assets are unpublished", async () => {
+test("homepage artwork avoids binary assets that arrive corrupted via file API", async () => {
   const fs = await import("node:fs");
-  const budget = (path, max) => {
-    const size = fs.statSync(path).size;
-    assert.ok(size <= max, `${path} is ${size} bytes, budget ${max}`);
-  };
-  budget("public/homepage-analytics-real.webp", 120_000);
-  budget("public/homepage-analytics-real-640.webp", 60_000);
-  for (const theme of ["essential", "editorial", "noir", "heritage", "gallery"]) {
-    budget(`public/homepage/themes/${theme}.webp`, 180_000);
-    budget(`public/homepage/themes/${theme}-480.webp`, 80_000);
+  // Binary webp pushed through create_or_update_file landed in production
+  // as base64 text, so every homepage card rendered a broken image while
+  // the themes page (remote preview artwork) stayed fine. Homepage now
+  // reuses the themes-page artwork and an inline SVG analytics visual.
+  for (const gone of ["public/homepage-analytics-real.webp", "public/homepage/menu-dish.webp", "public/homepage/themes/essential.webp"]) {
+    assert.equal(fs.existsSync(gone), false, `${gone} must stay unpublished`);
   }
-  budget("public/homepage/menu-cover.webp", 120_000);
-  budget("public/homepage/menu-dish.webp", 80_000);
-  assert.equal(fs.existsSync("public/homepage/nafas-menu-cover.png"), false);
-  assert.equal(fs.existsSync("public/homepage-analytics-real.png"), false);
   const home = await readFile("src/routes/index.tsx", "utf8");
-  assert.match(home, /homepage-analytics-real-640\.webp 640w/);
-  assert.match(home, /themes\/\$\{theme\.key\}-480\.webp 480w/);
-  assert.match(home, /width=\{1200\}/);
-  const fixture = await readFile("fixtures/performance/golden-public-menu-30.json", "utf8");
-  assert.doesNotMatch(fixture, /nafas-menu-cover/);
+  assert.doesNotMatch(home, /\/homepage\//);
+  assert.doesNotMatch(home, /homepage-analytics-real/);
+  assert.match(home, /const themeCards = MENU_THEMES/);
+  assert.match(home, /Illustrative analytics/);
 });
 
 test("menu CSS is bundled: one root + one theme stylesheet, platform CSS excluded for guests", async () => {

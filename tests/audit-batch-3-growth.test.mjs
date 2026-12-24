@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { buildMarketingFunnelSummary } from "../src/lib/menu/marketing-funnel-core.ts";
 import { deriveMenuCompletion } from "../src/lib/menu/completion.ts";
-import { parseShowcaseSlugs, DEFAULT_SHOWCASE_SLUGS } from "../src/lib/menu/live-showcase-core.ts";
+import { parseShowcaseSlugs, DEFAULT_SHOWCASE_SLUGS, SHOWCASE_DISPLAY_NAMES } from "../src/lib/menu/live-showcase-core.ts";
 import { SECURITY_HEADERS } from "../src/lib/security-headers.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -102,6 +102,9 @@ test("completion: sample unlocks preview/publish but never counts as the real me
 
 test("showcase slugs: owner-controlled allowlist with safe parsing", () => {
   assert.deepEqual(parseShowcaseSlugs(undefined), [...DEFAULT_SHOWCASE_SLUGS]);
+  assert.deepEqual([...DEFAULT_SHOWCASE_SLUGS], ["nafas", "sura-table", "mndy-alwtnya", "saudi-shopping-world"]);
+  assert.equal(SHOWCASE_DISPLAY_NAMES["saudi-shopping-world"].ar, "دار الضيافة");
+  assert.equal(SHOWCASE_DISPLAY_NAMES["saudi-shopping-world"].en, "Dar Al Diyafa");
   assert.deepEqual(parseShowcaseSlugs("nafas, sura-table"), ["nafas", "sura-table"]);
   assert.deepEqual(parseShowcaseSlugs("BAD SLUG!, ../etc"), [...DEFAULT_SHOWCASE_SLUGS]);
   const server = read("src/lib/menu/live-showcase.ts");

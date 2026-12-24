@@ -30,6 +30,7 @@ import { MarketingFooter } from "@/components/marketing-footer";
 import { MenuunLogo } from "@/components/menuun-logo";
 import { MANAGED_SETUP_TURNAROUND_HOURS, managedSetupWhatsAppUrl } from "@/lib/menu/managed-setup";
 import { getLiveMenuShowcase, type LiveShowcaseMenu } from "@/lib/menu/live-showcase";
+import { SHOWCASE_DISPLAY_NAMES } from "@/lib/menu/live-showcase-core";
 import { trackMarketingEvent } from "@/lib/menu/marketing-funnel";
 import "./index.css";
 
@@ -299,10 +300,10 @@ function Home() {
       element.content = content;
     }
   }, [lang]);
-  const themeCards = useMemo(
-    () => MENU_THEMES.map((theme) => ({ ...theme, preview: { ...theme.preview, image: `/homepage/themes/${theme.key}.webp` } })),
-    [],
-  );
+  // Theme cards use the same preview artwork as the themes page. Local
+  // webp copies were removed: binary assets pushed through the file API
+  // arrived base64-encoded as text and rendered as broken images live.
+  const themeCards = MENU_THEMES;
   const navItems = [
     ["#journey", lang === "ar" ? "تجربة الضيف" : "Guest journey"],
     ["#presence", lang === "ar" ? "هوية المطعم" : "Restaurant presence"],
@@ -495,7 +496,7 @@ function Home() {
                 <div className="menuq-live-products">
                   <div className="menuq-live-section-title"><div><span>{activeDemoCategory === "all" ? (lang === "ar" ? "اختياراتنا" : "OUR PICKS") : (lang === "ar" ? "التصنيف المحدد" : "SELECTED CATEGORY")}</span><h4>{activeDemoCategory === "all" ? (lang === "ar" ? "أطباق تستحق التجربة" : "Worth discovering") : (lang === "ar" ? DEMO_MENU.categories.find((category) => category.id === activeDemoCategory)?.nameAr : DEMO_MENU.categories.find((category) => category.id === activeDemoCategory)?.nameEn)}</h4></div><small>{visibleDemoProducts.length} {lang === "ar" ? "أصناف ظاهرة" : "shown"}</small></div>
                   <div className="menuq-live-product-grid">
-                    {visibleDemoProducts.length ? visibleDemoProducts.map((product, index) => <article key={product.id} className="menuq-live-product"><img src={product.imageUrl || "/homepage/menu-dish.webp"} alt="" className="menuq-live-product-image" loading={index === 0 ? "eager" : "lazy"} decoding="async" fetchPriority={index === 0 ? "high" : "auto"} /><div><h5>{lang === "ar" ? product.nameAr : product.nameEn}</h5><p>{lang === "ar" ? product.descriptionAr : product.descriptionEn}</p><strong>{product.price} {lang === "ar" ? "ر.س" : "SAR"}</strong><button type="button" onClick={() => { setDemoCartCount((count) => count + 1); setDemoCartOpen(true); }} aria-label={lang === "ar" ? `إضافة ${product.nameAr} إلى سلة المعاينة` : `Add ${product.nameEn} to preview cart`}>+</button></div></article>) : <p className="menuq-demo-empty" role="status">{lang === "ar" ? "لا توجد أصناف مطابقة. جرّب كلمة أخرى." : "No matching items. Try another search."}</p>}
+                    {visibleDemoProducts.length ? visibleDemoProducts.map((product, index) => <article key={product.id} className="menuq-live-product"><img src={product.imageUrl || "/demo/nafas-cover.webp"} alt="" className="menuq-live-product-image" loading={index === 0 ? "eager" : "lazy"} decoding="async" fetchPriority={index === 0 ? "high" : "auto"} /><div><h5>{lang === "ar" ? product.nameAr : product.nameEn}</h5><p>{lang === "ar" ? product.descriptionAr : product.descriptionEn}</p><strong>{product.price} {lang === "ar" ? "ر.س" : "SAR"}</strong><button type="button" onClick={() => { setDemoCartCount((count) => count + 1); setDemoCartOpen(true); }} aria-label={lang === "ar" ? `إضافة ${product.nameAr} إلى سلة المعاينة` : `Add ${product.nameEn} to preview cart`}>+</button></div></article>) : <p className="menuq-demo-empty" role="status">{lang === "ar" ? "لا توجد أصناف مطابقة. جرّب كلمة أخرى." : "No matching items. Try another search."}</p>}
                   </div>
                 </div>
                 <aside className="menuq-live-order">
@@ -529,7 +530,8 @@ function Home() {
               {showcase.map((menu) => {
                 const themeKey = normalizeThemeKey(menu.themeKey);
                 const themeName = themeKey ? getTheme(themeKey).name : null;
-                const displayName = lang === "ar" ? menu.nameAr : (menu.nameEn || menu.nameAr);
+                const override = SHOWCASE_DISPLAY_NAMES[menu.slug];
+                const displayName = override ? (lang === "ar" ? override.ar : override.en) : lang === "ar" ? menu.nameAr : (menu.nameEn || menu.nameAr);
                 return (
                   <article key={menu.slug} className="menuq-card">
                     <div className="flex items-start justify-between gap-3">
@@ -638,8 +640,6 @@ function Home() {
                   <div className="menuq-theme-image">
                     <img
                       src={theme.preview.image}
-                      srcSet={`/homepage/themes/${theme.key}-480.webp 480w, /homepage/themes/${theme.key}.webp 960w`}
-                      sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw"
                       width={960}
                       height={720}
                       alt={lang === "ar" ? `صورة تعبر عن تصميم ${theme.name.ar}` : `${theme.name.en} theme visual`}
@@ -694,15 +694,24 @@ function Home() {
             </div>
             <div className="menuq-analytics-visual">
               <span className="sr-only">Guest signals / إشارات الضيوف</span>
-              <img
-                src="/homepage-analytics-real.webp"
-                srcSet="/homepage-analytics-real-640.webp 640w, /homepage-analytics-real.webp 1200w"
-                sizes="(min-width: 1024px) 560px, 100vw"
-                width={1200}
-                height={900}
-                alt={lang === "ar" ? "لوحة تحليلات تعرض الزيارات ومشاهدات المنتجات ومسح الرموز وأداء الفروع" : "Analytics dashboard showing visits, product views, QR scans, and branch performance"}
-                loading="lazy"
-              />
+              <svg viewBox="0 0 640 480" role="img" aria-label={lang === "ar" ? "لوحة تحليلات توضيحية: زيارات ومشاهدات منتجات ومسح رموز" : "Illustrative analytics: visits, product views and QR scans"} className="h-full w-full">
+                <rect width="640" height="480" fill="#132820" />
+                {[
+                  { label: lang === "ar" ? "زيارات المنيو" : "Menu visits", value: "1,248", x: 32 },
+                  { label: lang === "ar" ? "مشاهدات الأصناف" : "Item views", value: "3,906", x: 232 },
+                  { label: lang === "ar" ? "مسح QR" : "QR scans", value: "486", x: 432 },
+                ].map((card) => (
+                  <g key={card.label}>
+                    <rect x={card.x} y="32" width="176" height="104" rx="16" fill="#1b362b" />
+                    <text x={card.x + 88} y="78" textAnchor="middle" fill="#f3ead9" fontSize="30" fontWeight="700">{card.value}</text>
+                    <text x={card.x + 88} y="112" textAnchor="middle" fill="#b9c8bd" fontSize="15">{card.label}</text>
+                  </g>
+                ))}
+                {[120, 170, 145, 205, 185, 240, 225].map((h, i) => (
+                  <rect key={i} x={64 + i * 76} y={420 - h} width="44" height={h} rx="8" fill={i === 5 ? "#d5f05c" : "#3f7a5e"} />
+                ))}
+                <line x1="40" y1="420" x2="600" y2="420" stroke="#33544a" strokeWidth="2" />
+              </svg>
             </div>
           </div>
         </div>
