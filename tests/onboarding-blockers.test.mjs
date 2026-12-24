@@ -7,7 +7,7 @@ const registration = readFileSync("src/lib/auth/customer-registration.ts", "utf8
 const owner = readFileSync("src/lib/menu/owner.ts", "utf8");
 
 test("signup preserves registration details before the verification handoff", () => {
-  assert.match(login, /authClient\.signUp\.email\(\{ email, password, name, phoneNumber: validationResult\.data\.phone \}\)/);
+  assert.match(login, /authClient\.signUp\.email\(\{ email, password, name, phoneNumber: validationResult\.data\.phone \?\? undefined \}\)/);
   assert.match(login, /sessionStorage\.setItem\("menuun\.pending-registration-email", email\)/);
   assert.match(login, /authClient\.sendVerificationEmail/);
   assert.match(login, /window\.location\.assign\("\/verify-email" \+ \(invite \? "\?invite=" \+ encodeURIComponent\(invite\) : ""\)\)/);
@@ -22,11 +22,15 @@ test("onboarding exposes recovery and exit paths when phone eligibility is missi
   assert.match(onboarding, /signOut\("\/login"\)/);
 });
 
-test("registration phone persistence only accepts the incomplete new-registration account", () => {
-  assert.match(registration, /select "phoneNumber" as phone_number, "createdAt" as user_created_at/);
+test("registration phone persistence only accepts an account without phone, membership, or legacy lead", () => {
+  // Batch 3: phone is collected in onboarding, possibly days after
+  // signup, so the one-hour window was replaced by structural guards
+  // mirroring the provisioning function.
+  assert.match(registration, /select "phoneNumber" as phone_number, "email" as email/);
   assert.match(registration, /userRow\.phone_number != null/);
-  assert.match(registration, /sessionCreatedAt >= userCreatedAt/);
-  assert.match(registration, /NEW_REGISTRATION_SESSION_WINDOW_MS/);
+  assert.match(registration, /from tenant_members/);
+  assert.match(registration, /from leads/);
+  assert.doesNotMatch(registration, /NEW_REGISTRATION_SESSION_WINDOW_MS/);
   assert.match(registration, /code: "conflict"/);
 });
 

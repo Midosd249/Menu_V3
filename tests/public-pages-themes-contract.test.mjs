@@ -67,7 +67,7 @@ test("homepage keeps a stable login entrypoint for both anonymous and authentica
 test("homepage keeps multi-child signup CTAs compatible with the slotted Button contract", () => {
   assert.match(home, /<Button asChild size="lg">\s*<Link to="\/login" search=\{\{ mode: "signup" \} as never\}>[\s\S]*?<ArrowUpLeft/);
   // Batch B: every plan card starts signup carrying its plan intent.
-  assert.match(home, /<Link to="\/login" search=\{\{ mode: "signup", plan: plan\.code \} as never\}>/);
+  assert.match(home, /<Link to="\/login" search=\{\{ mode: "signup", plan: plan\.code \} as never\}/);
   assert.doesNotMatch(home, /COMMERCIAL_PLAN_FEATURES\[plan\.code\]\.slice\(0, 4\)/);
   assert.match(button, /import \{ Slot, Slottable \} from "@radix-ui\/react-slot";/);
   assert.match(button, /Children\.toArray\(children\)/);
@@ -241,7 +241,7 @@ test("homepage theme and analytics artwork references resolve to tracked assets"
   for (const theme of expectedThemes) {
     assert.ok(fs.existsSync(new URL(`../public/homepage/themes/${theme}.webp`, import.meta.url)), `missing homepage artwork for ${theme}`);
   }
-  assert.ok(fs.existsSync(new URL("../public/homepage-analytics-real.png", import.meta.url)), "missing analytics preview artwork");
+  assert.ok(fs.existsSync(new URL("../public/homepage-analytics-real.webp", import.meta.url)), "missing analytics preview artwork");
 });
 
 

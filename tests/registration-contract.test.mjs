@@ -18,7 +18,8 @@ test("registration exposes account fields; brand setup stays in onboarding", () 
     'name="password"',
   ]) assert.ok(login.includes(field), `missing registration field: ${field}`);
   assert.match(contract, /fullName: z\.string\(\)\.trim\(\)\.min\(2\)\.max\(100\)/);
-  assert.match(contract, /phone: z\.string\(\)\.trim\(\)\.min\(8\)\.max\(30\)/);
+  // Batch 3: phone optional at signup, collected in onboarding instead.
+  assert.match(contract, /phone: z\.union\(\[z\.literal\(""\), z\.string\(\)\.trim\(\)\.min\(8\)\.max\(30\)\]\)\.optional\(\)/);
   assert.match(contract, /email: z\.string\(\)\.trim\(\)\.email\(\)\.max\(320\)/);
   assert.match(contract, /password: z\.string\(\)\.min\(8\)\.max\(128\)/);
   assert.match(contract, /confirmPassword: z\.string\(\)\.min\(8\)\.max\(128\)/);
@@ -31,7 +32,8 @@ test("registration exposes account fields; brand setup stays in onboarding", () 
 test("required-field validation is enforced before signup", () => {
   assert.match(login, /required minLength=\{2\} maxLength=\{100\}/);
   assert.doesNotMatch(login, /name="brandName"/);
-  assert.match(login, /name="phone"[^>]*required/);
+  assert.doesNotMatch(login, /name="phone"[^>]*required/);
+  assert.match(login, /رقم الجوال السعودي \(اختياري الآن\)/);
   assert.match(login, /name="identity"[^>]*required/);
   assert.match(login, /name="password"[^>]*required/);
   assert.match(login, /customerRegistrationSchema\.safeParse/);
@@ -68,7 +70,7 @@ test("signup preserves invitation context through email verification before onbo
   const signupBlock = login.slice(signupStart, signupEnd);
   assert.match(signupBlock, /if \(result\.error\) throw new Error\(GENERIC_REGISTRATION_ERROR\[lang\]\)/);
   assert.match(signupBlock, /authClient\.sendVerificationEmail/);
-  assert.match(signupBlock, /phoneNumber: validationResult\.data\.phone/);
+  assert.match(signupBlock, /phoneNumber: validationResult\.data\.phone \?\? undefined/);
   assert.match(signupBlock, /sessionStorage\.setItem\("menuun\.pending-registration-email", email\)/);
   assert.match(signupBlock, /callbackURL: invite \? "\/invite\/" \+ encodeURIComponent\(invite\) : "\/login\?verified=1"/);
   assert.match(signupBlock, /window\.location\.assign\("\/verify-email" \+ \(invite \? "\?invite=" \+ encodeURIComponent\(invite\) : ""\)\)/);
@@ -90,10 +92,10 @@ test("registration preserves Better Auth and keeps mode=signup as navigation sta
   assert.match(authServer, /emailAndPassword:/);
 });
 
-test("successful registration persists phone before verification; workspace handoff remains deferred", () => {
+test("successful registration persists phone when given before verification; workspace handoff remains deferred", () => {
   assert.match(login, /validateCustomerRegistrationContract/);
   assert.match(login, /authClient\.signUp\.email/);
-  assert.match(login, /phoneNumber: validationResult\.data\.phone/);
+  assert.match(login, /phoneNumber: validationResult\.data\.phone \?\? undefined/);
   assert.match(login, /sessionStorage\.setItem\("menuun\.pending-registration-email", email\)/);
   assert.match(login, /authClient\.sendVerificationEmail/);
   assert.match(login, /window\.location\.assign\("\/verify-email" \+ \(invite \? "\?invite=" \+ encodeURIComponent\(invite\) : ""\)\)/);

@@ -1,33 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { getSql } from "@/lib/db";
+import { decodeImageDataUrl } from "@/lib/menu/image";
 
 const MEDIA_KINDS = {
   logo: "logo_url",
   cover: "cover_url",
 } as const;
-
-const MAX_DATA_URL_LENGTH = 450_000;
-
-function decodeImageDataUrl(value: string): { mime: string; bytes: Uint8Array } | null {
-  if (!value.startsWith("data:image/")) return null;
-  const comma = value.indexOf(",");
-  if (comma < 0 || comma > MAX_DATA_URL_LENGTH) return null;
-
-  const header = value.slice(5, comma).toLowerCase();
-  const payload = value.slice(comma + 1);
-  const mime = header.split(";")[0];
-  if (!["image/webp", "image/png", "image/jpeg", "image/gif"].includes(mime)) return null;
-  if (!/;base64$/i.test(header)) return null;
-
-  try {
-    const binary = atob(payload);
-    const bytes = new Uint8Array(binary.length);
-    for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
-    return { mime, bytes };
-  } catch {
-    return null;
-  }
-}
 
 export const Route = createFileRoute("/api/media/tenant/$tenantId/$kind")({
   server: {

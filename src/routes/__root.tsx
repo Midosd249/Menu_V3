@@ -2,22 +2,18 @@ import { createRootRoute, HeadContent, Outlet, Scripts, useRouterState } from "@
 import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import { LangProvider } from "@/lib/lang";
-import appCss from "../styles.css?url";
-import colorsCss from "../colors.css?url";
-import w8InternalVisualScopeFixCss from "../w8-internal-visual-scope-fix.css?url";
-import typographyCss from "../typography.css?url";
-import imageArtDirectionCss from "../image-art-direction.css?url";
-import motionCss from "../motion.css?url";
-import accessibilityCss from "../accessibility.css?url";
-import platformThemeCss from "../platform-theme.css?url";
-import homepageDarkModeFixCss from "../homepage-dark-mode-fix.css?url";
+import rootMenuCss from "../css-bundles/root-menu.css?url";
+import rootPlatformCss from "../css-bundles/root-platform.css?url";
 
 const APP_NAME = "Menuun";
 const env = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env;
 const searchConsoleVerification = env?.VITE_GOOGLE_SITE_VERIFICATION?.trim();
 
 export const Route = createRootRoute({
-  head: () => ({
+  head: ({ matches }) => {
+    // Published-menu guests do not need platform/homepage/Studio CSS.
+    const isPublicMenu = matches.some((match) => match.routeId.startsWith("/m/"));
+    return {
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
@@ -30,18 +26,11 @@ export const Route = createRootRoute({
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
       { rel: "preconnect", href: "https://cdn.jsdelivr.net", crossOrigin: "anonymous" },
       { rel: "dns-prefetch", href: "https://cdn.jsdelivr.net" },
-      { rel: "stylesheet", href: appCss },
-      { rel: "stylesheet", href: colorsCss },
-      { rel: "stylesheet", href: w8InternalVisualScopeFixCss },
-      { rel: "stylesheet", href: platformThemeCss },
-      { rel: "stylesheet", href: homepageDarkModeFixCss },
-      { rel: "stylesheet", href: typographyCss },
-      { rel: "stylesheet", href: imageArtDirectionCss },
-      { rel: "stylesheet", href: motionCss },
-      { rel: "stylesheet", href: accessibilityCss },
+      { rel: "stylesheet", href: isPublicMenu ? rootMenuCss : rootPlatformCss },
       { rel: "manifest", href: "/manifest.webmanifest" },
     ],
-  }),
+    };
+  },
   component: RootDocument,
 });
 

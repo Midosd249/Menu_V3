@@ -33,22 +33,31 @@ export type MenuCompletion = {
   /** Server publish guard mirror: >=1 category (any) and >=1 available product. */
   publishReady: boolean;
   suggestedItems: number;
+  /** Sample menu still present: preview/publish/QR are tryable, but the
+   * menu step only counts as done once real items replace the sample. */
+  hasSampleMenu: boolean;
+  sampleProductCount: number;
 };
 
 type CompletionInput = {
   tenant: Pick<Tenant, "nameAr" | "logoUrl" | "coverUrl" | "isPublished">;
   branches: Array<Pick<Branch, "isActive">>;
-  categories: Array<Pick<Category, "isActive">>;
-  products: Array<Pick<Product, "isAvailable">>;
+  categories: Array<Pick<Category, "isActive" | "isSample">>;
+  products: Array<Pick<Product, "isAvailable" | "isSample">>;
 };
 
 export function deriveMenuCompletion(input: CompletionInput): MenuCompletion {
   const { tenant, branches, categories, products } = input;
-  const availableProductCount = products.filter((p) => p.isAvailable).length;
-  const activeCategoryCount = categories.filter((c) => c.isActive).length;
-  const menuEmpty = products.length === 0;
+  const realProducts = products.filter((p) => !p.isSample);
+  const sampleProductCount = products.length - realProducts.length;
+  const hasSampleMenu = sampleProductCount > 0;
+  const availableProductCount = realProducts.filter((p) => p.isAvailable).length;
+  const activeCategoryCount = categories.filter((c) => c.isActive && !c.isSample).length;
+  const menuEmpty = realProducts.length === 0;
   const menuReady = activeCategoryCount > 0 && availableProductCount > 0;
-  const publishReady = categories.length > 0 && availableProductCount > 0;
+  // The server publish guard counts any available product, sample
+  // included, so trying publish/QR with the sample stays possible.
+  const publishReady = categories.length > 0 && products.some((p) => p.isAvailable);
   const identityReady = tenant.nameAr.trim().length > 0 && (tenant.logoUrl.trim().length > 0 || tenant.coverUrl.trim().length > 0);
   const hasActiveBranch = branches.some((b) => b.isActive);
   const published = tenant.isPublished;
@@ -77,8 +86,8 @@ export function deriveMenuCompletion(input: CompletionInput): MenuCompletion {
   const unlocked: Record<CompletionStepKey, boolean> = {
     identity: true,
     menu: true,
-    preview: menuReady || published,
-    publish: menuReady || published,
+    preview: menuReady || hasSampleMenu || published,
+    publish: menuReady || hasSampleMenu || published,
     share: published,
   };
   const steps: CompletionStep[] = order.map((key) => {
@@ -99,5 +108,7 @@ export function deriveMenuCompletion(input: CompletionInput): MenuCompletion {
     activeCategoryCount,
     publishReady,
     suggestedItems: SUGGESTED_AVAILABLE_ITEMS,
+    hasSampleMenu,
+    sampleProductCount,
   };
 }

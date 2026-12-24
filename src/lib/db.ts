@@ -1,4 +1,5 @@
 import { pendingMigrations } from "../../scripts/migration-plan.mjs";
+import { applyPgliteMigrations, PGLITE_BOOTSTRAP_SQL, PGLITE_DEMO_SEED_SQL } from "./pglite-bootstrap.ts";
 
 export type DbSource = "postgres" | "pglite";
 
@@ -42,15 +43,6 @@ const OID_DATE = 1082;
 const OID_INTERVAL = 1186;
 const identity = (v: string) => v;
 type Run = <T>(text: string, params: unknown[]) => Promise<T[]>;
-
-/**
- * Production-only migrations qualify tables/functions in the menu_v3 schema.
- * PGlite intentionally keeps its compatible fallback database in public, so
- * those migrations must be recorded as skipped instead of executed there.
- */
-export function isPgliteIncompatibleMigration(sql: string): boolean {
-  return /\bmenu_v3\./i.test(sql);
-}
 
 type TransactionRunner = <T>(callback: (tx: Sql) => Promise<T>) => Promise<T>;
 
@@ -133,8 +125,12 @@ async function createPgliteSql(): Promise<Sql> {
       },
     });
     await pg.waitReady;
+    // Mirror production's schema layout (menu_v3 first on the search_path)
+    // so schema-qualified migrations execute locally instead of being
+    // skipped; see pglite-bootstrap.ts. Bookkeeping stays in public.
+    await pg.exec(PGLITE_BOOTSTRAP_SQL);
     await pg.exec(
-      "create table if not exists _migrations (name text primary key, applied_at timestamptz not null default now())",
+      "create table if not exists public._migrations (name text primary key, applied_at timestamptz not null default now())",
     );
     return pg;
   })().catch((err) => {
@@ -149,19 +145,14 @@ async function createPgliteSql(): Promise<Sql> {
       import: "default",
       eager: true,
     }) as Record<string, string>;
-    const doneRows = await pg.query<{ name: string }>("select name from _migrations");
+    const doneRows = await pg.query<{ name: string }>("select name from public._migrations");
     const done = doneRows.rows.map((r) => r.name);
-    for (const { name, path } of pendingMigrations(Object.keys(migrations), done)) {
-      await pg.transaction(async (tx) => {
-        const sql = migrations[path];
-        if (isPgliteIncompatibleMigration(sql)) {
-          await tx.query("insert into _migrations (name) values ($1)", [name]);
-          return;
-        }
-        await tx.exec(sql);
-        await tx.query("insert into _migrations (name) values ($1)", [name]);
-      });
-    }
+    const pending = pendingMigrations(Object.keys(migrations), done).map(({ name, path }) => ({
+      name,
+      sql: migrations[path],
+    }));
+    await applyPgliteMigrations(pg, pending);
+    await pg.exec(PGLITE_DEMO_SEED_SQL);
   };
 
   const pass = (globalRef.__pgliteMigrateChain__ ?? Promise.resolve())

@@ -16,6 +16,7 @@ import { MenuunLogo } from "@/components/menuun-logo";
 import { MarketingFooter } from "@/components/marketing-footer";
 import { getTheme } from "@/lib/theme";
 import { mergeSignupIntent, parseSignupIntent, planDisplayName, readSignupIntent, saveSignupIntent, type SignupIntent } from "@/lib/menu/signup-intent";
+import { trackMarketingEvent } from "@/lib/menu/marketing-funnel";
 
 export const Route = createFileRoute("/login")({ component: Login });
 
@@ -42,6 +43,9 @@ function Login() {
       const merged = mergeSignupIntent(parseSignupIntent(window.location.search), readSignupIntent(window.localStorage));
       saveSignupIntent(window.localStorage, merged);
       setIntent(merged);
+      if (initialMode() === "up") {
+        trackMarketingEvent({ event: "signup_view", page: "login", lang, plan: merged.plan ?? undefined, theme: merged.theme ?? undefined });
+      }
     } catch { /* storage unavailable; URL intent simply is not persisted */ }
   }, []);
 
@@ -101,8 +105,10 @@ function Login() {
           }
           throw new Error(GENERIC_REGISTRATION_ERROR[lang]);
         }
-        const result = await authClient.signUp.email({ email, password, name, phoneNumber: validationResult.data.phone });
+        trackMarketingEvent({ event: "signup_submitted", page: "login", lang, plan: intent.plan ?? undefined, theme: intent.theme ?? undefined });
+        const result = await authClient.signUp.email({ email, password, name, phoneNumber: validationResult.data.phone ?? undefined });
         if (result.error) throw new Error(GENERIC_REGISTRATION_ERROR[lang]);
+        trackMarketingEvent({ event: "signup_completed", page: "login", lang, plan: intent.plan ?? undefined, theme: intent.theme ?? undefined });
         try { window.sessionStorage.setItem("menuun.pending-registration-email", email); } catch { /* storage may be unavailable */ }
         const verification = await authClient.sendVerificationEmail({
           email,
@@ -141,7 +147,7 @@ function Login() {
         {verified ? <p className="rounded-xl border border-line bg-sand/20 p-3 text-sm text-ink-soft" role="status">{lang === "ar" ? "تم التحقق من بريدك الإلكتروني. يمكنك تسجيل الدخول الآن." : "Your email has been verified. You can sign in now."}</p> : null}
         <form className="grid gap-3" onSubmit={onSubmit} onChange={() => setFieldError(null)} noValidate={signup}>
           {signup ? <Field label={lang === "ar" ? "الاسم الكامل" : "Full name"} error={fieldError?.field === "name" ? fieldError.message : undefined} errorId="signup-name-error"><Input name="name" required minLength={2} maxLength={100} autoComplete="name" aria-invalid={fieldError?.field === "name" || undefined} aria-describedby={fieldError?.field === "name" ? "signup-name-error" : undefined} /></Field> : null}
-                    {signup ? <Field label={lang === "ar" ? "رقم الجوال السعودي" : "Saudi phone number"} hint={lang === "ar" ? "نستخدمه للتواصل بشأن حسابك وإعداد منيوك." : "We use it to contact you about your account and menu setup."} error={fieldError?.field === "phone" ? fieldError.message : undefined} errorId="signup-phone-error"><Input name="phone" type="tel" required minLength={8} maxLength={30} inputMode="tel" autoComplete="tel" placeholder="05XXXXXXXX" dir="ltr" className="text-start" aria-invalid={fieldError?.field === "phone" || undefined} aria-describedby={fieldError?.field === "phone" ? "signup-phone-error" : undefined} /></Field> : null}
+                    {signup ? <Field label={lang === "ar" ? "رقم الجوال السعودي (اختياري الآن)" : "Saudi phone number (optional for now)"} hint={lang === "ar" ? "يمكنك تركه فارغاً وإضافته في خطوة إعداد مساحتك، حيث نستخدمه للتواصل بشأن حسابك وإعداد منيوك." : "You can leave it empty and add it when setting up your workspace, where we use it to contact you about your account and menu setup."} error={fieldError?.field === "phone" ? fieldError.message : undefined} errorId="signup-phone-error"><Input name="phone" type="tel" minLength={8} maxLength={30} inputMode="tel" autoComplete="tel" placeholder="05XXXXXXXX" dir="ltr" className="text-start" aria-invalid={fieldError?.field === "phone" || undefined} aria-describedby={fieldError?.field === "phone" ? "signup-phone-error" : undefined} /></Field> : null}
           {mode === "in" ? <div className="grid grid-cols-2 gap-2 rounded-xl border border-line bg-sand/20 p-1"><button type="button" className={`rounded-lg px-3 py-2 text-sm ${loginMethod === "email" ? "bg-paper font-medium shadow-sm" : "text-muted"}`} onClick={() => setLoginMethod("email")} disabled={busy}>{lang === "ar" ? "بالبريد" : "Email"}</button><button type="button" className={`rounded-lg px-3 py-2 text-sm ${loginMethod === "phone" ? "bg-paper font-medium shadow-sm" : "text-muted"}`} onClick={() => setLoginMethod("phone")} disabled={busy}>{lang === "ar" ? "بالجوال" : "Phone"}</button></div> : null}
           <Field label={mode === "up" || !isPhoneLogin ? t(copy.auth.email, lang) : (lang === "ar" ? "رقم الجوال" : "Phone number")} error={fieldError?.field === "identity" ? fieldError.message : undefined} errorId="signup-email-error"><Input name="identity" type={mode === "up" || !isPhoneLogin ? "email" : "tel"} required autoComplete={mode === "up" || !isPhoneLogin ? "email" : "tel"} placeholder={isPhoneLogin ? "+9665XXXXXXXX" : undefined} aria-invalid={fieldError?.field === "identity" || undefined} aria-describedby={fieldError?.field === "identity" ? "signup-email-error" : undefined} /></Field>
           <Field label={t(copy.auth.password, lang)} hint={signup ? (lang === "ar" ? "8 أحرف على الأقل." : "At least 8 characters.") : undefined} error={fieldError?.field === "password" ? fieldError.message : undefined} errorId="signup-password-error">

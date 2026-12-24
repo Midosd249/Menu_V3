@@ -11,8 +11,11 @@ const langToggle = fs.readFileSync(new URL("src/components/lang-toggle.tsx", roo
 const modalHook = fs.readFileSync(new URL("src/components/use-modal-accessibility.ts", root), "utf8");
 
 test("shared accessibility layer is root-loaded while protected themes remain runtime-managed", () => {
-  assert.match(rootRoute, /accessibilityCss/);
-  assert.match(rootRoute, /href: accessibilityCss/);
+  assert.match(rootRoute, /rootMenuCss/);
+  assert.match(rootRoute, /rootPlatformCss/);
+  for (const bundle of ["root-menu", "root-platform"]) {
+    assert.match(fs.readFileSync(new URL(`src/css-bundles/${bundle}.css`, root), "utf8"), /@import "..\/accessibility\.css";/);
+  }
   assert.match(runtimeStyles, /THEME_STYLESHEETS/);
   assert.doesNotMatch(rootRoute, /theme-(?:premium|essential|noir|heritage|gallery|refinements|refinements-v2|signal-table|public-quality-recovery|gallery-canva-parity|gallery-hardening|noir-hardening|w16-mobile-qr-hardening|final-visual-hardening|qr-final-fixes|price-consistency|quick-add-compact-refinement)-[^"]*\.css\?url/);
 });

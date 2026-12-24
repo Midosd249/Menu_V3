@@ -20,7 +20,8 @@ function assertPinnedFontAsset(fontFamily, weight) {
 }
 
 test("shared typography loads pinned IBM Plex Arabic and Latin families", () => {
-  assert.match(rootRoute, /typographyCss/);
+  assert.match(rootRoute, /rootMenuCss/);
+  assert.match(rootRoute, /rootPlatformCss/);
   assert.doesNotMatch(rootRoute, /fonts\.googleapis\.com/);
   assert.doesNotMatch(rootRoute, /fonts\.gstatic\.com/);
 

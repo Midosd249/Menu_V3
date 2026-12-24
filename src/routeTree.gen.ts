@@ -52,6 +52,7 @@ import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiCronLifecycleEmailsRouteImport } from './routes/api/cron/lifecycle-emails'
 import { Route as ApiLifecycleUnsubscribeRouteImport } from './routes/api/lifecycle/unsubscribe'
 import { Route as MSlugBranchRouteImport } from './routes/m.$slug.$branch'
+import { Route as ApiMediaProductTenantIdProductIdRouteImport } from './routes/api/media/product/$tenantId/$productId'
 import { Route as ApiMediaTenantTenantIdKindRouteImport } from './routes/api/media/tenant/$tenantId/$kind'
 
 const IndexRoute = IndexRouteImport.update({
@@ -270,6 +271,12 @@ const MSlugBranchRoute = MSlugBranchRouteImport.update({
   path: '/$branch',
   getParentRoute: () => MSlugRoute,
 } as any)
+const ApiMediaProductTenantIdProductIdRoute =
+  ApiMediaProductTenantIdProductIdRouteImport.update({
+    id: '/api/media/product/$tenantId/$productId',
+    path: '/api/media/product/$tenantId/$productId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiMediaTenantTenantIdKindRoute =
   ApiMediaTenantTenantIdKindRouteImport.update({
     id: '/api/media/tenant/$tenantId/$kind',
@@ -321,6 +328,7 @@ export interface FileRoutesByFullPath {
   '/api/cron/lifecycle-emails': typeof ApiCronLifecycleEmailsRoute
   '/api/lifecycle/unsubscribe': typeof ApiLifecycleUnsubscribeRoute
   '/m/$slug/$branch': typeof MSlugBranchRoute
+  '/api/media/product/$tenantId/$productId': typeof ApiMediaProductTenantIdProductIdRoute
   '/api/media/tenant/$tenantId/$kind': typeof ApiMediaTenantTenantIdKindRoute
 }
 export interface FileRoutesByTo {
@@ -366,6 +374,7 @@ export interface FileRoutesByTo {
   '/api/cron/lifecycle-emails': typeof ApiCronLifecycleEmailsRoute
   '/api/lifecycle/unsubscribe': typeof ApiLifecycleUnsubscribeRoute
   '/m/$slug/$branch': typeof MSlugBranchRoute
+  '/api/media/product/$tenantId/$productId': typeof ApiMediaProductTenantIdProductIdRoute
   '/api/media/tenant/$tenantId/$kind': typeof ApiMediaTenantTenantIdKindRoute
 }
 export interface FileRoutesById {
@@ -413,6 +422,7 @@ export interface FileRoutesById {
   '/api/cron/lifecycle-emails': typeof ApiCronLifecycleEmailsRoute
   '/api/lifecycle/unsubscribe': typeof ApiLifecycleUnsubscribeRoute
   '/m/$slug/$branch': typeof MSlugBranchRoute
+  '/api/media/product/$tenantId/$productId': typeof ApiMediaProductTenantIdProductIdRoute
   '/api/media/tenant/$tenantId/$kind': typeof ApiMediaTenantTenantIdKindRoute
 }
 export interface FileRouteTypes {
@@ -461,6 +471,7 @@ export interface FileRouteTypes {
     | '/api/cron/lifecycle-emails'
     | '/api/lifecycle/unsubscribe'
     | '/m/$slug/$branch'
+    | '/api/media/product/$tenantId/$productId'
     | '/api/media/tenant/$tenantId/$kind'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -506,6 +517,7 @@ export interface FileRouteTypes {
     | '/api/cron/lifecycle-emails'
     | '/api/lifecycle/unsubscribe'
     | '/m/$slug/$branch'
+    | '/api/media/product/$tenantId/$productId'
     | '/api/media/tenant/$tenantId/$kind'
   id:
     | '__root__'
@@ -552,6 +564,7 @@ export interface FileRouteTypes {
     | '/api/cron/lifecycle-emails'
     | '/api/lifecycle/unsubscribe'
     | '/m/$slug/$branch'
+    | '/api/media/product/$tenantId/$productId'
     | '/api/media/tenant/$tenantId/$kind'
   fileRoutesById: FileRoutesById
 }
@@ -575,6 +588,7 @@ export interface RootRouteChildren {
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiCronLifecycleEmailsRoute: typeof ApiCronLifecycleEmailsRoute
   ApiLifecycleUnsubscribeRoute: typeof ApiLifecycleUnsubscribeRoute
+  ApiMediaProductTenantIdProductIdRoute: typeof ApiMediaProductTenantIdProductIdRoute
   ApiMediaTenantTenantIdKindRoute: typeof ApiMediaTenantTenantIdKindRoute
 }
 
@@ -881,6 +895,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MSlugBranchRouteImport
       parentRoute: typeof MSlugRoute
     }
+    '/api/media/product/$tenantId/$productId': {
+      id: '/api/media/product/$tenantId/$productId'
+      path: '/api/media/product/$tenantId/$productId'
+      fullPath: '/api/media/product/$tenantId/$productId'
+      preLoaderRoute: typeof ApiMediaProductTenantIdProductIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/media/tenant/$tenantId/$kind': {
       id: '/api/media/tenant/$tenantId/$kind'
       path: '/api/media/tenant/$tenantId/$kind'
@@ -994,6 +1015,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiCronLifecycleEmailsRoute: ApiCronLifecycleEmailsRoute,
   ApiLifecycleUnsubscribeRoute: ApiLifecycleUnsubscribeRoute,
+  ApiMediaProductTenantIdProductIdRoute: ApiMediaProductTenantIdProductIdRoute,
   ApiMediaTenantTenantIdKindRoute: ApiMediaTenantTenantIdKindRoute,
 }
 export const routeTree = rootRouteImport

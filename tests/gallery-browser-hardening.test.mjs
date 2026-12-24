@@ -43,13 +43,12 @@ test("Gallery keeps explicit Quick Add/options selectors isolated from its card 
 
 test("Gallery parity stylesheet is mapped after base Gallery layers", async () => {
   const runtimeStyles = await readFile("src/lib/theme/runtime-styles.ts", "utf8");
+  const galleryBundle = await readFile("src/css-bundles/theme-gallery.css", "utf8");
 
-  assert.match(runtimeStyles, /galleryThemeCss/);
-  assert.match(runtimeStyles, /galleryHardeningCss/);
-  assert.match(runtimeStyles, /galleryCanvaParityCss/);
+  assert.match(runtimeStyles, /gallery:\s*\[galleryThemeBundleCss\]/);
   assert.match(
-    runtimeStyles,
-    /gallery:\s*\[[\s\S]*galleryThemeCss,[\s\S]*galleryHardeningCss,[\s\S]*galleryCanvaParityCss/,
+    galleryBundle,
+    /theme-gallery\.css[\s\S]*theme-gallery-hardening\.css[\s\S]*theme-gallery-canva-parity\.css/,
   );
 });
 

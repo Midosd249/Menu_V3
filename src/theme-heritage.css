@@ -199,6 +199,10 @@ html[data-menu-theme="heritage"] .taste-dialog-title-row { display: flex; align-
 html[data-menu-theme="heritage"] .taste-dialog-title-row h2 { margin: 0; color: var(--taste-green); font-family: var(--font-display); font-size: 1.55rem; line-height: 1.25; }
 html[data-menu-theme="heritage"] .taste-dialog-title-row p { margin: .3rem 0 0; color: var(--taste-muted); line-height: 1.65; font-size: .85rem; }
 html[data-menu-theme="heritage"] .taste-dialog-price { color: var(--taste-gold); font-weight: 850; white-space: nowrap; }
+/* Offer price column keeps its natural width so the struck-through price
+   and offer label stay on one readable line (audit 2026-12-23). */
+html[data-menu-theme="heritage"] .taste-offer-price { flex: none; min-width: max-content; }
+html[data-menu-theme="heritage"] .taste-offer-price del { white-space: nowrap; }
 html[data-menu-theme="heritage"] .taste-option-group { display: grid; gap: .45rem; padding: 1rem 0 0; border: 0; border-top: 1px solid var(--taste-line); }
 html[data-menu-theme="heritage"] .taste-option-group legend { padding: 0; color: var(--taste-green); font-size: .9rem; font-weight: 700; }
 html[data-menu-theme="heritage"] .taste-option-group > p { margin: -.15rem 0 .15rem; color: var(--taste-muted); font-size: .72rem; }

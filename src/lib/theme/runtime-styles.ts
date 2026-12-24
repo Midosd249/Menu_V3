@@ -1,61 +1,27 @@
 import type { ThemeKey } from "@/lib/theme";
 
-import themeCss from "../../theme-premium.css?url";
-import essentialThemeCss from "../../theme-essential.css?url";
-import noirThemeCss from "../../theme-noir.css?url";
-import themeRefinementsCss from "../../theme-refinements.css?url";
-import themeRefinementsV2Css from "../../theme-refinements-v2.css?url";
-import noirHardeningCss from "../../theme-noir-hardening.css?url";
-import heritageThemeCss from "../../theme-heritage.css?url";
-import galleryThemeCss from "../../theme-gallery.css?url";
-import galleryHardeningCss from "../../theme-gallery-hardening.css?url";
-import publicThemeQualityRecoveryCss from "../../theme-public-quality-recovery.css?url";
-import menuPreviewLayerCss from "../../menu-preview-layer.css?url";
-import quickAddCompactRefinementCss from "../../quick-add-compact-refinement.css?url";
-import priceConsistencyCss from "../../theme-price-consistency.css?url";
-import galleryCanvaParityCss from "../../theme-gallery-canva-parity.css?url";
-import w16MobileQrHardeningCss from "../../theme-w16-mobile-qr-hardening.css?url";
-import finalThemeVisualHardeningCss from "../../theme-final-visual-hardening.css?url";
-import qrFinalFixesCss from "../../theme-qr-final-fixes.css?url";
-import signalTableCss from "../../theme-signal-table.css?url";
-
-const SHARED_PUBLIC_STYLESHEETS = [themeCss, menuPreviewLayerCss] as const;
+/**
+ * One bundled stylesheet per theme. Each bundle @imports the shared public
+ * layers followed by that theme's layers in the exact previous link order,
+ * so the cascade is unchanged while a menu page loads a single theme
+ * stylesheet instead of 5-11 render-blocking requests.
+ */
+import essentialThemeBundleCss from "../../css-bundles/theme-essential.css?url";
+import editorialThemeBundleCss from "../../css-bundles/theme-editorial.css?url";
+import noirThemeBundleCss from "../../css-bundles/theme-noir.css?url";
+import heritageThemeBundleCss from "../../css-bundles/theme-heritage.css?url";
+import galleryThemeBundleCss from "../../css-bundles/theme-gallery.css?url";
 
 const THEME_STYLESHEETS: Record<ThemeKey, readonly string[]> = {
-  essential: [essentialThemeCss, w16MobileQrHardeningCss, quickAddCompactRefinementCss],
-  editorial: [priceConsistencyCss, signalTableCss, quickAddCompactRefinementCss],
-  noir: [
-    noirThemeCss,
-    themeRefinementsCss,
-    themeRefinementsV2Css,
-    noirHardeningCss,
-    publicThemeQualityRecoveryCss,
-    priceConsistencyCss,
-    w16MobileQrHardeningCss,
-    finalThemeVisualHardeningCss,
-    quickAddCompactRefinementCss,
-  ],
-  heritage: [
-    heritageThemeCss,
-    publicThemeQualityRecoveryCss,
-    priceConsistencyCss,
-    qrFinalFixesCss,
-    quickAddCompactRefinementCss,
-  ],
-  gallery: [
-    galleryThemeCss,
-    galleryHardeningCss,
-    publicThemeQualityRecoveryCss,
-    priceConsistencyCss,
-    galleryCanvaParityCss,
-    w16MobileQrHardeningCss,
-    finalThemeVisualHardeningCss,
-    quickAddCompactRefinementCss,
-  ],
+  essential: [essentialThemeBundleCss],
+  editorial: [editorialThemeBundleCss],
+  noir: [noirThemeBundleCss],
+  heritage: [heritageThemeBundleCss],
+  gallery: [galleryThemeBundleCss],
 };
 
 export function getThemeStylesheets(theme: ThemeKey): readonly string[] {
-  return [...new Set([...SHARED_PUBLIC_STYLESHEETS, ...THEME_STYLESHEETS[theme]])];
+  return [...new Set(THEME_STYLESHEETS[theme])];
 }
 
 function hasStylesheet(href: string): boolean {

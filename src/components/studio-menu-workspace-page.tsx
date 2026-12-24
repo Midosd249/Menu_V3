@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useRouterState } from "@tanstack/react-router";
 import { Sparkles } from "lucide-react";
 import { Flash, Sheet } from "@/components/state-panel";
 import { Button } from "@/components/ui/button";
@@ -50,6 +51,13 @@ export function StudioMenuWorkspacePage() {
   const { snapshot } = useStudio();
   const flash = useStudioFlash();
   const [query, setQuery] = useState("");
+  // Global Studio search arrives as /studio/menu?q=<item>; apply it to the
+  // items filter (also when already on this page).
+  const searchStr = useRouterState({ select: (state) => state.location.searchStr });
+  useEffect(() => {
+    const q = new URLSearchParams(searchStr).get("q");
+    if (q) setQuery(q);
+  }, [searchStr]);
   const [catFilter, setCatFilter] = useState("all");
   const [availabilityFilter, setAvailabilityFilter] = useState<"all" | "available" | "unavailable">("all");
   const [draft, setDraft] = useState<ProductDraft | null>(null);

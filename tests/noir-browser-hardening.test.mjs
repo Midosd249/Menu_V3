@@ -30,14 +30,12 @@ test("Noir hardening preserves RTL/LTR and safe-area action space", async () => 
 
 test("Noir hardening is mapped after the existing Noir refinement layers", async () => {
   const runtimeStyles = await readFile("src/lib/theme/runtime-styles.ts", "utf8");
+  const noirBundle = await readFile("src/css-bundles/theme-noir.css", "utf8");
 
-  assert.match(runtimeStyles, /noirThemeCss/);
-  assert.match(runtimeStyles, /themeRefinementsCss/);
-  assert.match(runtimeStyles, /themeRefinementsV2Css/);
-  assert.match(runtimeStyles, /noirHardeningCss/);
+  assert.match(runtimeStyles, /noir:\s*\[noirThemeBundleCss\]/);
   assert.match(
-    runtimeStyles,
-    /noir:\s*\[[\s\S]*noirThemeCss,[\s\S]*themeRefinementsCss,[\s\S]*themeRefinementsV2Css,[\s\S]*noirHardeningCss/,
+    noirBundle,
+    /theme-noir\.css[\s\S]*theme-refinements\.css[\s\S]*theme-refinements-v2\.css[\s\S]*theme-noir-hardening\.css/,
   );
 });
 

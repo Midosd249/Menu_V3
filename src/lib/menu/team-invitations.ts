@@ -4,6 +4,7 @@ import { z } from "zod";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { authorizeMutation } from "@/lib/auth/authorization.server";
 import { getSql } from "@/lib/db";
+import { sendMenuunEmail } from "@/lib/auth/email";
 import { roleToAccessRole, type AccessRole, type FnResult, type Role } from "./types";
 
 const roleSchema = z.enum(["admin", "editor"]);
@@ -19,6 +20,12 @@ type Invitation = {
 };
 
 function normalizeEmail(value: string) { return value.trim().toLowerCase(); }
+
+/** Same public origin contract as lifecycleAppUrl() in lifecycle-emails.server. */
+function invitationAppUrl(): string {
+  const configured = process.env.BETTER_AUTH_URL?.trim();
+  return (configured || "https://www.menuun.com").replace(/\/+$/, "");
+}
 function hashToken(token: string) { return createHash("sha256").update(token, "utf8").digest("hex"); }
 
 function publicInvitation(row: { id: string; email: string; role: Role; expires_at: string; created_at: string }): Invitation {
@@ -53,7 +60,7 @@ export const listTeamInvitations = createServerFn({ method: "GET" })
 export const createTeamInvitation = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.object({ email: emailSchema, role: roleSchema }))
-  .handler(async ({ context, data }): Promise<FnResult<{ invitation: Invitation; token: string }>> => {
+  .handler(async ({ context, data }): Promise<FnResult<{ invitation: Invitation; token: string; emailSent: boolean }>> => {
     try {
       const sql = await getSql();
       const tenantId = await ownerTenant(context.userId);
@@ -93,7 +100,32 @@ export const createTeamInvitation = createServerFn({ method: "POST" })
       if (!result.row) return { ok: false, code: "unavailable", error: "تعذر إنشاء الدعوة" };
       // The invitation schema keeps the legacy role; acceptance writes canonical access_role.
       void accessRole;
-      return { ok: true, data: { invitation: publicInvitation(result.row), token } };
+      // Email the invite through the existing Resend sender (same key/from
+      // as auth + lifecycle mail; no new credentials). Delivery failure
+      // never fails the invitation: the owner still gets the shareable
+      // link, and the UI reports honestly whether the email went out.
+      let emailSent = false;
+      try {
+        const tenantRows = await sql<{ name_ar: string; name_en: string }>`
+          select name_ar, name_en from tenants where id = ${tenantId} limit 1
+        `;
+        const tenantName = tenantRows[0]?.name_ar || tenantRows[0]?.name_en || "Menuun";
+        const roleLabel = data.role === "admin" ? "مدير" : "محرر";
+        await sendMenuunEmail({
+          to: email,
+          subject: `دعوة للانضمام إلى ${tenantName} على Menuun`,
+          preview: `دعوة للانضمام إلى ${tenantName} على Menuun`,
+          heading: `دعوة للانضمام إلى ${tenantName}`,
+          body: `تمت دعوتك للانضمام إلى فريق ${tenantName} على Menuun بدور ${roleLabel}. افتح الرابط لقبول الدعوة وإنشاء حسابك أو تسجيل الدخول بالبريد المدعو نفسه. الدعوة صالحة لمدة 7 أيام. (You have been invited to join ${tenantName} on Menuun.)`,
+          actionLabel: "قبول الدعوة",
+          actionUrl: `${invitationAppUrl()}/invite/${encodeURIComponent(token)}`,
+          footer: "إذا لم تكن تتوقع هذه الدعوة، تجاهل هذه الرسالة. If you were not expecting this invitation, ignore this email.",
+        });
+        emailSent = true;
+      } catch (emailError) {
+        console.error("createTeamInvitation email failed", emailError);
+      }
+      return { ok: true, data: { invitation: publicInvitation(result.row), token, emailSent } };
     } catch (err) {
       if (err instanceof Error && err.message === "TEAM_OWNER_REQUIRED") return { ok: false, code: "forbidden", error: "إنشاء الدعوات متاح لمالك النشاط فقط" };
       if (typeof err === "object" && err !== null && "code" in err && (err as { code?: string }).code === "23505") {

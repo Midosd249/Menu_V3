@@ -60,7 +60,7 @@ test("public menu failure handling uses bounded retries and localized terminal m
 
 test("critical font origin is warmed before the typography stylesheet", () => {
   const preconnect = ROOT_ROUTE.indexOf('{ rel: "preconnect", href: "https://cdn.jsdelivr.net"');
-  const stylesheet = ROOT_ROUTE.indexOf('{ rel: "stylesheet", href: typographyCss }');
+  const stylesheet = ROOT_ROUTE.indexOf('{ rel: "stylesheet", href: isPublicMenu ? rootMenuCss : rootPlatformCss }');
   assert.ok(preconnect >= 0, "missing jsDelivr preconnect");
   assert.ok(ROOT_ROUTE.includes('{ rel: "dns-prefetch", href: "https://cdn.jsdelivr.net" }'));
   assert.ok(ROOT_ROUTE.includes('crossOrigin: "anonymous"'));

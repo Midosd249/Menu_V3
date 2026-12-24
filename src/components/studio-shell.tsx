@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
-import { BarChart3, BellRing, Building2, QrCode, Settings, LayoutDashboard, LifeBuoy, Palette, Upload, UtensilsCrossed, SlidersHorizontal, ExternalLink, Ellipsis, Users, ShieldCheck, Sparkles, X, UsersRound } from "lucide-react";
+import { BarChart3, BellRing, Building2, CreditCard, QrCode, Rocket, Settings, LayoutDashboard, LifeBuoy, Palette, Upload, UtensilsCrossed, SlidersHorizontal, ExternalLink, Ellipsis, Users, ShieldCheck, Sparkles, X, UsersRound } from "lucide-react";
 import { UserButton } from "@/lib/auth/gates";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { LangToggle } from "@/components/lang-toggle";
@@ -19,9 +19,12 @@ import { cn } from "@/lib/utils";
 import { Sheet } from "@/components/state-panel";
 import { MenuImportPanel } from "@/components/studio/menu-import-panel";
 import { MobileBottomNav, WorkspaceNavigation, type WorkspaceNavigationItem } from "@/components/internal-design-system";
+import { StudioGlobalSearch } from "@/components/studio-global-search";
+import type { StudioSearchEntry } from "@/lib/menu/studio-search";
 
 type StudioNavItem = {
   to: string;
+  hash?: string;
   icon: typeof LayoutDashboard;
   label: { ar: string; en: string };
   exact?: boolean;
@@ -73,6 +76,7 @@ const NAV_SECTIONS: readonly StudioNavSection[] = [
       { to: "/studio/design", icon: Palette, label: { ar: "المظهر", en: "Appearance" }, permission: "settings.write" },
       { to: "/studio/qr", icon: QrCode, label: { ar: "رمز QR", en: "QR" } },
       { to: "/studio/preview", icon: ExternalLink, label: { ar: "المعاينة", en: "Preview" } },
+      { to: "/studio/settings", hash: "publishing", icon: Rocket, label: { ar: "النشر", en: "Publishing" }, permission: "settings.write" },
     ],
   },
   {
@@ -80,6 +84,7 @@ const NAV_SECTIONS: readonly StudioNavSection[] = [
     items: [
       { to: "/studio/branches", icon: Building2, label: copy.nav.branches, permission: "settings.write" },
       { to: "/studio/team", icon: Users, label: { ar: "الفريق والصلاحيات", en: "Team & permissions" }, permission: "team.write" },
+      { to: "/studio/billing", icon: CreditCard, label: { ar: "الفوترة والخطة", en: "Billing & plan" }, permission: "settings.write" },
       { to: "/studio/settings", icon: Settings, label: copy.nav.settings, permission: "settings.write" },
     ],
   },
@@ -93,6 +98,8 @@ export function StudioShell() {
   const { user } = useCurrentUserState();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const locationHash = useRouterState({ select: (s) => s.location.hash });
+  const isNavActive = (item: StudioNavItem) => item.hash ? pathname === item.to && locationHash === `#${item.hash}` : item.exact ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`);
   const tenant = snapshot.tenant;
   const role = snapshot.role;
   const [moreOpen, setMoreOpen] = useState(false);
@@ -130,6 +137,38 @@ export function StudioShell() {
     ...section,
     items: section.items.filter(canView),
   })).filter((section) => section.items.length > 0);
+
+  const searchEntries: StudioSearchEntry[] = (() => {
+    const seen = new Set<string>();
+    const pages: StudioSearchEntry[] = [];
+    const addPage = (item: StudioNavItem, section?: StudioNavSection) => {
+      const id = `page:${item.to}#${item.hash ?? ""}`;
+      if (seen.has(id) || !canView(item)) return;
+      seen.add(id);
+      pages.push({
+        id, kind: "page", titleAr: item.label.ar, titleEn: item.label.en,
+        subtitleAr: section?.label.ar, subtitleEn: section?.label.en,
+        to: item.to, hash: item.hash,
+        keywords: item.to.replaceAll("/", " ").replaceAll("-", " "),
+      });
+    };
+    WORKSPACE_NAV.forEach((item) => addPage(item));
+    NAV_SECTIONS.forEach((section) => section.items.forEach((item) => addPage(item, section)));
+    const categoryName = new Map(snapshot.categories.map((category) => [category.id, category]));
+    const products: StudioSearchEntry[] = snapshot.products.map((product) => ({
+      id: `product:${product.id}`, kind: "product",
+      titleAr: product.nameAr, titleEn: product.nameEn,
+      subtitleAr: categoryName.get(product.categoryId ?? "")?.nameAr,
+      subtitleEn: categoryName.get(product.categoryId ?? "")?.nameEn,
+      to: "/studio/menu", query: product.nameAr,
+    }));
+    const categories: StudioSearchEntry[] = snapshot.categories.map((category) => ({
+      id: `category:${category.id}`, kind: "category",
+      titleAr: category.nameAr, titleEn: category.nameEn,
+      to: "/studio/menu", query: category.nameAr,
+    }));
+    return [...pages, ...products, ...categories];
+  })();
 
   const workspaceItems: WorkspaceNavigationItem[] = WORKSPACE_NAV.filter(canView).map((item) => ({
     id: item.to,
@@ -268,14 +307,14 @@ export function StudioShell() {
         items={workspaceItems}
         onSelect={navigateTo}
         ariaLabel={lang === "ar" ? "مساحات العمل" : "Workspaces"}
-        footer={<div className="grid gap-3">{visibleSections.map((section) => <div key={section.label.en} className="grid gap-1"><p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{t(section.label, lang)}</p>{section.items.map((item) => { const active = item.exact ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`); const Icon = item.icon; return <Link key={item.to} to={item.to as never} aria-current={active ? "page" : undefined} className={cn("flex min-h-11 items-center gap-2 rounded-md px-3 text-sm text-ink-soft hover:bg-sand/70 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", active && "bg-sand text-ink")}><Icon className="size-4 shrink-0" />{t(item.label, lang)}</Link>; })}</div>)}</div>}
+        footer={<div className="grid gap-3">{visibleSections.map((section) => <div key={section.label.en} className="grid gap-1"><p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{t(section.label, lang)}</p>{section.items.map((item) => { const active = isNavActive(item); const Icon = item.icon; return <Link key={item.to + (item.hash ?? "")} to={item.to as never} hash={item.hash} aria-current={active ? "page" : undefined} className={cn("flex min-h-11 items-center gap-2 rounded-md px-3 text-sm text-ink-soft hover:bg-sand/70 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", active && "bg-sand text-ink")}><Icon className="size-4 shrink-0" />{t(item.label, lang)}</Link>; })}</div>)}</div>}
       />
       <div className="mt-auto grid gap-3 border-t border-line p-4">{supportLink}{isPlatformOwner ? platformAdminLink : null}<Link to="/studio/preview" className="inline-flex min-h-11 items-center gap-2 text-sm text-ink-soft"><ExternalLink className="size-4" />{t(copy.nav.preview,lang)}</Link>{tenant.isPublished?<a href={publicHref} className="inline-flex min-h-11 items-center gap-2 text-sm text-ink-soft"><ExternalLink className="size-4" />{t(copy.studio.openMenu,lang)}</a>:null}<UserButton /></div>
     </aside>
     <div className="flex min-w-0 flex-col">
       <header className="relative flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 lg:px-8"><div className="flex min-w-0 items-center gap-3"><span data-studio-brand-logo className="inline-flex shrink-0 items-center rounded-lg lg:hidden"><MenuunLogo lang={lang} className="h-7 w-auto max-w-[7.5rem] lg:hidden" /></span><div className="min-w-0"><p className="truncate text-sm font-medium">{lang === "ar" ? tenant.nameAr : tenant.nameEn || tenant.nameAr}</p><p className="text-xs text-muted">{tenant.isPublished?t(copy.state.published,lang):t(copy.state.draft,lang)}</p></div></div><div className="flex w-full min-w-0 max-w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
         {pathname === "/studio/menu" ? <button type="button" onClick={() => setMenuImportOpen(true)} className="inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-paper px-3 text-sm font-medium text-ink-soft hover:bg-sand" aria-label={lang === "ar" ? "استيراد القائمة" : "Import menu"}><Upload className="size-4" />{lang === "ar" ? "استيراد" : "Import"}</button> : null}
-        <div className="relative"><button type="button" aria-label={lang === "ar" ? "نشاط وتنبيهات الطلبات" : "Order activity and notifications"} aria-expanded={notificationsOpen} onClick={() => { setNotificationsOpen((value) => !value); setOrderAlert(null); }} className={cn("relative grid size-11 place-items-center rounded-xl border border-line", notificationsOpen ? "bg-ink text-paper" : "bg-paper text-ink-soft hover:bg-sand")}><BellRing className="size-4" />{notificationSummary.newCount > 0 ? <span className="absolute -end-1 -top-1 grid min-w-5 place-items-center rounded-full bg-warn px-1 text-[10px] font-bold text-ink">{notificationSummary.newCount > 99 ? "99+" : notificationSummary.newCount}</span> : null}</button>{notificationsOpen ? <div className="fixed inset-x-3 top-16 z-50 max-h-[70dvh] w-auto overflow-auto rounded-2xl border border-line bg-paper p-4 shadow-2xl sm:absolute sm:start-0 sm:top-12 sm:max-h-[32rem] sm:w-[min(22rem,calc(100vw-2rem))]"><div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[.16em] text-accent">{lang === "ar" ? "نشاط الطلبات" : "Order activity"}</p><h2 className="mt-1 font-semibold">{notificationSummary.latestNewOrder?.restaurantName || (lang === "ar" ? "نشاطك" : "Your business")}</h2>{notificationSummary.latestNewOrder?.branchName ? <p className="mt-1 text-xs text-muted">{notificationSummary.latestNewOrder.branchName}</p> : null}<p className="mt-1 text-sm text-muted">{notificationSummary.newCount ? `${notificationSummary.newCount} ${lang === "ar" ? "طلب جديد" : "new orders"}` : (lang === "ar" ? "لا توجد طلبات جديدة" : "No new orders")}</p></div><button type="button" aria-label={lang === "ar" ? "إغلاق" : "Close"} onClick={() => setNotificationsOpen(false)} className="grid size-9 shrink-0 place-items-center rounded-lg hover:bg-sand"><X className="size-4" /></button></div>{notificationSummary.latestNewOrder ? <div className="mt-4 rounded-xl bg-sand/50 p-3"><div className="flex items-start justify-between gap-3"><div><p className="text-sm font-semibold">#{notificationSummary.latestNewOrder.orderNumber} · {notificationSummary.latestNewOrder.customerName || (lang === "ar" ? "عميل" : "Customer")}</p><p className="mt-1 text-xs text-muted">{notificationSummary.latestNewOrder.restaurantName} · {notificationSummary.latestNewOrder.branchName}</p><p className="mt-1 text-xs text-muted">{notificationSummary.latestNewOrder.total.toFixed(2)} {notificationSummary.latestNewOrder.currency} · {new Date(notificationSummary.latestNewOrder.createdAt).toLocaleString(lang === "ar" ? "ar-SA" : "en-US")}</p></div><span className="rounded-full bg-paper px-2 py-1 text-xs">{lang === "ar" ? "جديد" : "New"}</span></div></div> : null}<div className="mt-3 grid gap-2">
+        <StudioGlobalSearch entries={searchEntries} lang={lang} onNavigate={(entry) => { void navigate({ to: entry.to as never, hash: entry.hash, search: entry.query ? { q: entry.query } as never : undefined }); }} /><div className="relative"><button type="button" aria-label={lang === "ar" ? "نشاط وتنبيهات الطلبات" : "Order activity and notifications"} aria-expanded={notificationsOpen} onClick={() => { setNotificationsOpen((value) => !value); setOrderAlert(null); }} className={cn("relative grid size-11 place-items-center rounded-xl border border-line", notificationsOpen ? "bg-ink text-paper" : "bg-paper text-ink-soft hover:bg-sand")}><BellRing className="size-4" />{notificationSummary.newCount > 0 ? <span className="absolute -end-1 -top-1 grid min-w-5 place-items-center rounded-full bg-warn px-1 text-[10px] font-bold text-ink">{notificationSummary.newCount > 99 ? "99+" : notificationSummary.newCount}</span> : null}</button>{notificationsOpen ? <div className="fixed inset-x-3 top-16 z-50 max-h-[70dvh] w-auto overflow-auto rounded-2xl border border-line bg-paper p-4 shadow-2xl sm:absolute sm:start-0 sm:top-12 sm:max-h-[32rem] sm:w-[min(22rem,calc(100vw-2rem))]"><div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[.16em] text-accent">{lang === "ar" ? "نشاط الطلبات" : "Order activity"}</p><h2 className="mt-1 font-semibold">{notificationSummary.latestNewOrder?.restaurantName || (lang === "ar" ? "نشاطك" : "Your business")}</h2>{notificationSummary.latestNewOrder?.branchName ? <p className="mt-1 text-xs text-muted">{notificationSummary.latestNewOrder.branchName}</p> : null}<p className="mt-1 text-sm text-muted">{notificationSummary.newCount ? `${notificationSummary.newCount} ${lang === "ar" ? "طلب جديد" : "new orders"}` : (lang === "ar" ? "لا توجد طلبات جديدة" : "No new orders")}</p></div><button type="button" aria-label={lang === "ar" ? "إغلاق" : "Close"} onClick={() => setNotificationsOpen(false)} className="grid size-9 shrink-0 place-items-center rounded-lg hover:bg-sand"><X className="size-4" /></button></div>{notificationSummary.latestNewOrder ? <div className="mt-4 rounded-xl bg-sand/50 p-3"><div className="flex items-start justify-between gap-3"><div><p className="text-sm font-semibold">#{notificationSummary.latestNewOrder.orderNumber} · {notificationSummary.latestNewOrder.customerName || (lang === "ar" ? "عميل" : "Customer")}</p><p className="mt-1 text-xs text-muted">{notificationSummary.latestNewOrder.restaurantName} · {notificationSummary.latestNewOrder.branchName}</p><p className="mt-1 text-xs text-muted">{notificationSummary.latestNewOrder.total.toFixed(2)} {notificationSummary.latestNewOrder.currency} · {new Date(notificationSummary.latestNewOrder.createdAt).toLocaleString(lang === "ar" ? "ar-SA" : "en-US")}</p></div><span className="rounded-full bg-paper px-2 py-1 text-xs">{lang === "ar" ? "جديد" : "New"}</span></div></div> : null}<div className="mt-3 grid gap-2">
           <Link to="/studio/orders" onClick={() => setNotificationsOpen(false)} className="inline-flex h-10 items-center justify-center rounded-xl bg-ink px-4 text-sm font-medium text-paper">{lang === "ar" ? "فتح الطلبات" : "Open orders"}</Link>
           {!orderSoundState.enabled ? <button type="button" onClick={() => void enableOrderSound()} className="h-10 rounded-xl border border-line text-sm text-ink-soft">{t(copy.orderSound.enable, lang)}</button> : null}
           {orderSoundState.enabled ? <div className="grid gap-2 rounded-xl border border-line p-3">
@@ -310,6 +349,6 @@ export function StudioShell() {
     </div>
     {orderAlert ? <div className="fixed inset-x-4 top-16 z-[60] mx-auto max-w-md rounded-2xl border border-line bg-paper p-4 shadow-2xl lg:inset-x-auto lg:end-6"><div className="flex items-start gap-3"><div className="grid size-10 shrink-0 place-items-center rounded-xl bg-ink text-paper"><BellRing className="size-5" /></div><div className="min-w-0 flex-1"><p className="text-xs font-semibold uppercase tracking-[.16em] text-accent">{lang === "ar" ? "طلب جديد" : "New order"}</p><p className="mt-1 font-semibold">#{orderAlert.orderNumber} · {orderAlert.customerName || (lang === "ar" ? "عميل" : "Customer")}</p><p className="mt-1 text-xs text-muted">{orderAlert.restaurantName} · {orderAlert.branchName}</p><p className="mt-1 text-sm text-muted">{orderAlert.total.toFixed(2)} {orderAlert.currency}</p><Link to="/studio/orders" onClick={() => setOrderAlert(null)} className="mt-3 inline-flex h-9 items-center rounded-lg bg-ink px-3 text-xs font-medium text-paper">{lang === "ar" ? "مراجعة الطلب" : "Review order"}</Link></div><button type="button" aria-label={lang === "ar" ? "إغلاق" : "Close"} onClick={() => setOrderAlert(null)} className="grid size-8 shrink-0 place-items-center rounded-lg hover:bg-sand"><X className="size-4" /></button></div></div> : null}
     {menuImportOpen ? <Sheet title={lang === "ar" ? "استيراد القائمة" : "Import menu"} onClose={() => setMenuImportOpen(false)}><MenuImportPanel onClose={() => setMenuImportOpen(false)} /></Sheet> : null}
-    {moreOpen?<div className="fixed inset-0 z-40 lg:hidden"><button type="button" className="absolute inset-0 bg-ink/40" aria-label={t(copy.studio.cancel,lang)} onClick={()=>setMoreOpen(false)} /><div className="absolute inset-x-0 bottom-0 max-h-[80dvh] overflow-auto rounded-t-2xl bg-paper p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"><div className="mb-3 flex items-center justify-between gap-3"><p className="text-sm font-semibold">{t(copy.nav.more,lang)}</p><button type="button" aria-label={lang === "ar" ? "إغلاق" : "Close"} onClick={()=>setMoreOpen(false)} className="grid size-10 place-items-center rounded-lg hover:bg-sand"><X className="size-4" /></button></div><div className="grid gap-4"><div className="rounded-lg border border-line p-3">{supportLink}</div>{isPlatformOwner? <div className="rounded-lg border border-line p-3">{platformAdminLink}</div>:null}{visibleSections.map((section)=><div key={section.label.en} className="grid gap-1"><p className="px-1 pb-1 text-xs font-semibold text-muted">{t(section.label,lang)}</p>{section.items.map((item)=>{const Icon=item.icon;const active=item.exact?pathname===item.to:pathname===item.to||pathname.startsWith(`${item.to}/`);return <Link key={item.to} to={item.to as never} onClick={()=>setMoreOpen(false)} aria-current={active?"page":undefined} className={cn("flex min-h-11 items-center gap-3 rounded-lg border border-line px-3 text-sm text-ink-soft",active?"bg-ink text-paper":"bg-paper hover:bg-sand") }><Icon className="size-4 shrink-0" />{t(item.label,lang)}</Link>;})}</div>)}</div></div></div>:null}
+    {moreOpen?<div className="fixed inset-0 z-40 lg:hidden"><button type="button" className="absolute inset-0 bg-ink/40" aria-label={t(copy.studio.cancel,lang)} onClick={()=>setMoreOpen(false)} /><div className="absolute inset-x-0 bottom-0 max-h-[80dvh] overflow-auto rounded-t-2xl bg-paper p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"><div className="mb-3 flex items-center justify-between gap-3"><p className="text-sm font-semibold">{t(copy.nav.more,lang)}</p><button type="button" aria-label={lang === "ar" ? "إغلاق" : "Close"} onClick={()=>setMoreOpen(false)} className="grid size-10 place-items-center rounded-lg hover:bg-sand"><X className="size-4" /></button></div><div className="grid gap-4"><div className="rounded-lg border border-line p-3">{supportLink}</div>{isPlatformOwner? <div className="rounded-lg border border-line p-3">{platformAdminLink}</div>:null}{visibleSections.map((section)=><div key={section.label.en} className="grid gap-1"><p className="px-1 pb-1 text-xs font-semibold text-muted">{t(section.label,lang)}</p>{section.items.map((item)=>{const Icon=item.icon;const active=isNavActive(item);return <Link key={item.to+(item.hash??"")} to={item.to as never} hash={item.hash} onClick={()=>setMoreOpen(false)} aria-current={active?"page":undefined} className={cn("flex min-h-11 items-center gap-3 rounded-lg border border-line px-3 text-sm text-ink-soft",active?"bg-ink text-paper":"bg-paper hover:bg-sand") }><Icon className="size-4 shrink-0" />{t(item.label,lang)}</Link>;})}</div>)}</div></div></div>:null}
   </div>;
 }

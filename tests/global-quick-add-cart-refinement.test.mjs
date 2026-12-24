@@ -21,7 +21,9 @@ test("External product actions are retired without removing existing cart/order 
 
 test("External product actions are retired in every canonical theme stylesheet stack", () => {
   for (const theme of ["essential", "editorial", "noir", "heritage", "gallery"]) {
-    assert.match(runtimeStyles, new RegExp(theme + ":\\s*\\[[\\s\\S]*?quickAddCompactRefinementCss"));
+    assert.match(runtimeStyles, new RegExp(theme + ":\\s*\\[" + theme + "ThemeBundleCss\\]"));
+    const bundle = fs.readFileSync("src/css-bundles/theme-" + theme + ".css", "utf8");
+    assert.ok(bundle.trimEnd().endsWith('@import "../quick-add-compact-refinement.css";'), theme + " bundle keeps quick-add layer last");
   }
 });
 
