@@ -158,12 +158,15 @@ values
   ('system-demo', 'مالك تجريبي', 'demo@menuun.local', true),
   ('dev-user', 'Dev User', 'dev@menuun.local', true)
 on conflict ("id") do nothing;
-insert into tenant_members (tenant_id, user_id, role)
-select 'demo-nafas', 'dev-user', 'owner'
+insert into tenant_members (tenant_id, user_id, role, access_role)
+select 'demo-nafas', 'dev-user', 'owner', 'tenant_owner'
 where exists (select 1 from tenants where id = 'demo-nafas')
   and not exists (
     select 1 from tenant_members
     where tenant_id = 'demo-nafas' and user_id = 'dev-user'
   )
 on conflict do nothing;
+update tenant_members set role = 'owner', access_role = 'tenant_owner'
+where tenant_id = 'demo-nafas' and user_id = 'dev-user'
+  and (role <> 'owner' or access_role <> 'tenant_owner');
 `;

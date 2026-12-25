@@ -12,7 +12,7 @@ test("shared menu media falls back when an image request fails", async () => {
 
 test("public menu hides the hours status chip when no schedule exists", async () => {
   const source = await readFile("src/components/public-menu.tsx", "utf8");
-  assert.match(source, /\{hours\.length \? <span[\s\S]*Open now/);
+  assert.match(source, /openStatus\(hours/);
   assert.doesNotMatch(source, /status == null \? label\(lang, "ساعات العمل", "Opening hours"\)/);
   assert.match(source, /\{hours\.length \? <section[\s\S]*Opening hours/);
 });

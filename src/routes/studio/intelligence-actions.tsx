@@ -42,8 +42,8 @@ function IntelligenceActionsPage() {
     return buildIntelligenceDataQuality(state.data, new Date());
   }, [state]);
 
+  if (state.status === "error") return <div className="mx-auto grid max-w-5xl gap-4"><ErrorState message={state.message} /><div><Button type="button" variant="outline" className="min-h-11" onClick={() => load()}>{lang === "ar" ? "إعادة المحاولة" : "Retry"}</Button></div></div>;
   if (state.status === "loading" || !advisor || !evidenceQuality) return <div className="mx-auto max-w-5xl"><LoadingState /></div>;
-  if (state.status === "error") return <div className="mx-auto max-w-5xl"><ErrorState message={state.message} /></div>;
 
   const isAr = lang === "ar";
   const actions = advisor.actions;
@@ -61,7 +61,7 @@ function IntelligenceActionsPage() {
             <h1 className="font-display text-3xl font-semibold md:text-4xl">{isAr ? "من الإشارة إلى خطوة واضحة" : "From signal to a clear next step"}</h1>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-paper/70">{isAr ? "الإجراءات أدناه مشتقة من بيانات القائمة والتحليلات الموثقة. لا يتم تنفيذ أي تغيير تلقائيًا." : "These actions are derived from verified menu and analytics data. Nothing is changed automatically."}</p>
           </div>
-          <Button type="button" variant="outline" onClick={() => load(true)} disabled={refreshing} className="border-paper/20 bg-paper/10 text-paper hover:bg-paper/15 hover:text-paper" aria-label={isAr ? "تحديث الإجراءات" : "Refresh actions"}>
+          <Button type="button" variant="outline" onClick={() => load(true)} disabled={refreshing} className="min-h-11 border-paper/20 bg-paper/10 text-paper hover:bg-paper/15 hover:text-paper" aria-label={isAr ? "تحديث الإجراءات" : "Refresh actions"}>
             <RefreshCw className={`size-4 ${refreshing ? "animate-spin" : ""}`} aria-hidden="true" />
             {isAr ? "تحديث" : "Refresh"}
           </Button>
@@ -104,7 +104,7 @@ function IntelligenceActionsPage() {
                   <p className="mt-1 text-sm leading-6 text-muted">{isAr ? action.reasonAr : action.reasonEn}</p>
                   <p className="mt-2 text-xs font-medium text-muted">{isAr ? action.metricAr : action.metricEn}</p>
                 </div>
-                <Button asChild size="sm"><Link to={action.href}>{isAr ? "فتح الإجراء" : "Open action"}<ArrowUpLeft className="size-4" aria-hidden="true" /></Link></Button>
+                <Button asChild size="sm" className="min-h-11"><Link to={action.href}>{isAr ? "فتح الإجراء" : "Open action"}<ArrowUpLeft className="size-4" aria-hidden="true" /></Link></Button>
               </article>
             ))}
           </div>

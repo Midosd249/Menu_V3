@@ -86,7 +86,9 @@ test("theme preview CTA goes to signup carrying the theme; signup preserves it",
 
 test("pricing header shows the logo and a mobile-visible signup CTA", async () => {
   const pricing = await readFile("src/routes/pricing.tsx", "utf8");
-  assert.match(pricing, /<MenuunLogo lang=\{lang\}/);
+  const header = await readFile("src/components/marketing-header.tsx", "utf8");
+  assert.match(pricing, /<MarketingHeader \/>/);
+  assert.match(header, /<MenuunLogo lang=\{lang\} decorative className="h-11/);
   assert.doesNotMatch(pricing, /hidden h-10 items-center rounded-xl bg-ink/);
 });
 

@@ -54,6 +54,10 @@ function AnalyticsPage() {
           return;
         }
         setOrderValueTenants(result.data);
+        if (result.data.length === 0) {
+          setOrderValueState({ status: "error", message: lang === "ar" ? "لا توجد بيانات قيمة طلبات متاحة لهذا الحساب حالياً." : "No order-value data is available for this account right now." });
+          return;
+        }
         setOrderValueTenantId((current) => current && result.data.some((tenant) => tenant.id === current)
           ? current
           : result.data[0]?.id ?? "");
@@ -77,6 +81,11 @@ function AnalyticsPage() {
       };
     }
     setOrderValueState({ status: "loading" });
+    let settled = false;
+    const timeout = window.setTimeout(() => {
+      if (!active || settled) return;
+      setOrderValueState({ status: "error", message: lang === "ar" ? "استغرق تحميل قيمة الطلبات وقتاً أطول من المعتاد. أعد المحاولة بعد قليل." : "Order-value analytics took longer than usual. Please retry shortly." });
+    }, 15_000);
     void getOwnerOrderValueAnalytics({
       data: {
         period: orderValuePeriod,
@@ -85,6 +94,8 @@ function AnalyticsPage() {
       },
     })
       .then((result) => {
+        settled = true;
+        window.clearTimeout(timeout);
         if (!active) return;
         if (!result.ok) {
           setOrderValueState({
@@ -96,11 +107,14 @@ function AnalyticsPage() {
         setOrderValueState({ status: "ok", data: result.data });
       })
       .catch((error: unknown) => {
+        settled = true;
+        window.clearTimeout(timeout);
         if (!active) return;
         setOrderValueState({ status: "error", message: error instanceof Error ? error.message : t(copy.state.error, lang) });
       });
     return () => {
       active = false;
+      window.clearTimeout(timeout);
     };
   }, [orderValuePeriod, orderValueTenantId, orderValueBranchId, lang]);
 
@@ -112,8 +126,8 @@ function AnalyticsPage() {
           <p className="mt-1 text-sm text-muted">{lang === "ar" ? "من أرقام المنيو إلى قرارات نمو قابلة للتنفيذ." : "Turn menu signals into actionable growth decisions."}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" variant={days === 7 ? "solid" : "outline"} onClick={() => setDays(7)}>{t(copy.analytics.days7, lang)}</Button>
-          <Button type="button" size="sm" variant={days === 30 ? "solid" : "outline"} onClick={() => setDays(30)}>{t(copy.analytics.days30, lang)}</Button>
+          <Button type="button" size="sm" className="min-h-11" variant={days === 7 ? "solid" : "outline"} onClick={() => setDays(7)}>{t(copy.analytics.days7, lang)}</Button>
+          <Button type="button" size="sm" className="min-h-11" variant={days === 30 ? "solid" : "outline"} onClick={() => setDays(30)}>{t(copy.analytics.days30, lang)}</Button>
         </div>
       </div>
       {state.status === "loading" ? <LoadingState /> : null}
@@ -194,7 +208,7 @@ function OrderValueAnalyticsPanel({
               aria-label={t(copy.analytics.orderValueTenant, lang)}
               value={tenantId}
               onChange={(event) => onTenantChange(event.target.value)}
-              className="min-h-10 rounded-lg border border-line bg-paper px-3 text-sm"
+              className="min-h-11 rounded-lg border border-line bg-paper px-3 text-sm"
             >
               {tenants.map((tenant) => (
                 <option key={tenant.id} value={tenant.id}>{lang === "ar" ? tenant.nameAr || tenant.nameEn : tenant.nameEn || tenant.nameAr}</option>
@@ -207,7 +221,7 @@ function OrderValueAnalyticsPanel({
               aria-label={t(copy.analytics.orderValueBranch, lang)}
               value={branchId}
               onChange={(event) => onBranchChange(event.target.value)}
-              className="min-h-10 rounded-lg border border-line bg-paper px-3 text-sm"
+              className="min-h-11 rounded-lg border border-line bg-paper px-3 text-sm"
             >
               <option value="all">{t(copy.analytics.orderValueAllBranches, lang)}</option>
               {branches.map((branch) => (
@@ -238,11 +252,11 @@ function OrderValueAnalyticsPanel({
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="grid gap-1 text-sm">
               <span>{t(copy.analytics.orderValueStart, lang)}</span>
-              <input type="datetime-local" value={customStart} onChange={(event) => updateCustom("startLocal", event.target.value)} className="min-h-10 rounded-lg border border-line bg-paper px-3" />
+              <input type="datetime-local" value={customStart} onChange={(event) => updateCustom("startLocal", event.target.value)} className="min-h-11 rounded-lg border border-line bg-paper px-3" dir="ltr" />
             </label>
             <label className="grid gap-1 text-sm">
               <span>{t(copy.analytics.orderValueEnd, lang)}</span>
-              <input type="datetime-local" value={customEnd} onChange={(event) => updateCustom("endLocal", event.target.value)} className="min-h-10 rounded-lg border border-line bg-paper px-3" />
+              <input type="datetime-local" value={customEnd} onChange={(event) => updateCustom("endLocal", event.target.value)} className="min-h-11 rounded-lg border border-line bg-paper px-3" dir="ltr" />
             </label>
           </div>
         ) : null}
@@ -479,7 +493,7 @@ function ExperimentationBoard({ analytics, lang }: { analytics: OwnerAnalytics; 
 }
 
 function RatioCard({ label, metric, suffix = "%" }: { label: string; metric: { numerator: number; denominator: number; per100: number }; suffix?: string }) {
-  return <div className="rounded-xl border border-line bg-paper p-4"><p className="text-xs text-muted">{label}</p><p className="mt-1 font-display text-2xl tabular">{metric.denominator > 0 ? `${metric.per100.toFixed(1)}${suffix}` : "—"}</p><p className="mt-1 text-xs text-muted tabular">{metric.numerator} / {metric.denominator}</p></div>;
+  return <div className="rounded-xl border border-line bg-paper p-4"><p className="text-xs text-muted">{label}</p><p className="mt-1 font-display text-2xl tabular">{metric.denominator > 0 ? `${metric.per100.toFixed(1)}${suffix}` : "—"}</p><p className="mt-1 text-xs text-muted tabular" dir="ltr">{metric.numerator} / {metric.denominator}</p></div>;
 }
 
 function Stat({ label, value }: { label: string; value: number | string }) { return <div className="rounded-xl border border-line p-4"><p className="text-xs text-muted">{label}</p><p className="mt-1 font-display text-2xl tabular">{value}</p></div>; }

@@ -113,7 +113,7 @@ function BillingPage() {
               </div>
               <label className="grid gap-1 text-xs text-muted">
                 <span>{lang === "ar" ? "الخطة المطلوبة" : "Requested plan"}</span>
-                <select className="h-10 rounded-md border border-line bg-paper px-3 text-sm text-ink" value={desiredPlan} onChange={(event) => setDesiredPlan(event.target.value as "starter" | "pro")}>
+                <select className="h-11 rounded-md border border-line bg-paper px-3 text-sm text-ink" value={desiredPlan} onChange={(event) => setDesiredPlan(event.target.value as "starter" | "pro")}>
                   <option value="starter">{lang === "ar" ? "نمو (Growth)" : "Growth"}</option>
                   <option value="pro">{lang === "ar" ? "احترافي (Pro)" : "Pro"}</option>
                 </select>
@@ -151,8 +151,8 @@ function PlanLimitMeter({ lang, label, used, limit }: { lang: "ar" | "en"; label
     <div className="grid gap-2 rounded-2xl border border-line bg-sand/20 p-4">
       <div className="flex items-baseline justify-between gap-2">
         <span className="text-xs font-medium text-muted">{label}</span>
-        <span className="text-sm font-semibold" dir="ltr">
-          {used} / {limit == null ? (lang === "ar" ? "غير محدود" : "Unlimited") : limit}
+        <span className="text-sm font-semibold">
+          {limit == null ? (lang === "ar" ? `${used} · غير محدود` : `${used} · Unlimited`) : lang === "ar" ? `${used} من ${limit}` : `${used} of ${limit}`}
         </span>
       </div>
       {limit == null ? null : (
@@ -182,7 +182,7 @@ function InvoiceCard({ invoice, lang, onSelect }: { invoice: SubscriptionInvoice
           <span className="rounded-full bg-sand px-2 py-1 text-[11px]">{interval}</span>
           <span className="rounded-full bg-sand px-2 py-1 text-[11px]">{lang === "ar" ? "صادرة" : "Issued"}</span>
         </div>
-        <p className="mt-1 text-sm text-muted">{formatDate(invoice.periodStart, lang)} → {formatDate(invoice.periodEnd, lang)}</p>
+        <p className="mt-1 text-sm text-muted">{formatDate(invoice.periodStart, lang)} {lang === "ar" ? "إلى" : "→"} {formatDate(invoice.periodEnd, lang)}</p>
         <p className="mt-1 text-sm font-semibold" dir="ltr">{invoice.amountSar.toFixed(2)} {invoice.currency}</p>
         {invoice.notes ? <p className="mt-1 text-xs text-muted">{invoice.notes}</p> : null}
       </div>
@@ -209,7 +209,7 @@ function InvoicePrintView({ invoice, lang, onClose }: { invoice: SubscriptionInv
           <div className="grid gap-1"><span className="text-muted">{lang === "ar" ? "العميل" : "Customer"}</span><strong>{invoice.tenantName}</strong><span className="text-muted">{invoice.ownerEmail}</span></div>
           <div className="grid gap-1"><span className="text-muted">{lang === "ar" ? "الخطة" : "Plan"}</span><strong>{lang === "ar" ? invoice.planNameAr : invoice.planNameEn}</strong></div>
           <div className="grid gap-1"><span className="text-muted">{lang === "ar" ? "دورة الفوترة" : "Billing interval"}</span><strong>{interval}</strong></div>
-          <div className="grid gap-1"><span className="text-muted">{lang === "ar" ? "فترة الاشتراك" : "Billing period"}</span><strong>{formatDate(invoice.periodStart, lang)} → {formatDate(invoice.periodEnd, lang)}</strong></div>
+          <div className="grid gap-1"><span className="text-muted">{lang === "ar" ? "فترة الاشتراك" : "Billing period"}</span><strong>{formatDate(invoice.periodStart, lang)} {lang === "ar" ? "إلى" : "→"} {formatDate(invoice.periodEnd, lang)}</strong></div>
           <div className="flex items-center justify-between rounded-2xl bg-sand/40 p-4"><span>{lang === "ar" ? "الإجمالي" : "Total"}</span><strong dir="ltr">{invoice.amountSar.toFixed(2)} {invoice.currency}</strong></div>
           <p className="text-xs leading-5 text-muted">{lang === "ar" ? "هذه فاتورة اشتراك صادرة من مالك المنصة. لا تمثل إثبات دفع ولا تنفذ تحصيلاً إلكترونياً." : "This is a subscription invoice issued by the Platform Owner. It is not proof of payment and does not perform electronic collection."}</p>
           {invoice.notes ? <div className="grid gap-1"><span className="text-muted">{lang === "ar" ? "ملاحظات" : "Notes"}</span><strong className="whitespace-pre-wrap">{invoice.notes}</strong></div> : null}
@@ -224,5 +224,5 @@ function InvoicePrintView({ invoice, lang, onClose }: { invoice: SubscriptionInv
 }
 
 function formatDate(value: string, lang: "ar" | "en") {
-  return new Intl.DateTimeFormat(lang === "ar" ? "ar-SA" : "en-US", { dateStyle: "medium", timeZone: "Asia/Riyadh" }).format(new Date(value));
+  return new Intl.DateTimeFormat(lang === "ar" ? "ar-SA-u-nu-latn-ca-gregory" : "en-US", { dateStyle: "medium", timeZone: "Asia/Riyadh" }).format(new Date(value));
 }

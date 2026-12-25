@@ -9,8 +9,7 @@ const text = (lang: Lang, ar: string, en: string) => lang === "ar" ? ar || en : 
 
 export function FineDiningHospitalityTemplate({ menu, preview = false }: { menu: PublicMenu; preview?: boolean }) {
   const { lang } = useLang();
-  const { tenant, branch, products } = menu;
-  const visible = preview ? products : products.filter((product) => product.isAvailable);
+  const { tenant, branch } = menu;
   const tagline = text(lang, tenant.taglineAr, tenant.taglineEn);
 
   return <div className="noir-template-shell min-h-dvh">

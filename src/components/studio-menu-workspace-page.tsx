@@ -70,6 +70,9 @@ export function StudioMenuWorkspacePage() {
   const [aiPrice, setAiPrice] = useState<AiPrice | null>(null);
   const [menuQaBusy, setMenuQaBusy] = useState(false);
   const [menuQa, setMenuQa] = useState<MenuQaResult | null>(null);
+  const [menuQaError, setMenuQaError] = useState("");
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
   const [branchId, setBranchId] = useState(() => snapshot.branches.find((branch) => branch.isActive)?.id ?? snapshot.branches[0]?.id ?? "");
   const [ordering, setOrdering] = useState<MenuOrdering | null>(null);
   const [orderingBusy, setOrderingBusy] = useState(false);
@@ -197,23 +200,43 @@ export function StudioMenuWorkspacePage() {
     setDraft({ ...draft, allergens: [...new Set([...existing, ...aiAllergens.allergens])].join("، ") });
   }
 
-  async function reviewMenu() {
+  // Deterministic completion checklist computed from the saved snapshot.
+  // It opens instantly and never depends on the AI assistant being available.
+  const completion = useMemo(() => {
+    const items = snapshot.products;
+    const missing = (predicate: (product: Product) => boolean) => items.filter(predicate);
+    return {
+      total: items.length,
+      noImage: missing((product) => !product.imageUrl?.trim()),
+      noPrice: missing((product) => !(product.price > 0)),
+      noDescription: missing((product) => !product.descriptionAr?.trim()),
+      noCategory: missing((product) => !product.categoryId),
+      unavailable: missing((product) => !product.isAvailable),
+    };
+  }, [snapshot.products]);
+
+  function reviewMenu() {
+    setMenuQa(null);
+    setMenuQaError("");
+    setReviewOpen(true);
+  }
+
+  async function runAiReview() {
     if (menuQaBusy) return;
     setMenuQaBusy(true);
-    setMenuQa(null);
-    flash.setError("");
+    setMenuQaError("");
     try {
       const result = await runMenuQa();
-      if (!result.ok) flash.setError(result.error);
+      if (!result.ok) setMenuQaError(result.error);
       else setMenuQa(result.data);
     } catch (error) {
-      flash.setError(error instanceof Error ? error.message : t(copy.state.error, lang));
+      setMenuQaError(error instanceof Error ? error.message : t(copy.state.error, lang));
     } finally {
       setMenuQaBusy(false);
     }
   }
 
-  const addProduct = () => setDraft(emptyDraft(catFilter === "all" ? orderedCategories[0]?.id ?? null : catFilter));
+  const addProduct = () => { setAiOpen(false); setDraft(emptyDraft(catFilter === "all" ? orderedCategories[0]?.id ?? null : catFilter)); };
   const addCategory = () => setCatDraft({ nameAr: "", nameEn: "" });
   const editCategory = () => {
     const category = orderedCategories.find((item) => item.id === catFilter);
@@ -271,14 +294,14 @@ export function StudioMenuWorkspacePage() {
         query={query}
         catFilter={catFilter}
         availabilityFilter={availabilityFilter}
-        menuQaBusy={menuQaBusy}
+        menuQaBusy={false}
         onQueryChange={setQuery}
         onCategoryChange={setCatFilter}
         onAvailabilityChange={setAvailabilityFilter}
         onAddProduct={addProduct}
         onAddCategory={addCategory}
-        onReviewMenu={() => void reviewMenu()}
-        onEditProduct={(product) => setDraft(fromProduct(product))}
+        onReviewMenu={reviewMenu}
+        onEditProduct={(product) => { setAiOpen(false); setDraft(fromProduct(product)); }}
         onToggleAvailability={(product) => void flash.run(() => toggleProduct({ data: { id: product.id, field: "isAvailable", value: !product.isAvailable } }))}
         onEditCategory={editCategory}
         onDeleteCategory={() => { if (catFilter !== "all") setPendingDelete({ type: "category", id: catFilter }); }}
@@ -292,26 +315,26 @@ export function StudioMenuWorkspacePage() {
         <Sheet title={draft.id ? (lang === "ar" ? "تعديل صنف" : "Edit item") : t(copy.studio.addProduct, lang)} onClose={() => setDraft(null)}>
           <div className="grid gap-3">
             <Field label={t(copy.studio.nameAr, lang)}><Input value={draft.nameAr} onChange={(event) => setDraft({ ...draft, nameAr: event.target.value })} /></Field>
-            <div className="rounded-xl border border-line bg-sand/50 p-3">
-              <div className="mb-2 flex items-center gap-2 text-sm font-medium"><Sparkles className="size-4 text-accent" /><span>{lang === "ar" ? "مساعد الذكاء الاصطناعي" : "AI Assist"}</span></div>
-              <p className="mb-3 text-xs text-muted">{lang === "ar" ? "الاقتراحات تُطبّق على المسودة فقط ولا تحفظ تلقائياً." : "Suggestions apply to the draft only and never save automatically."}</p>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {(["description", "english", "category", "tags", "allergens", "price"] as AiOperation[]).map((operation) => {
-                  const labels: Record<AiOperation, string> = { description: lang === "ar" ? "وصف عربي" : "Arabic description", english: lang === "ar" ? "إنشاء الإنجليزية" : "Generate English", category: lang === "ar" ? "اقتراح التصنيف" : "Suggest category", tags: lang === "ar" ? "اقتراح الوسوم" : "Suggest tags", allergens: lang === "ar" ? "اقتراح الحساسية" : "Suggest allergens", price: lang === "ar" ? "استخراج الاسم والسعر" : "Extract name & price" };
-                  return <Button key={operation} type="button" variant="outline" disabled={aiBusy !== null} onClick={() => void runAi(operation)}><Sparkles className="size-4" />{aiBusy === operation ? t(copy.state.loading, lang) : labels[operation]}</Button>;
-                })}
-              </div>
-              {aiPrice ? <div className="mt-3 rounded-lg border border-line bg-paper p-3 text-sm"><p className="font-medium">{lang === "ar" ? "الاسم والسعر المستخرجان" : "Extracted name and price"}</p><p className="mt-2">{aiPrice.cleanedNameAr}</p><p className="mt-1">{aiPrice.price == null ? (lang === "ar" ? "السعر غير موجود" : "Price not found") : formatSar(aiPrice.price, lang)}</p><Button type="button" size="sm" className="mt-3" onClick={applyAiPrice}>{lang === "ar" ? "تطبيق على المسودة" : "Apply to draft"}</Button></div> : null}
-              {aiTags.length > 0 ? <div className="mt-3 rounded-lg border border-line bg-paper p-3"><p className="mb-2 text-xs font-medium">{lang === "ar" ? "الوسوم المقترحة" : "Suggested tags"}</p><div className="flex flex-wrap gap-2">{aiTags.map((tag) => <span key={tag} className="rounded-full bg-sand px-2.5 py-1 text-xs">{tag}</span>)}</div></div> : null}
-              {aiAllergens ? <div className="mt-3 rounded-lg border border-line bg-paper p-3"><p className="mb-2 text-xs font-medium">{lang === "ar" ? "الحساسية المحتملة" : "Potential allergens"}</p>{aiAllergens.allergens.length ? <><div className="flex flex-wrap gap-2">{aiAllergens.allergens.map((allergen) => <span key={allergen} className="rounded-full bg-sand px-2.5 py-1 text-xs">{allergen}</span>)}</div><Button type="button" size="sm" className="mt-3" onClick={applyAiAllergens}>{lang === "ar" ? "إضافة إلى حقل الحساسية" : "Apply to allergen field"}</Button></> : <p className="text-xs text-muted">{lang === "ar" ? "لا توجد معلومات صريحة كافية لاقتراح حساسية." : "There is not enough explicit information to suggest allergens."}</p>}<p className="mt-3 text-[11px] leading-5 text-muted">{lang === "ar" ? aiAllergens.disclaimerAr : aiAllergens.disclaimerEn}</p></div> : null}
-            </div>
+            <div className="grid grid-cols-2 gap-2"><Field label={t(copy.studio.price, lang)}><Input inputMode="decimal" value={draft.price} onChange={(event) => setDraft({ ...draft, price: event.target.value })} /></Field><Field label={t(copy.studio.calories, lang)}><Input inputMode="numeric" value={draft.calories} onChange={(event) => setDraft({ ...draft, calories: event.target.value })} /></Field></div>
             <Field label={t(copy.studio.nameEn, lang)}><Input value={draft.nameEn} onChange={(event) => setDraft({ ...draft, nameEn: event.target.value })} /></Field>
             <Field label={t(copy.studio.categories, lang)}><select className="h-11 w-full rounded-md border border-line bg-paper px-3 text-sm" value={draft.categoryId ?? ""} onChange={(event) => setDraft({ ...draft, categoryId: event.target.value || null })}><option value="">{lang === "ar" ? "بدون تصنيف" : "No category"}</option>{snapshot.categories.map((category) => <option key={category.id} value={category.id}>{lang === "ar" ? category.nameAr : category.nameEn || category.nameAr}</option>)}</select></Field>
-            <div className="grid grid-cols-2 gap-2"><Field label={t(copy.studio.price, lang)}><Input inputMode="decimal" value={draft.price} onChange={(event) => setDraft({ ...draft, price: event.target.value })} /></Field><Field label={t(copy.studio.calories, lang)}><Input inputMode="numeric" value={draft.calories} onChange={(event) => setDraft({ ...draft, calories: event.target.value })} /></Field></div>
             <div className="grid gap-3 rounded-xl border border-line bg-sand/50 p-3"><div><p className="text-sm font-medium">{lang === "ar" ? "الإفصاح الغذائي السعودي" : "Saudi food disclosure"}</p><p className="mt-1 text-xs leading-5 text-muted">{lang === "ar" ? "أدخل القيم الموثقة فقط. لا تُنشئ Menuun قيماً غذائية تلقائياً." : "Enter verified values only. Menuun never invents nutrition values."}</p></div><div className="grid grid-cols-2 gap-2"><Field label={lang === "ar" ? "الصوديوم (ملغ)" : "Sodium (mg)"}><Input inputMode="decimal" value={draft.sodiumMg} onChange={(event) => setDraft({ ...draft, sodiumMg: event.target.value })} /></Field><Field label={lang === "ar" ? "الكافيين (ملغ)" : "Caffeine (mg)"}><Input inputMode="decimal" value={draft.caffeineMg} onChange={(event) => setDraft({ ...draft, caffeineMg: event.target.value })} /></Field></div><label className="grid gap-1 text-sm"><span>{lang === "ar" ? "أساس قياس الكافيين" : "Caffeine basis"}</span><select className="h-11 rounded-xl border border-line bg-paper px-3 text-sm" value={draft.caffeineBasis} onChange={(event) => setDraft({ ...draft, caffeineBasis: event.target.value as ProductDraft["caffeineBasis"] })}><option value="per_cup">{lang === "ar" ? "لكل كوب" : "Per cup"}</option><option value="per_100ml">{lang === "ar" ? "لكل 100 مل" : "Per 100 ml"}</option></select></label></div>
             <Field label={t(copy.studio.descAr, lang)}><Textarea value={draft.descriptionAr} onChange={(event) => setDraft({ ...draft, descriptionAr: event.target.value })} /></Field>
             <Field label={t(copy.studio.descEn, lang)}><Textarea value={draft.descriptionEn} onChange={(event) => setDraft({ ...draft, descriptionEn: event.target.value })} /></Field>
             <Field label={t(copy.studio.allergens, lang)}><Input value={draft.allergens} onChange={(event) => setDraft({ ...draft, allergens: event.target.value })} /></Field>
+            <details open={aiOpen} onToggle={(event) => setAiOpen((event.target as HTMLDetailsElement).open)} className="rounded-xl border border-line bg-sand/50 p-3">
+              <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium"><Sparkles className="size-4 text-accent" /><span>{lang === "ar" ? "مساعد الذكاء الاصطناعي (اختياري)" : "AI Assist (optional)"}</span></summary>
+              <p className="mb-3 text-xs text-muted">{lang === "ar" ? "الاقتراحات تُطبّق على المسودة فقط ولا تحفظ تلقائياً." : "Suggestions apply to the draft only and never save automatically."}</p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {(["description", "english", "category", "tags", "allergens", "price"] as AiOperation[]).map((operation) => {
+                  const labels: Record<AiOperation, string> = { description: lang === "ar" ? "وصف عربي" : "Arabic description", english: lang === "ar" ? "إنشاء الإنجليزية" : "Generate English", category: lang === "ar" ? "اقتراح التصنيف" : "Suggest category", tags: lang === "ar" ? "اقتراح الوسوم" : "Suggest tags", allergens: lang === "ar" ? "اقتراح الحساسية" : "Suggest allergens", price: lang === "ar" ? "استخراج الاسم والسعر" : "Extract name & price" };
+                  return <Button key={operation} type="button" variant="outline" className="min-h-11" disabled={aiBusy !== null} onClick={() => void runAi(operation)}><Sparkles className="size-4" />{aiBusy === operation ? t(copy.state.loading, lang) : labels[operation]}</Button>;
+                })}
+              </div>
+              {aiPrice ? <div className="mt-3 rounded-lg border border-line bg-paper p-3 text-sm"><p className="font-medium">{lang === "ar" ? "الاسم والسعر المستخرجان" : "Extracted name and price"}</p><p className="mt-2">{aiPrice.cleanedNameAr}</p><p className="mt-1">{aiPrice.price == null ? (lang === "ar" ? "السعر غير موجود" : "Price not found") : formatSar(aiPrice.price, lang)}</p><Button type="button" size="sm" className="mt-3 min-h-11" onClick={applyAiPrice}>{lang === "ar" ? "تطبيق على المسودة" : "Apply to draft"}</Button></div> : null}
+              {aiTags.length > 0 ? <div className="mt-3 rounded-lg border border-line bg-paper p-3"><p className="mb-2 text-xs font-medium">{lang === "ar" ? "الوسوم المقترحة" : "Suggested tags"}</p><div className="flex flex-wrap gap-2">{aiTags.map((tag) => <span key={tag} className="rounded-full bg-sand px-2.5 py-1 text-xs">{tag}</span>)}</div></div> : null}
+              {aiAllergens ? <div className="mt-3 rounded-lg border border-line bg-paper p-3"><p className="mb-2 text-xs font-medium">{lang === "ar" ? "الحساسية المحتملة" : "Potential allergens"}</p>{aiAllergens.allergens.length ? <><div className="flex flex-wrap gap-2">{aiAllergens.allergens.map((allergen) => <span key={allergen} className="rounded-full bg-sand px-2.5 py-1 text-xs">{allergen}</span>)}</div><Button type="button" size="sm" className="mt-3 min-h-11" onClick={applyAiAllergens}>{lang === "ar" ? "إضافة إلى حقل الحساسية" : "Apply to allergen field"}</Button></> : <p className="text-xs text-muted">{lang === "ar" ? "لا توجد معلومات صريحة كافية لاقتراح حساسية." : "There is not enough explicit information to suggest allergens."}</p>}<p className="mt-3 text-[11px] leading-5 text-muted">{lang === "ar" ? aiAllergens.disclaimerAr : aiAllergens.disclaimerEn}</p></div> : null}
+            </details>
             {draft.id ? <ProductOptionsOrderingPanel productId={draft.id} lang={lang} disabled={flash.busy || orderingBusy} /> : null}
             {draft.id ? <ProductOfferPanel productId={draft.id} lang={lang} disabled={flash.busy || orderingBusy} /> : null}
             <Field label={t(copy.studio.imageUrl, lang)}><Input value={draft.imageUrl.startsWith("data:") ? "" : draft.imageUrl} placeholder="https://..." onChange={(event) => setDraft({ ...draft, imageUrl: event.target.value })} /></Field>
@@ -328,7 +351,35 @@ export function StudioMenuWorkspacePage() {
 
       {pendingDelete ? <Sheet title={t(copy.studio.confirmDelete, lang)} onClose={() => setPendingDelete(null)}><div className="flex flex-wrap gap-2"><Button type="button" variant="danger" disabled={flash.busy} onClick={async () => { const ok = await flash.run(() => pendingDelete.type === "product" ? deleteProduct({ data: { id: pendingDelete.id } }) : deleteCategory({ data: { id: pendingDelete.id } })); if (ok) { setPendingDelete(null); setDraft(null); if (pendingDelete.type === "category") setCatFilter("all"); } }}>{t(copy.studio.yesDelete, lang)}</Button><Button type="button" variant="outline" onClick={() => setPendingDelete(null)}>{t(copy.studio.cancel, lang)}</Button></div></Sheet> : null}
 
-      {menuQa ? <Sheet title={lang === "ar" ? "مراجعة جودة القائمة" : "Menu quality audit"} onClose={() => setMenuQa(null)}><div className="grid gap-4"><div className="rounded-xl border border-line bg-sand/50 p-4"><div className="flex items-end justify-between gap-3"><div><p className="text-xs text-muted">{lang === "ar" ? "درجة الجودة" : "Quality score"}</p><p className="font-display text-4xl font-semibold">{menuQa.score}<span className="text-base text-muted">/100</span></p></div><p className="text-xs text-muted">{menuQa.analyzedProducts} {lang === "ar" ? "صنفاً تم تحليله" : "products analyzed"}</p></div><p className="mt-3 text-sm leading-6">{lang === "ar" ? menuQa.summaryAr : menuQa.summaryEn}</p></div>{menuQa.issues.length === 0 ? <div className="rounded-xl border border-line p-4 text-sm">{lang === "ar" ? "لم تُكتشف مشكلات تستحق العرض في هذه المراجعة." : "No issues worth surfacing were found in this audit."}</div> : <div className="grid gap-3">{menuQa.issues.map((issue, index) => <article key={`${issue.key}-${index}`} className="rounded-xl border border-line p-4"><div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-medium">{lang === "ar" ? issue.titleAr : issue.titleEn}</h2><span className="rounded-full bg-sand px-2.5 py-1 text-[11px]">{lang === "en" ? issue.severity : issue.severity === "high" ? "عالية" : issue.severity === "medium" ? "متوسطة" : "منخفضة"}</span></div>{issue.productNameAr ? <p className="mt-1 text-xs text-accent">{issue.productNameAr}</p> : null}<p className="mt-2 text-sm leading-6">{lang === "ar" ? issue.detailsAr : issue.detailsEn}</p><p className="mt-2 text-xs leading-5 text-muted">{lang === "ar" ? "الإجراء المقترح: " : "Recommended action: "}{lang === "ar" ? issue.recommendationAr : issue.recommendationEn}</p></article>)}</div>}<p className="text-[11px] leading-5 text-muted">{lang === "ar" ? "هذه مراجعة جودة محتوى مبنية على بيانات القائمة المحفوظة وليست شهادة سلامة غذائية." : "This is a content-quality review of saved menu data, not a food-safety certification."}</p></div></Sheet> : null}
+      {reviewOpen ? <Sheet title={lang === "ar" ? "مراجعة وإكمال القائمة" : "Menu review & completion"} onClose={() => setReviewOpen(false)}><div className="grid gap-4">
+        <section aria-label={lang === "ar" ? "قائمة الإكمال" : "Completion checklist"} className="grid gap-2">
+          <p className="text-sm leading-6 text-muted">{lang === "ar" ? `فحص فوري من بيانات قائمتك المحفوظة (${completion.total} صنفاً) — يعمل دائماً دون ذكاء اصطناعي.` : `Instant check of your saved menu data (${completion.total} items) — always works without AI.`}</p>
+          {completion.total === 0 ? <div className="rounded-xl border border-line p-4 text-sm">{lang === "ar" ? "لا توجد أصناف بعد. أضف أول صنف باسم وسعر، ثم عد هنا لمتابعة الإكمال." : "No items yet. Add your first item with a name and price, then come back to track completion."}</div> : null}
+          {([
+            { key: "noImage", items: completion.noImage, ar: "بلا صورة", en: "Missing image" },
+            { key: "noPrice", items: completion.noPrice, ar: "بلا سعر", en: "Missing price" },
+            { key: "noDescription", items: completion.noDescription, ar: "بلا وصف عربي", en: "Missing Arabic description" },
+            { key: "noCategory", items: completion.noCategory, ar: "بلا تصنيف", en: "No category" },
+            { key: "unavailable", items: completion.unavailable, ar: "غير متاح حالياً", en: "Currently unavailable" },
+          ] as const).map((row) => (
+            <div key={row.key} className="rounded-xl border border-line p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-medium">{lang === "ar" ? row.ar : row.en}</p>
+                <span className={row.items.length === 0 ? "rounded-full bg-good/10 px-2.5 py-1 text-xs font-medium text-good" : "rounded-full bg-warn/15 px-2.5 py-1 text-xs font-medium"}>{row.items.length === 0 ? (lang === "ar" ? "مكتمل" : "Complete") : lang === "ar" ? `${row.items.length} من ${completion.total}` : `${row.items.length} of ${completion.total}`}</span>
+              </div>
+              {row.items.length > 0 ? <div className="mt-2 flex flex-wrap gap-2">{row.items.slice(0, 12).map((product) => <button key={product.id} type="button" className="inline-flex min-h-11 items-center rounded-lg border border-line px-3 text-sm hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => { setReviewOpen(false); setAiOpen(false); setDraft(fromProduct(product)); }}>{lang === "ar" ? product.nameAr : product.nameEn || product.nameAr}</button>)}{row.items.length > 12 ? <span className="inline-flex min-h-11 items-center px-1 text-xs text-muted">{lang === "ar" ? `و${row.items.length - 12} أخرى` : `and ${row.items.length - 12} more`}</span> : null}</div> : null}
+            </div>
+          ))}
+        </section>
+        <section className="grid gap-3 border-t border-line pt-4" aria-label={lang === "ar" ? "تحليل الذكاء الاصطناعي" : "AI analysis"}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-semibold">{lang === "ar" ? "تحليل أعمق بالذكاء الاصطناعي (اختياري)" : "Deeper AI analysis (optional)"}</p>
+            <Button type="button" variant="outline" className="min-h-11" disabled={menuQaBusy} onClick={() => void runAiReview()}>{menuQaBusy ? t(copy.state.loading, lang) : lang === "ar" ? "تشغيل التحليل" : "Run analysis"}</Button>
+          </div>
+          {menuQaError ? <p role="alert" className="rounded-xl border border-line bg-sand/40 p-3 text-sm leading-6">{lang === "ar" ? "تعذر تشغيل مساعد الذكاء الاصطناعي الآن. قائمة الإكمال أعلاه محدثة من بياناتك ويمكنك العمل عليها مباشرة." : "The AI assistant could not run right now. The completion checklist above is up to date from your data and you can act on it directly."}</p> : null}
+          {menuQa ? <div className="grid gap-4"><div className="rounded-xl border border-line bg-sand/50 p-4"><div className="flex items-end justify-between gap-3"><div><p className="text-xs text-muted">{lang === "ar" ? "درجة الجودة" : "Quality score"}</p><p className="font-display text-4xl font-semibold">{menuQa.score}<span className="text-base text-muted">{lang === "ar" ? " من 100" : "/100"}</span></p></div><p className="text-xs text-muted">{menuQa.analyzedProducts} {lang === "ar" ? "صنفاً تم تحليله" : "products analyzed"}</p></div><p className="mt-3 text-sm leading-6">{lang === "ar" ? menuQa.summaryAr : menuQa.summaryEn}</p></div>{menuQa.issues.length === 0 ? <div className="rounded-xl border border-line p-4 text-sm">{lang === "ar" ? "لم تُكتشف مشكلات تستحق العرض في هذه المراجعة." : "No issues worth surfacing were found in this audit."}</div> : <div className="grid gap-3">{menuQa.issues.map((issue, index) => <article key={`${issue.key}-${index}`} className="rounded-xl border border-line p-4"><div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-medium">{lang === "ar" ? issue.titleAr : issue.titleEn}</h2><span className="rounded-full bg-sand px-2.5 py-1 text-[11px]">{lang === "en" ? issue.severity : issue.severity === "high" ? "عالية" : issue.severity === "medium" ? "متوسطة" : "منخفضة"}</span></div>{issue.productNameAr ? <p className="mt-1 text-xs text-accent">{issue.productNameAr}</p> : null}<p className="mt-2 text-sm leading-6">{lang === "ar" ? issue.detailsAr : issue.detailsEn}</p><p className="mt-2 text-xs leading-5 text-muted">{lang === "ar" ? "الإجراء المقترح: " : "Recommended action: "}{lang === "ar" ? issue.recommendationAr : issue.recommendationEn}</p></article>)}</div>}<p className="text-[11px] leading-5 text-muted">{lang === "ar" ? "هذه مراجعة جودة محتوى مبنية على بيانات القائمة المحفوظة وليست شهادة سلامة غذائية." : "This is a content-quality review of saved menu data, not a food-safety certification."}</p></div> : null}
+        </section>
+      </div></Sheet> : null}
     </>
   );
 }

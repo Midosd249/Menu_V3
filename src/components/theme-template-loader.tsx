@@ -15,7 +15,7 @@ const SignalTableTemplate = lazy(() =>
 );
 const BakeryDessertTemplate = lazy(() =>
   import("@/components/templates/bakery-dessert").then(({ BakeryDessertTemplate }) => ({
-    default: ({ menu }: ThemeTemplateProps) => <BakeryDessertTemplate menu={menu} />,
+    default: ({ menu, preview }: ThemeTemplateProps) => <BakeryDessertTemplate menu={menu} preview={preview} />,
   })),
 );
 const FineDiningHospitalityTemplate = lazy(() =>

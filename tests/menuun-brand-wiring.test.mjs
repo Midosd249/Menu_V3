@@ -18,8 +18,10 @@ test("Menuun runtime brand assets are wired to the platform chrome", () => {
   assert.ok(root.includes("Menuun"));
   assert.ok(root.includes('href: "/favicon.svg"'));
   assert.ok(!root.includes("__grok/icon-180.png"));
-  assert.ok(home.includes("MenuunLogo"));
-  assert.ok(home.includes("lang={lang}"));
+  const header = read("src/components/marketing-header.tsx");
+  assert.ok(home.includes("MarketingHeader"));
+  assert.ok(header.includes("MenuunLogo"));
+  assert.ok(header.includes("lang={lang}"));
   assert.ok(!home.includes("Menu V3"));
   assert.ok(footer.includes("MenuunLogo"));
   assert.ok(footer.includes("ahmed.mohamed@menuun.com"));

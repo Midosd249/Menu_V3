@@ -50,12 +50,19 @@ export function StudioCustomersWorkspace() {
     return <div className="mx-auto w-full max-w-6xl"><LoadingState label={isAr ? "جارٍ تحميل بيانات العملاء…" : "Loading customer data…"} /></div>;
   }
 
+  if (state.status === "error" && state.code === "forbidden" && (snapshot.role === "owner" || snapshot.role === "admin")) {
+    // The Studio snapshot says this user owns/manages the business, so a
+    // permission lock would contradict the rest of Studio. Show an honest
+    // empty state (no invented guest numbers) with a retry instead.
+    return <div className="mx-auto grid w-full max-w-6xl gap-4"><EmptyState title={isAr ? "لا توجد بيانات ضيوف معروضة حالياً" : "No guest data to show yet"} body={isAr ? "تظهر ملفات الضيوف وإشارات الاحتفاظ هنا بعد تسجيل طلبات فعلية باسم ضيوف معروفين. لم نعرض أي أرقام لأن بيانات الضيوف غير متاحة في هذا النطاق حالياً." : "Guest profiles and retention signals appear here after real orders from known guests are recorded. No numbers are shown because guest data is not available in this scope right now."} /><div><Button type="button" variant="outline" className="min-h-11" onClick={() => void load(true)} disabled={refreshing}>{isAr ? "إعادة المحاولة" : "Retry"}</Button></div></div>;
+  }
+
   if (state.status === "error" && state.code === "forbidden") {
     return <div className="mx-auto w-full max-w-6xl"><PermissionDeniedState title={isAr ? "بيانات العملاء محمية بالصلاحيات" : "Customer data is permission-protected"} message={state.message} /></div>;
   }
 
   if (state.status === "error") {
-    return <div className="mx-auto w-full max-w-6xl"><ErrorState title={isAr ? "تعذر تحميل مساحة العملاء" : "Customers Workspace could not load"} message={state.message} action={<Button type="button" variant="outline" onClick={() => void load(true)} disabled={refreshing}>{isAr ? "إعادة المحاولة" : "Retry"}</Button>} /></div>;
+    return <div className="mx-auto w-full max-w-6xl"><ErrorState title={isAr ? "تعذر تحميل مساحة العملاء" : "Customers Workspace could not load"} message={state.message} action={<Button type="button" variant="outline" className="min-h-11" onClick={() => void load(true)} disabled={refreshing}>{isAr ? "إعادة المحاولة" : "Retry"}</Button>} /></div>;
   }
 
   const d = state.data;
@@ -77,7 +84,7 @@ export function StudioCustomersWorkspace() {
         eyebrow={isAr ? "مساحة العملاء" : "Customers Workspace"}
         title={isAr ? "العملاء والضيوف" : "Customers & Guests"}
         description={isAr ? "مساحة تشغيلية لفهم الضيوف المعروفين للنظام، إشارات العلاقات المتاحة، وما يمكن استخدامه فعليًا — دون تحويلها إلى CRM وهمي أو تسويق آلي." : "An operational view of known guests, available relationship signals, and supported actions — without inventing CRM or marketing capabilities."}
-        actions={<Button type="button" variant="outline" onClick={() => void load(true)} disabled={refreshing} aria-label={isAr ? "تحديث بيانات العملاء" : "Refresh customer data"}><RefreshCw className={refreshing ? "size-4 animate-spin" : "size-4"} aria-hidden="true" />{isAr ? "تحديث" : "Refresh"}</Button>}
+        actions={<Button type="button" variant="outline" className="min-h-11" onClick={() => void load(true)} disabled={refreshing} aria-label={isAr ? "تحديث بيانات العملاء" : "Refresh customer data"}><RefreshCw className={refreshing ? "size-4 animate-spin" : "size-4"} aria-hidden="true" />{isAr ? "تحديث" : "Refresh"}</Button>}
       />
 
       <section aria-labelledby="customers-overview-heading" className="grid gap-3">
@@ -94,7 +101,7 @@ export function StudioCustomersWorkspace() {
       <section aria-labelledby="customer-signals-heading" className="grid gap-3">
         <SectionHeader title={<span id="customer-signals-heading">{isAr ? "إشارات تحتاج فهمًا" : "Signals that need interpretation"}</span>} description={isAr ? "نعرض ما يسجله المصدر الحالي فقط؛ لا نحول العدد إلى حالة أو توصية غير مدعومة." : "Only recorded source signals are shown; counts are not turned into unsupported status or recommendations."} />
         <div className="grid gap-3 md:grid-cols-2">
-          <InsightCard title={isAr ? "الملاحظات والتقييمات" : "Feedback & ratings"} body={hasFeedback ? (isAr ? `${number(d.feedbackCount)} سجل ملاحظات${d.averageRating == null ? "" : `، ومتوسط التقييم ${d.averageRating.toFixed(1)}/5`}. حالة المراجعة التفصيلية غير متاحة في هذا الملخص.` : `${number(d.feedbackCount)} feedback records${d.averageRating == null ? "" : `, with a ${d.averageRating.toFixed(1)}/5 average`}. Detailed review status is not exposed by this overview.`) : (isAr ? "لا توجد سجلات ملاحظات في النطاق الحالي." : "No feedback records exist in the current scope.")} meta={<StatusBadge status={hasFeedback ? "info" : "neutral"}>{hasFeedback ? (isAr ? "بيانات حقيقية" : "Real data") : (isAr ? "لا توجد بيانات" : "No data")}</StatusBadge>} tone={hasFeedback ? "info" : "neutral"} />
+          <InsightCard title={isAr ? "الملاحظات والتقييمات" : "Feedback & ratings"} body={hasFeedback ? (isAr ? `${number(d.feedbackCount)} سجل ملاحظات${d.averageRating == null ? "" : `، ومتوسط التقييم ${d.averageRating.toFixed(1)} من 5`}. حالة المراجعة التفصيلية غير متاحة في هذا الملخص.` : `${number(d.feedbackCount)} feedback records${d.averageRating == null ? "" : `, with a ${d.averageRating.toFixed(1)}/5 average`}. Detailed review status is not exposed by this overview.`) : (isAr ? "لا توجد سجلات ملاحظات في النطاق الحالي." : "No feedback records exist in the current scope.")} meta={<StatusBadge status={hasFeedback ? "info" : "neutral"}>{hasFeedback ? (isAr ? "بيانات حقيقية" : "Real data") : (isAr ? "لا توجد بيانات" : "No data")}</StatusBadge>} tone={hasFeedback ? "info" : "neutral"} />
           <InsightCard title={isAr ? "الاحتفاظ" : "Retention"} body={d.evidence === "verified" ? (isAr ? "حجم بيانات الضيوف الحالي يسمح بقراءة وصفية ضمن النطاق المتاح. لا توجد هنا ادعاءات تنبؤية أو درجة تسرّب." : "The current guest-data volume supports a descriptive interpretation within scope. No predictive claim or churn score is presented.") : (isAr ? "الأدلة الحالية غير كافية لتفسير قوي للاحتفاظ. لا يتم اختراع معدل احتفاظ أو تحليل مجموعات." : "Current evidence is insufficient for a strong retention interpretation. No retention rate or cohort is invented.")} meta={<StatusBadge status={d.evidence === "verified" ? "success" : "warning"}>{d.evidence === "verified" ? (isAr ? "دليل موثوق ضمن النطاق" : "Verified within scope") : (isAr ? "يحتاج مراجعة" : "Needs review")}</StatusBadge>} tone={d.evidence === "verified" ? "success" : "warning"} />
         </div>
       </section>

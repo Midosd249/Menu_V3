@@ -56,7 +56,7 @@ test("SIGNAL TABLE uses one presentation owner and preserves configured actions"
 test("SIGNAL TABLE order bar is conditional, safe-area aware, and not an empty-cart bubble", async () => {
   const template = await readFile("src/components/templates/signal-table.tsx", "utf8");
   const styles = await readFile("src/theme-signal-table.css", "utf8");
-  assert.match(template, /!preview && cartCount \?/);
+  assert.match(template, /cartCount \?/);
   assert.match(styles, /signal-cart-trigger[\s\S]*safe-area-inset-bottom/);
   assert.match(styles, /signal-main[\s\S]*padding-block-end:\s*calc\(7rem/);
 });

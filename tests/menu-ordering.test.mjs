@@ -91,7 +91,7 @@ test("item-internal ordering is tenant-scoped and public queries use saved sort 
   const publicView = await readFile("src/components/public-menu.tsx", "utf8");
   assert.match(publicView, /const publicPricing =/);
   assert.match(publicView, /data-public-offer/);
-  assert.match(publicView, /Buy 1 Get 1 Free/);
+  assert.match(publicView, /Second free/);
   assert.match(publicView, /offer=\{menu\.productOffers\?\.\[selected\.id\]\}/);
 });
 

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Flash } from "@/components/state-panel";
+import { Flash, Sheet } from "@/components/state-panel";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
 import { useLang } from "@/lib/lang";
@@ -20,12 +20,16 @@ function AccountSecurity({ lang }: { lang: "ar" | "en" }) {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  async function requestClosure(event: React.FormEvent<HTMLFormElement>) {
+  const [confirmClosure, setConfirmClosure] = useState(false);
+
+  function requestClosure(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
-    const form = new FormData(event.currentTarget);
-    const password = String(form.get("password") || "");
-    if (!window.confirm(lang === "ar" ? "سيتم بدء حذف حسابك بشكل نهائي. هل تريد المتابعة؟" : "This starts permanent account deletion. Continue?")) return;
+    setConfirmClosure(true);
+  }
+
+  async function confirmClosureNow() {
+    setConfirmClosure(false);
     setBusy(true); setError(""); setMessage("");
     try {
       const result = await authClient.deleteUser({ callbackURL: "/login?mode=signup" });
@@ -43,8 +47,9 @@ function AccountSecurity({ lang }: { lang: "ar" | "en" }) {
       <Field label={lang === "ar" ? "كلمة المرور (إن كانت لديك)" : "Password (if you have one)"}><Input name="password" type="password" autoComplete="current-password" /></Field>
       {message ? <p className="text-sm text-ink-soft" role="status">{message}</p> : null}
       {error ? <p className="text-sm text-bad" role="alert">{error}</p> : null}
-      <Button type="submit" disabled={busy} variant="outline">{busy ? (lang === "ar" ? "جارٍ المعالجة…" : "Processing…") : (lang === "ar" ? "حذف الحساب" : "Delete account")}</Button>
+      <Button type="submit" disabled={busy} variant="outline" className="min-h-11">{busy ? (lang === "ar" ? "جارٍ المعالجة…" : "Processing…") : (lang === "ar" ? "حذف الحساب" : "Delete account")}</Button>
     </form>
+    {confirmClosure ? <Sheet title={lang === "ar" ? "حذف الحساب نهائياً؟" : "Delete account permanently?"} onClose={() => setConfirmClosure(false)}><div className="grid gap-4"><p className="text-sm leading-6 text-muted">{lang === "ar" ? "سيتم بدء حذف حسابك بشكل نهائي وإرسال رسالة تأكيد إلى بريدك الإلكتروني. لا يمكن التراجع بعد إكمال العملية من الرابط." : "Permanent account deletion will start and a confirmation email will be sent. It cannot be undone after completing the process from the link."}</p><div className="flex flex-wrap gap-2"><Button type="button" variant="danger" className="min-h-11" disabled={busy} onClick={() => void confirmClosureNow()}>{lang === "ar" ? "بدء حذف الحساب" : "Start account deletion"}</Button><Button type="button" variant="outline" className="min-h-11" onClick={() => setConfirmClosure(false)}>{lang === "ar" ? "إلغاء" : "Cancel"}</Button></div></div></Sheet> : null}
   </section>;
 }
 
@@ -57,6 +62,7 @@ function SettingsPage() {
   const completion = deriveMenuCompletion(snapshot);
   const [copied, setCopied] = useState(false);
   const [justPublished, setJustPublished] = useState(false);
+  const [confirmUnpublish, setConfirmUnpublish] = useState(false);
   const absolutePublicUrl = typeof window !== "undefined" ? `${window.location.origin}${publicHref}` : publicHref;
 
   return (
@@ -101,11 +107,9 @@ function SettingsPage() {
             disabled={flash.busy || (!tenant.isPublished && !completion.publishReady)}
             aria-describedby={!tenant.isPublished && !completion.publishReady ? "publish-blocked-hint" : undefined}
             onClick={() => {
-              if (tenant.isPublished && !window.confirm(lang === "ar" ? "سيختفي المنيو عن الضيوف فوراً ولن تعمل روابط QR حتى تعيد النشر. إلغاء النشر؟" : "Guests will no longer see the menu and QR links will stop working until you republish. Unpublish?")) return;
-              const publishing = !tenant.isPublished;
-              void flash.run(() => updateTenant({ data: { isPublished: publishing } })).then((ok) => {
-                if (ok && publishing) setJustPublished(true);
-                if (ok && !publishing) setJustPublished(false);
+              if (tenant.isPublished) { setConfirmUnpublish(true); return; }
+              void flash.run(() => updateTenant({ data: { isPublished: true } })).then((ok) => {
+                if (ok) setJustPublished(true);
               });
             }}
           >
@@ -147,6 +151,7 @@ function SettingsPage() {
             </div>
           </div>
         ) : null}
+        {confirmUnpublish ? <Sheet title={lang === "ar" ? `إلغاء نشر ${tenant.nameAr}؟` : `Unpublish ${tenant.nameEn || tenant.nameAr}?`} onClose={() => setConfirmUnpublish(false)}><div className="grid gap-4"><p className="text-sm leading-6 text-muted">{lang === "ar" ? "سيختفي المنيو عن الضيوف فوراً ولن تعمل روابط QR المطبوعة حتى تعيد النشر. بيانات القائمة والأصناف تبقى محفوظة." : "Guests will no longer see the menu and printed QR links will stop working until you republish. Your menu data and items stay saved."}</p><div className="flex flex-wrap gap-2"><Button type="button" variant="danger" className="min-h-11" disabled={flash.busy} onClick={() => { setConfirmUnpublish(false); void flash.run(() => updateTenant({ data: { isPublished: false } })).then((ok) => { if (ok) setJustPublished(false); }); }}>{lang === "ar" ? "إلغاء النشر" : "Unpublish"}</Button><Button type="button" variant="outline" className="min-h-11" onClick={() => setConfirmUnpublish(false)}>{lang === "ar" ? "إبقاء النشر" : "Keep published"}</Button></div></div></Sheet> : null}
         {!tenant.isPublished && !completion.publishReady ? <p id="publish-blocked-hint" className="text-xs text-muted">{lang === "ar" ? "زر النشر معطّل حتى يكتمل تصنيف واحد وصنف متاح واحد على الأقل." : "Publish stays disabled until you have at least one category and one available item."}</p> : null}
       </section>
 

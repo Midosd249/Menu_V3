@@ -94,15 +94,15 @@ function BranchesPage() {
                 </div>
                 <div className="mt-2 grid gap-1 text-sm text-muted sm:grid-cols-2 sm:gap-x-5">
                   {branch.addressAr || branch.addressEn ? <span className="inline-flex min-w-0 items-center gap-2"><MapPin className="size-3.5 shrink-0" />{branch.addressAr || branch.addressEn}</span> : null}
-                  {branch.phone ? <span className="inline-flex items-center gap-2"><Phone className="size-3.5 shrink-0" />{branch.phone}</span> : null}
+                  {branch.phone ? <span className="inline-flex items-center gap-2"><Phone className="size-3.5 shrink-0" /><span dir="ltr">{branch.phone}</span></span> : null}
                 </div>
               </div>
               <div className="flex shrink-0 gap-2">
-                <Button type="button" size="sm" variant="outline" onClick={() => void openEdit(branch)}>
+                <Button type="button" size="sm" variant="outline" className="min-h-11" onClick={() => void openEdit(branch)}>
                   {lang === "ar" ? "إدارة الفرع" : "Manage branch"}
                 </Button>
                 {snapshot.branches.length > 1 ? (
-                  <Button type="button" size="sm" variant="ghost" onClick={() => setPendingId(branch.id)}>
+                  <Button type="button" size="sm" variant="ghost" className="min-h-11" onClick={() => setPendingId(branch.id)}>
                     {t(copyText.studio.delete, lang)}
                   </Button>
                 ) : null}
@@ -237,13 +237,13 @@ function BranchForm({
                 <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
                   <div>
                     <p className="font-medium">{weekdayLabel(hour.weekday, lang)}</p>
-                    <p className="mt-0.5 text-xs text-muted">{hour.isClosed ? (lang === "ar" ? "لا يستقبل العملاء" : "Closed") : `${formatTime(hour.opensAt)} – ${formatTime(hour.closesAt)}`}</p>
+                    <p className="mt-0.5 text-xs text-muted">{hour.isClosed ? (lang === "ar" ? "لا يستقبل العملاء" : "Closed") : `${formatTime(hour.opensAt, lang)} – ${formatTime(hour.closesAt, lang)}`}</p>
                   </div>
                   <div className="flex rounded-xl border border-line bg-paper p-1" role="group" aria-label={weekdayLabel(hour.weekday, lang)}>
-                    <button type="button" aria-pressed={!hour.isClosed} onClick={() => setHour(hour.weekday, { isClosed: false })} className={`min-h-9 rounded-lg px-3 text-xs font-medium ${!hour.isClosed ? "bg-ink text-paper" : "text-muted hover:bg-sand"}`}>
+                    <button type="button" aria-pressed={!hour.isClosed} onClick={() => setHour(hour.weekday, { isClosed: false })} className={`min-h-11 rounded-lg px-3 text-xs font-medium ${!hour.isClosed ? "bg-ink text-paper" : "text-muted hover:bg-sand"}`}>
                       {lang === "ar" ? "مفتوح" : "Open"}
                     </button>
-                    <button type="button" aria-pressed={hour.isClosed} onClick={() => setHour(hour.weekday, { isClosed: true })} className={`min-h-9 rounded-lg px-3 text-xs font-medium ${hour.isClosed ? "bg-ink text-paper" : "text-muted hover:bg-sand"}`}>
+                    <button type="button" aria-pressed={hour.isClosed} onClick={() => setHour(hour.weekday, { isClosed: true })} className={`min-h-11 rounded-lg px-3 text-xs font-medium ${hour.isClosed ? "bg-ink text-paper" : "text-muted hover:bg-sand"}`}>
                       {lang === "ar" ? "مغلق" : "Closed"}
                     </button>
                   </div>
@@ -252,15 +252,15 @@ function BranchForm({
                 <div className="grid grid-cols-2 gap-2 sm:w-64">
                   <label className="grid gap-1 text-[11px] text-muted">
                     <span>{lang === "ar" ? "يفتح" : "Opens"}</span>
-                    <Input type="time" className="h-10" disabled={hour.isClosed} value={hour.opensAt ?? "07:00"} onChange={(e) => setHour(hour.weekday, { opensAt: e.target.value })} />
+                    <Input type="time" className="h-11" dir="ltr" disabled={hour.isClosed} value={hour.opensAt ?? "07:00"} onChange={(e) => setHour(hour.weekday, { opensAt: e.target.value })} />
                   </label>
                   <label className="grid gap-1 text-[11px] text-muted">
                     <span>{lang === "ar" ? "يغلق" : "Closes"}</span>
-                    <Input type="time" className="h-10" disabled={hour.isClosed} value={hour.closesAt ?? "00:00"} onChange={(e) => setHour(hour.weekday, { closesAt: e.target.value })} />
+                    <Input type="time" className="h-11" dir="ltr" disabled={hour.isClosed} value={hour.closesAt ?? "00:00"} onChange={(e) => setHour(hour.weekday, { closesAt: e.target.value })} />
                   </label>
                 </div>
 
-                <button type="button" onClick={() => copyHours(hour)} className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-line px-3 text-xs font-medium hover:bg-sand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink" title={lang === "ar" ? "نسخ هذه الساعات إلى بقية الأيام" : "Copy these hours to the other days"}>
+                <button type="button" onClick={() => copyHours(hour)} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-line px-3 text-xs font-medium hover:bg-sand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink" title={lang === "ar" ? "نسخ هذه الساعات إلى بقية الأيام" : "Copy these hours to the other days"}>
                   <Copy className="size-3.5" />
                   <span>{lang === "ar" ? "تطبيق على الكل" : "Apply to all"}</span>
                 </button>
@@ -278,11 +278,11 @@ function BranchForm({
   );
 }
 
-function formatTime(value: string | null | undefined) {
+function formatTime(value: string | null | undefined, lang: "ar" | "en") {
   if (!value) return "—";
   const [hour, minute] = value.split(":").map(Number);
   if (!Number.isFinite(hour) || !Number.isFinite(minute)) return value;
-  const suffix = hour >= 12 ? "PM" : "AM";
+  const suffix = lang === "ar" ? (hour >= 12 ? "م" : "ص") : hour >= 12 ? "PM" : "AM";
   const normalized = hour % 12 || 12;
   return `${normalized}:${String(minute).padStart(2, "0")} ${suffix}`;
 }

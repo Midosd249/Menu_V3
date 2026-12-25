@@ -66,7 +66,7 @@ test("public header logos are decorative inside named links", async () => {
     "src/routes/privacy.tsx",
   ]) {
     const src = await read(file);
-    assert.match(src, /<MenuunLogo lang=\{lang\} decorative/, file);
+    assert.match(src, /<MenuunLogo lang=\{lang\} decorative|<MarketingHeader/, file);
   }
 });
 

@@ -11,7 +11,7 @@ export function MarketingFooter() {
   const { lang } = useLang();
   const ar = lang === "ar";
   const year = new Date().getFullYear();
-  const linkClass = "min-h-10 py-2 text-sm text-[#fff7ed]/75 transition-colors hover:text-[#e0bd78] focus-visible:text-[#e0bd78]";
+  const linkClass = "inline-flex min-h-11 items-center py-2 text-sm text-[#fff7ed]/75 transition-colors hover:text-[#e0bd78] focus-visible:text-[#e0bd78]";
   const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}`;
 
   return (
@@ -19,7 +19,7 @@ export function MarketingFooter() {
       <div className="mx-auto max-w-7xl">
         <div className="grid gap-10 lg:grid-cols-[1.25fr_repeat(2,minmax(0,1fr))] lg:gap-12">
           <div className="max-w-sm">
-            <Link to="/" className="inline-flex min-h-10 items-center rounded-xl border border-[#e8e5dd] bg-[#fffdf8] px-3 py-1.5" aria-label="Menuun">
+            <Link to="/" className="inline-flex min-h-11 items-center rounded-xl border border-[#e8e5dd] bg-[#fffdf8] px-3 py-1.5" aria-label="Menuun">
               <MenuunLogo lang={lang} className="h-11 w-auto max-w-full" />
             </Link>
             <p className="mt-4 max-w-xs text-sm leading-7 text-[#fff7ed]/70">
@@ -46,7 +46,7 @@ export function MarketingFooter() {
         </div>
         <div className="mt-12 flex flex-col gap-4 border-t border-[#245e53] pt-5 text-xs text-[#fff7ed]/55 sm:flex-row sm:items-center sm:justify-between">
           <p>{ar ? `© ${year} Menuun. جميع الحقوق محفوظة.` : `© ${year} Menuun. All rights reserved.`}</p>
-          <LangToggle />
+          <LangToggle className="h-11 w-fit shrink-0 [&>button]:h-10" />
         </div>
       </div>
     </footer>

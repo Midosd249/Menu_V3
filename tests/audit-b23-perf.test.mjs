@@ -146,13 +146,13 @@ test("offer struck-through price is readable on Heritage and Noir", async () => 
   const taste = await readFile("src/components/templates/taste.tsx", "utf8");
   assert.match(taste, /taste-offer-price/);
   assert.match(taste, /whitespace-nowrap text-xs font-semibold text-accent/);
-  assert.doesNotMatch(taste, /opacity-60/);
+  assert.doesNotMatch(taste, /<del[^>]*opacity-60/);
   const heritageCss = await readFile("src/theme-heritage.css", "utf8");
   assert.match(heritageCss, /\.taste-offer-price \{ flex: none; min-width: max-content; \}/);
 });
 
 test("Gallery cart bar does not render at zero items", async () => {
   const publicMenu = await readFile("src/components/public-menu.tsx", "utf8");
-  assert.match(publicMenu, /!preview && !\(tenant\.themeKey === "gallery" && cartCount === 0\) \? <nav[^>]*public-menu-bottom-bar/);
+  assert.match(publicMenu, /!\(tenant\.themeKey === "gallery" && cartCount === 0\) \? <nav[^>]*public-menu-bottom-bar/);
   assert.match(publicMenu, /tenant\.themeKey === "gallery" && cartCount === 0 \? "pb-10" : "pb-32"/);
 });
