@@ -27,3 +27,36 @@
   font-family: var(--menu-body-font, var(--font-sans));
   font-weight: var(--menu-body-weight, 400);
 }
+
+/* Batch C unified theme behavior: category/branch scroll indicator.
+   The inline-end edge fades so a clipped chip reads as "more to scroll";
+   end padding lets the last chip scroll clear of the fade. */
+.menu-scroll-fade {
+  padding-inline-end: 2.5rem;
+  -webkit-mask-image: linear-gradient(to right, black calc(100% - 2.5rem), transparent);
+  mask-image: linear-gradient(to right, black calc(100% - 2.5rem), transparent);
+}
+[dir="rtl"] .menu-scroll-fade {
+  -webkit-mask-image: linear-gradient(to left, black calc(100% - 2.5rem), transparent);
+  mask-image: linear-gradient(to left, black calc(100% - 2.5rem), transparent);
+}
+@media (max-width: 639px) {
+  .menu-scroll-fade-mobile {
+    -webkit-mask-image: linear-gradient(to right, black calc(100% - 2.5rem), transparent);
+    mask-image: linear-gradient(to right, black calc(100% - 2.5rem), transparent);
+  }
+  [dir="rtl"] .menu-scroll-fade-mobile {
+    -webkit-mask-image: linear-gradient(to left, black calc(100% - 2.5rem), transparent);
+    mask-image: linear-gradient(to left, black calc(100% - 2.5rem), transparent);
+  }
+}
+
+/* A disabled action must look disabled in every theme. */
+.menu-public-shell button:disabled,
+.taste-page button:disabled {
+  cursor: not-allowed;
+}
+.menu-public-shell button[aria-disabled="true"],
+.taste-page button[aria-disabled="true"] {
+  filter: saturate(0.5);
+}

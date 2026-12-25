@@ -173,7 +173,10 @@ test("platform chrome toggle is present on Studio, marketing, auth, pricing and 
     "../src/routes/privacy.tsx",
   ]) {
     const source = await readFile(new URL(path, import.meta.url), "utf8");
-    assert.match(source, /ThemeToggle/, `${path} must expose the platform theme toggle`);
-    assert.match(source, /data-platform-chrome/, `${path} must opt into platform theme tokens`);
+    const header = source.includes("MarketingHeader")
+      ? await readFile(new URL("../src/components/marketing-header.tsx", import.meta.url), "utf8")
+      : "";
+    assert.match(source + header, /ThemeToggle/, `${path} must expose the platform theme toggle`);
+    assert.match(source + header, /data-platform-chrome/, `${path} must opt into platform theme tokens`);
   }
 });

@@ -57,9 +57,12 @@ test("homepage exposes canonical pricing and direct self-serve signup", () => {
 });
 
 test("homepage keeps a stable login entrypoint for both anonymous and authenticated visitors", () => {
-  assert.match(home, /<Button asChild size="sm" variant="ghost">\s*<Link to="\/login">\s*\{lang === "ar" \? "دخول" : "Sign in"\}\s*<\/Link>\s*<\/Button>/);
-  // Batch B: header also sells signup, not only sign-in.
-  assert.match(home, /<Link to="\/login" search=\{\{ mode: "signup" \} as never\}>\{lang === "ar" \? "ابدأ مجانًا" : "Start free"\}<\/Link>/);
+  // Batch A (visual): one shared MarketingHeader carries sign-in + signup
+  // on home/pricing/themes/login instead of four divergent headers.
+  const header = read("src/components/marketing-header.tsx");
+  assert.match(home, /<MarketingHeader anchorLinks=\{navItems\} \/>/);
+  assert.match(header, /<Link\s+to="\/login"\s+className="hidden min-h-11[\s\S]*?\{ar \? "دخول" : "Sign in"\}/);
+  assert.match(header, /search=\{\{ mode: "signup" \} as never\}[\s\S]*?\{ar \? "ابدأ مجانًا" : "Start free"\}/);
   assert.doesNotMatch(home, /<SignedIn>|<SignedOut>/);
   assert.doesNotMatch(home, /<Link to="\/studio">\{lang === "ar" \? "الاستوديو" : "Studio"\}<\/Link>/);
 });
@@ -111,7 +114,7 @@ test("shared marketing footer uses a high-contrast branded surface and real bili
   assert.match(footer, /to="\/pricing"/);
   assert.match(footer, /to="\/login"/);
   assert.match(footer, /to="\/themes\/preview"/);
-  assert.match(footer, /<LangToggle \/>/);
+  assert.match(footer, /<LangToggle className="h-11 w-fit/);
   assert.doesNotMatch(footer, /من نحن|About/);
   assert.match(footer, /تواصل معنا|Contact/);
   assert.ok(footer.includes("ahmed.mohamed@menuun.com"));
@@ -248,7 +251,8 @@ test("pricing uses a trial-first signup path for every plan without upfront upgr
   const pricing = read("src/routes/pricing.tsx");
   assert.match(pricing, /14 يومًا/);
   assert.match(pricing, /بعدها يمكنك الاستمرار في المجاني/);
-  assert.match(pricing, /<Link to="\/login" search=\{\{ mode: "signup" \} as never\}/);
+  assert.match(pricing, /<MarketingHeader \/>/);
+  assert.match(read("src/components/marketing-header.tsx"), /search=\{\{ mode: "signup" \} as never\}/);
   assert.match(pricing, /Start free · Try for 14 days/);
   assert.doesNotMatch(pricing, /requestUpgradeUrl|اطلب الترقية عبر واتساب|Request upgrade on WhatsApp/);
   assert.doesNotMatch(pricing, /target="_blank" rel="noopener noreferrer"/);

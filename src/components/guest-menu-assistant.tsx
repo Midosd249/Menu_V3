@@ -12,9 +12,21 @@ const baseSuggestions = {
   en: ["What do you recommend?", "What is available?", "What are the lighter options?"],
 };
 
+const DISMISSED_KEY = "menuun.assistant.dismissed";
+
 export function GuestMenuAssistant({ menu }: { menu: PublicMenu }) {
   const { lang } = useLang();
   const [open, setOpen] = useState(false);
+  // The floating pill used to cover item names/prices with no way out.
+  // Guests can dismiss it for the session; a bottom spacer (below) also
+  // keeps the last menu content scrollable clear of it.
+  const [dismissed, setDismissed] = useState(() => {
+    try { return window.sessionStorage.getItem(DISMISSED_KEY) === "1"; } catch { return false; }
+  });
+  const dismiss = () => {
+    setDismissed(true);
+    try { window.sessionStorage.setItem(DISMISSED_KEY, "1"); } catch { /* session-only dismissal still applies */ }
+  };
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState<{ ar: string; en: string; productIds: string[] } | null>(null);
   const [error, setError] = useState("");
@@ -102,23 +114,37 @@ export function GuestMenuAssistant({ menu }: { menu: PublicMenu }) {
     }
   }
 
+  if (dismissed) return null;
+
   return (
     <>
-      <Button
-        ref={triggerRef}
-        type="button"
-        size="default"
-        variant="solid"
-        aria-label={lang === "ar" ? "اسأل عن القائمة" : "Ask about the menu"}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        data-public-menu-assistant-launcher="true"
-        onClick={() => { setOpen(true); setError(""); }}
-        className="fixed bottom-[calc(7rem+env(safe-area-inset-bottom))] start-4 z-[45] min-h-11 rounded-full px-4 shadow-lg sm:bottom-6"
-      >
-        <Sparkles aria-hidden="true" />
-        {lang === "ar" ? "اسأل عن القائمة" : "Ask the menu"}
-      </Button>
+      {/* Bottom clearance so the pill never sits on the last items. */}
+      <div aria-hidden="true" className="h-28 sm:h-24" />
+      <div className="fixed bottom-[calc(7rem+env(safe-area-inset-bottom))] start-4 z-[45] flex items-center rounded-full bg-ink shadow-lg sm:bottom-6">
+        <Button
+          ref={triggerRef}
+          type="button"
+          size="default"
+          variant="solid"
+          aria-label={lang === "ar" ? "اسأل عن القائمة" : "Ask about the menu"}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          data-public-menu-assistant-launcher="true"
+          onClick={() => { setOpen(true); setError(""); }}
+          className="min-h-11 rounded-full ps-3.5 pe-2 text-[13px] shadow-none"
+        >
+          <Sparkles aria-hidden="true" />
+          {lang === "ar" ? "اسأل عن القائمة" : "Ask the menu"}
+        </Button>
+        <button
+          type="button"
+          aria-label={lang === "ar" ? "إخفاء زر مساعد القائمة" : "Hide the menu assistant button"}
+          onClick={dismiss}
+          className="grid size-11 shrink-0 place-items-center rounded-full text-paper/80 transition-colors hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper"
+        >
+          <X aria-hidden="true" className="size-4" />
+        </button>
+      </div>
 
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center p-3 sm:items-center sm:p-6" role="presentation">
@@ -148,7 +174,7 @@ export function GuestMenuAssistant({ menu }: { menu: PublicMenu }) {
                 <div className="space-y-3">
                   <p className="text-sm leading-6 text-muted">{lang === "ar" ? "اسأل عن الأصناف أو الأسعار أو ما هو متاح. إذا لم تكن المعلومة موجودة في القائمة، سيخبرك المساعد بذلك." : "Ask about items, prices, or availability. If the menu does not contain the information, the assistant will say so."}</p>
                   <div className="flex flex-wrap gap-2">
-                    {suggestions[lang].map((item) => <button key={item} type="button" onClick={() => void ask(item)} className="rounded-full border border-line px-3 py-2 text-sm text-ink hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{item}</button>)}
+                    {suggestions[lang].map((item) => <button key={item} type="button" onClick={() => void ask(item)} className="inline-flex min-h-11 items-center rounded-full border border-line px-3.5 py-2 text-sm text-ink hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{item}</button>)}
                   </div>
                 </div>
               )}

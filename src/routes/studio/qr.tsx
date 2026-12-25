@@ -115,7 +115,7 @@ function QrPage() {
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <label className="flex min-h-10 items-center gap-2 rounded-xl border border-line bg-paper px-3 text-sm">
+                    <label className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-paper px-3 text-sm">
                       <span className="text-muted">{lang === "ar" ? "عدد الرموز" : "Copies"}</span>
                       <input
                         type="number"
@@ -124,7 +124,7 @@ function QrPage() {
                         step={1}
                         value={copies}
                         onChange={(event) => setCopies(b.id, Number(event.target.value))}
-                        className="h-8 w-16 rounded-lg border border-line bg-paper px-2 text-center text-sm"
+                        className="h-11 w-16 rounded-lg border border-line bg-paper px-2 text-center text-sm" dir="ltr"
                         aria-label={lang === "ar" ? "عدد رموز QR" : "QR copy count"}
                       />
                     </label>
@@ -142,15 +142,13 @@ function QrPage() {
                   </p>
                 </div>
 
-                <div className="grid gap-3 border-t border-line pt-4">
-                  <div>
-                    <p className="text-sm font-semibold">{lang === "ar" ? "معاينة الثيمات خارجياً" : "External theme previews"}</p>
-                    <p className="mt-1 text-xs leading-5 text-muted">
-                      {lang === "ar"
-                        ? "كل رمز يفتح نفس بيانات الفرع بهذا التصميم فقط، بدون تغيير الثيم المنشور وبدون اشتراط باقة مدفوعة."
-                        : "Each code opens the same branch data in that theme only, without changing the published theme or requiring Premium."}
-                    </p>
-                  </div>
+                <details className="grid gap-3 border-t border-line pt-4">
+                  <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">{lang === "ar" ? "معاينة الثيمات خارجياً (ليست للطباعة على الطاولات)" : "External theme previews (not for table printing)"}</summary>
+                  <p className="mt-1 text-xs leading-5 text-muted">
+                    {lang === "ar"
+                      ? "رمز الفرع أعلاه هو الرسمي للطباعة. رموز الثيمات للمعاينة فقط: كل رمز يفتح نفس بيانات الفرع بهذا التصميم فقط، بدون تغيير الثيم المنشور."
+                      : "The branch code above is the official one for printing. Theme codes are previews only: each opens the same branch data in that theme, without changing the published theme."}
+                  </p>
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                     {MENU_THEMES.map((theme) => {
                       const previewUrl = origin ? themePreviewUrl(origin, snapshot.tenant.slug, b.slug, theme.key) : "";
@@ -185,7 +183,7 @@ function QrPage() {
                       );
                     })}
                   </div>
-                </div>
+                </details>
               </li>
             );
           })}

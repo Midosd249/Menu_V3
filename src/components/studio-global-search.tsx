@@ -107,7 +107,7 @@ export function StudioGlobalSearch({
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label={lang === "ar" ? "إغلاق البحث" : "Close search"}
-                className="grid size-9 shrink-0 place-items-center rounded-lg hover:bg-sand"
+                className="grid size-11 shrink-0 place-items-center rounded-lg hover:bg-sand"
               >
                 <X className="size-4" aria-hidden="true" />
               </button>

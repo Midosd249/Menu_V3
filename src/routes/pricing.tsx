@@ -1,10 +1,8 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check, ArrowUpLeft, MessageCircle } from "lucide-react";
-import { LangToggle } from "@/components/lang-toggle";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { Check, ArrowUpLeft, ClipboardList, MessageCircle } from "lucide-react";
 import { MarketingFooter } from "@/components/marketing-footer";
-import { MenuunLogo } from "@/components/menuun-logo";
+import { MarketingHeader } from "@/components/marketing-header";
 import { useLang } from "@/lib/lang";
 import { COMMERCIAL_PLAN_FEATURES, COMMERCIAL_PLANS, getAnnualDiscountPercent, getCommercialPrice, type BillingInterval } from "@/lib/menu/commercial-catalog";
 import { MANAGED_SETUP_TURNAROUND_HOURS, managedSetupWhatsAppUrl } from "@/lib/menu/managed-setup";
@@ -34,12 +32,7 @@ function Pricing() {
   const [billingInterval, setBillingInterval] = useState<BillingInterval>("monthly");
   return (
     <div data-platform-chrome data-pricing-page className="min-h-dvh bg-paper text-ink">
-      <header className="sticky top-0 z-30 border-b border-line/70 bg-paper/90 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4">
-          <Link to="/" aria-label={lang === "ar" ? "Menuun — الصفحة الرئيسية" : "Menuun — home"}><MenuunLogo lang={lang} decorative className="h-9 w-auto sm:h-10" /></Link>
-          <div className="flex items-center gap-2"><ThemeToggle /><LangToggle /><Link to="/login" search={{ mode: "signup" } as never} className="inline-flex h-10 items-center rounded-xl bg-ink px-3 text-sm text-paper sm:px-4">{lang === "ar" ? "ابدأ الآن" : "Get started"}</Link></div>
-        </div>
-      </header>
+      <MarketingHeader />
 
       <main>
         <section className="mx-auto max-w-4xl px-5 pb-10 pt-14 text-center lg:pt-20">
@@ -119,7 +112,7 @@ function Pricing() {
                       : ["Clear photos or a file of your complete current menu with prices", "Your review and approval before publishing", "Anything beyond the menu you send — extra branches or later changes — is agreed in the quote before we start"]
                     ).map((item) => (
                       <li key={item} className="flex items-start gap-2">
-                        <Check className="mt-0.5 size-4 shrink-0 text-accent" />
+                        <ClipboardList className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
                         <span>{item}</span>
                       </li>
                     ))}
@@ -191,5 +184,5 @@ function Pricing() {
 }
 
 function Limit({ label, value, unlimited = false }: { label: string; value: number | null; unlimited?: boolean }) {
-  return <div className="flex items-center justify-between gap-3"><span className="text-muted">{label}</span><strong className="tabular">{unlimited ? ("∞") : value?.toLocaleString()}</strong></div>;
+  return <div className="flex items-center justify-between gap-3"><span className="text-muted">{label}</span><strong className="tabular">{unlimited ? ("∞") : value?.toLocaleString("en-US")}</strong></div>;
 }

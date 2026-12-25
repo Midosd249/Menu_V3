@@ -140,3 +140,6 @@ html[data-menu-theme="editorial"] .signal-categories .signal-offers-filter:focus
   html[data-menu-theme="editorial"] .signal-brand-row h1{font-size:clamp(2.6rem,4.5vw,4.25rem)}
   html[data-menu-theme="editorial"] .signal-category ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:2.5rem}
 }
+
+/* Batch C: sold-out rows fade like every other theme. */
+html[data-menu-theme="editorial"] .signal-product-card[data-unavailable="true"]{opacity:.6}

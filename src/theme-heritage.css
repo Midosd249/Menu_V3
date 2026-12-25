@@ -403,3 +403,8 @@ html[data-menu-theme="heritage"] .taste-page .taste-product-copy > p {
     grid-template-columns: minmax(0, 1fr) 8.5rem;
   }
 }
+
+/* Batch C: badge stack wrapper over the product image. */
+html[data-menu-theme="heritage"] .taste-product-media { grid-column: 1; position: relative; display: block; width: 100%; aspect-ratio: 4 / 3; }
+html[dir="rtl"][data-menu-theme="heritage"] .taste-product-media { grid-column: 2; }
+html[data-menu-theme="heritage"] .taste-product-media .taste-product-image { width: 100%; height: 100%; aspect-ratio: auto; }

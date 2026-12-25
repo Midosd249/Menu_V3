@@ -110,13 +110,13 @@ export function StudioActivationChecklist() {
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <Link to="/studio/preview" className="inline-flex min-h-10 items-center justify-center rounded-lg border border-line bg-paper px-3 text-sm font-medium text-ink hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <Link to="/studio/preview" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-paper px-3 text-sm font-medium text-ink hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   {ar ? "جرّب المعاينة الآن" : "Try the preview now"}
                 </Link>
-                <Link to="/studio/import" className="inline-flex min-h-10 items-center justify-center rounded-lg border border-line bg-paper px-3 text-sm font-medium text-ink hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <Link to="/studio/import" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-paper px-3 text-sm font-medium text-ink hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   {ar ? "استبدله بمنيوّي: صوّر/استورد" : "Replace with my menu: photo/import"}
                 </Link>
-                <a href={managedSetupWhatsAppUrl(ar ? "ar" : "en")} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center justify-center rounded-lg border border-line bg-paper px-3 text-sm font-medium text-ink hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <a href={managedSetupWhatsAppUrl(ar ? "ar" : "en")} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-paper px-3 text-sm font-medium text-ink hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   {ar ? "نجهّزه عنك — اطلب عرضاً" : "We set it up — request a quote"}
                 </a>
                 {confirmDeleteSample ? (
@@ -137,7 +137,7 @@ export function StudioActivationChecklist() {
                         setDeletingSample(false);
                       }
                     }}
-                    className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-bad px-3 text-sm font-medium text-paper hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-bad px-3 text-sm font-medium text-paper hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <Trash2 className="size-4" aria-hidden />
                     {deletingSample ? (ar ? "جارٍ الحذف…" : "Deleting…") : (ar ? "تأكيد حذف الأصناف النموذجية فقط" : "Confirm: delete sample items only")}
@@ -146,7 +146,7 @@ export function StudioActivationChecklist() {
                   <button
                     type="button"
                     onClick={() => setConfirmDeleteSample(true)}
-                    className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-bad/50 px-3 text-sm font-medium text-bad hover:bg-bad/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-bad/50 px-3 text-sm font-medium text-bad hover:bg-bad/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <Trash2 className="size-4" aria-hidden />
                     {ar ? "حذف المنيو النموذجي" : "Delete sample menu"}
@@ -167,14 +167,14 @@ export function StudioActivationChecklist() {
                     {step.state === "done" ? <CheckCircle2 className="size-5 text-good" /> : <Circle className={cn("size-5", step.state === "current" ? "text-ink" : "text-muted")} />}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs text-muted">{index + 1} / {completion.steps.length}</p>
+                    <p className="text-xs text-muted">{ar ? `${index + 1} من ${completion.steps.length}` : `${index + 1} of ${completion.steps.length}`}</p>
                     <p className="mt-0.5 font-medium">{ar ? copy.titleAr : copy.titleEn}</p>
                     <p className="mt-1 text-xs leading-5 text-muted">{ar ? copy.bodyAr : copy.bodyEn}</p>
                   </div>
                   {step.state === "locked" ? (
-                    <span className="inline-flex min-h-10 items-center justify-center px-3 text-xs text-muted">{ar ? "بعد الخطوة السابقة" : "After the previous step"}</span>
+                    <span className="inline-flex min-h-11 items-center justify-center px-3 text-xs text-muted">{ar ? "بعد الخطوة السابقة" : "After the previous step"}</span>
                   ) : (
-                    <Link to={step.href as never} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-line px-3 text-sm font-medium text-ink hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <Link to={step.href as never} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line px-3 text-sm font-medium text-ink hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                       {ar ? copy.ctaAr : copy.ctaEn}
                       <ArrowUpLeft className="size-4" aria-hidden />
                     </Link>
@@ -189,7 +189,7 @@ export function StudioActivationChecklist() {
           <div className="flex items-center justify-between gap-3">
             <div>
               <p className="text-sm font-semibold">{ar ? "التقدم" : "Progress"}</p>
-              <p className="mt-1 text-xs text-muted">{completion.completedCount} / {completion.steps.length} {ar ? "مراحل مكتملة" : "steps complete"}</p>
+              <p className="mt-1 text-xs text-muted">{ar ? `${completion.completedCount} من ${completion.steps.length} مراحل مكتملة` : `${completion.completedCount} of ${completion.steps.length} steps complete`}</p>
             </div>
             <span className="tabular text-2xl font-semibold">{completion.progressPercent}%</span>
           </div>
@@ -206,13 +206,13 @@ export function StudioActivationChecklist() {
             </Link>
             {completion.menuEmpty ? (
               <div className="mt-3 grid gap-2 text-sm">
-                <Link to="/studio/menu" className="inline-flex min-h-10 items-center justify-center rounded-lg border border-line px-3 font-medium text-ink hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <Link to="/studio/menu" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line px-3 font-medium text-ink hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   {ar ? "إضافة الأصناف يدوياً" : "Add items manually"}
                 </Link>
-                <Link to="/studio/import" className="inline-flex min-h-10 items-center justify-center rounded-lg border border-line px-3 font-medium text-ink hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <Link to="/studio/import" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line px-3 font-medium text-ink hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   {ar ? "استيراد ملف CSV" : "Import a CSV file"}
                 </Link>
-                <a href={SUPPORT_WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-line px-3 font-medium text-ink hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <a href={SUPPORT_WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line px-3 font-medium text-ink hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   <MessageCircle className="size-4" aria-hidden />
                   {ar ? "اطلب مساعدة عبر واتساب" : "Ask for help on WhatsApp"}
                 </a>

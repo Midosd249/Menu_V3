@@ -160,9 +160,9 @@ export function StudioGrowthWorkspace() {
           <InsightCard
             title={isAr ? "حالة صحة القائمة" : "Menu health"}
             body={isAr ? intelligence.headlineAr : intelligence.headlineEn}
-            meta={isAr ? `درجة صحة القائمة الحالية: ${intelligence.score}/100 — هذا مؤشر محتوى/تشغيل، وليس نتيجة مالية.` : `Current menu health: ${intelligence.score}/100 — a content/operations signal, not a financial outcome.`}
+            meta={isAr ? `درجة صحة القائمة الحالية: ${intelligence.score} من 100 — هذا مؤشر محتوى/تشغيل، وليس نتيجة مالية.` : `Current menu health: ${intelligence.score}/100 — a content/operations signal, not a financial outcome.`}
             tone={intelligence.score >= 80 ? "success" : intelligence.score >= 60 ? "warning" : "danger"}
-            action={<Link className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" to="/studio/intelligence">{isAr ? "راجع التفاصيل" : "Review details"}<ArrowUpLeft className="size-4" aria-hidden="true" /></Link>}
+            action={<Link className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" to="/studio/intelligence">{isAr ? "راجع التفاصيل" : "Review details"}<ArrowUpLeft className="size-4" aria-hidden="true" /></Link>}
           />
           {advisor.insights.length > 0 ? (
             <InsightCard
@@ -170,7 +170,7 @@ export function StudioGrowthWorkspace() {
               body={isAr ? advisor.insights[0].interpretationAr : advisor.insights[0].interpretationEn}
               meta={<>{isAr ? "الدليل: " : "Evidence: "}{isAr ? advisor.insights[0].evidenceAr : advisor.insights[0].evidenceEn}</>}
               tone={advisor.insights[0].priority === "high" ? "warning" : "info"}
-              action={<Link className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" to="/studio/intelligence">{isAr ? "راجع الإشارة" : "Review signal"}<ArrowUpLeft className="size-4" aria-hidden="true" /></Link>}
+              action={<Link className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" to="/studio/intelligence">{isAr ? "راجع الإشارة" : "Review signal"}<ArrowUpLeft className="size-4" aria-hidden="true" /></Link>}
             />
           ) : (
             <EmptyState title={isAr ? "لا توجد إشارة تحليلية إضافية" : "No additional analytics insight"} body={isAr ? "لا توجد أدلة كافية لإضافة تفسير جديد الآن." : "There is not enough evidence to add another interpretation right now."} />
@@ -238,5 +238,5 @@ export function StudioGrowthWorkspace() {
 }
 
 function GrowthNavLink({ to, label, active = false }: { to: "/studio/growth" | "/studio/intelligence" | "/studio/intelligence-actions" | "/studio/analytics" | "/studio/reports"; label: string; active?: boolean }) {
-  return <Link to={to} aria-current={active ? "page" : undefined} className={`inline-flex min-h-10 shrink-0 items-center rounded-md border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${active ? "border-ink bg-ink text-paper" : "border-line bg-paper text-ink-soft hover:bg-sand"}`}>{label}</Link>;
+  return <Link to={to} aria-current={active ? "page" : undefined} className={`inline-flex min-h-11 shrink-0 items-center rounded-md border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${active ? "border-ink bg-ink text-paper" : "border-line bg-paper text-ink-soft hover:bg-sand"}`}>{label}</Link>;
 }

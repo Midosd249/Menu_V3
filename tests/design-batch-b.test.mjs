@@ -104,7 +104,7 @@ test("original logo is used on marketing and auth surfaces, not text wordmarks",
     "src/routes/themes/index.tsx",
   ]) {
     const source = await readFile(file, "utf8");
-    assert.match(source, /<MenuunLogo lang=\{lang\}/, file);
+    assert.match(source, /<MenuunLogo lang=\{lang\}|<MarketingHeader/, file);
     assert.doesNotMatch(source, /font-display text-xl font-semibold">Menuun</, file);
   }
   // The crammed marketing footer is gone from narrow auth columns, except

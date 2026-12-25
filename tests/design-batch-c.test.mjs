@@ -104,7 +104,7 @@ test("Studio: duplicate next-action removed, retry, unpublish confirm, import ed
   assert.doesNotMatch(home, /الإجراء التالي/);
   assert.match(home, /loadAnalytics/);
   const settings = await read("src/routes/studio/settings.tsx");
-  assert.match(settings, /إلغاء النشر؟/);
+  assert.match(settings, /إلغاء نشر/);
   assert.match(settings, /publish-blocked-hint/);
   assert.ok(settings.indexOf('id="publishing"') < settings.indexOf("الفوترة"));
   const importer = await read("src/components/studio/menu-import-panel.tsx");

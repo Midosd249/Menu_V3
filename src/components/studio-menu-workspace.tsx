@@ -43,7 +43,7 @@ function ActionLink({ to, icon: Icon, label }: { to: "/studio/options" | "/studi
   return (
     <Link
       to={to}
-      className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line bg-paper px-3 text-sm font-medium text-ink-soft transition hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-paper px-3 text-sm font-medium text-ink-soft transition hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <Icon className="size-4" />
       {label}
@@ -147,13 +147,13 @@ export function StudioMenuWorkspace({
             </p>
             <label className="mt-2 grid max-w-sm gap-1 text-xs text-muted">
               <span>{lang === "ar" ? "الفرع الذي تعدّل ترتيبه" : "Branch whose menu order you are editing"}</span>
-              <select value={branchId} onChange={(event) => onBranchChange(event.target.value)} disabled={!canReorder || orderingBusy || snapshot.branches.length === 0} className="h-10 rounded-xl border border-line bg-paper px-3 text-sm text-ink">
+              <select value={branchId} onChange={(event) => onBranchChange(event.target.value)} disabled={!canReorder || orderingBusy || snapshot.branches.length === 0} className="h-11 rounded-xl border border-line bg-paper px-3 text-sm text-ink">
                 {snapshot.branches.filter((branch) => branch.isActive).map((branch) => <option key={branch.id} value={branch.id}>{lang === "ar" ? branch.nameAr : branch.nameEn || branch.nameAr}</option>)}
               </select>
             </label>
           </div>
           <div className="flex w-full min-w-0 max-w-full flex-wrap gap-2 sm:w-auto">
-            <Button type="button" variant="outline" disabled={menuQaBusy} onClick={onReviewMenu}>
+            <Button type="button" variant="outline" className="min-h-11" disabled={menuQaBusy} onClick={onReviewMenu}>
               {menuQaBusy ? t(copy.state.loading, lang) : lang === "ar" ? "مراجعة القائمة" : "Review menu"}
             </Button>
             <Button type="button" variant="outline" onClick={onAddCategory}>
@@ -212,9 +212,9 @@ export function StudioMenuWorkspace({
         </div>
 
         <div className="flex gap-2 overflow-x-auto no-scrollbar" aria-label={lang === "ar" ? "التصنيفات" : "Categories"}>
-          <button type="button" onClick={() => onCategoryChange("all")} aria-pressed={catFilter === "all"} className={cn("min-h-10 shrink-0 rounded-full px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", catFilter === "all" ? "bg-ink text-paper" : "bg-sand text-ink-soft")}>{t(copy.menu.all, lang)}</button>
+          <button type="button" onClick={() => onCategoryChange("all")} aria-pressed={catFilter === "all"} className={cn("min-h-11 shrink-0 rounded-full px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", catFilter === "all" ? "bg-ink text-paper" : "bg-sand text-ink-soft")}>{t(copy.menu.all, lang)}</button>
           {categories.map((category) => (
-            <button key={category.id} type="button" onClick={() => onCategoryChange(category.id)} aria-pressed={catFilter === category.id} className={cn("min-h-10 shrink-0 rounded-full px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", catFilter === category.id ? "bg-ink text-paper" : "bg-sand text-ink-soft")}>{lang === "ar" ? category.nameAr : category.nameEn || category.nameAr}</button>
+            <button key={category.id} type="button" onClick={() => onCategoryChange(category.id)} aria-pressed={catFilter === category.id} className={cn("min-h-11 shrink-0 rounded-full px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", catFilter === category.id ? "bg-ink text-paper" : "bg-sand text-ink-soft")}>{lang === "ar" ? category.nameAr : category.nameEn || category.nameAr}</button>
           ))}
         </div>
 
@@ -226,8 +226,8 @@ export function StudioMenuWorkspace({
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
               {categories.map((category, index) => <div key={category.id} className="flex items-center justify-between gap-2 rounded-lg border border-line bg-paper px-3 py-2"><span className="min-w-0 truncate text-sm font-medium">{lang === "ar" ? category.nameAr : category.nameEn || category.nameAr}</span><span className="flex shrink-0 gap-1">
-                <button type="button" disabled={orderingBusy || index === 0} onClick={() => onMoveCategory(category.id, "up")} aria-label={lang === "ar" ? "تحريك للأعلى" : "Move up"} title={lang === "ar" ? "للأعلى" : "Move up"} className="grid size-9 place-items-center rounded-lg border border-line disabled:opacity-40 hover:bg-sand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"><ChevronUp className="size-4" /></button>
-                <button type="button" disabled={orderingBusy || index === categories.length - 1} onClick={() => onMoveCategory(category.id, "down")} aria-label={lang === "ar" ? "تحريك للأسفل" : "Move down"} title={lang === "ar" ? "للأسفل" : "Move down"} className="grid size-9 place-items-center rounded-lg border border-line disabled:opacity-40 hover:bg-sand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"><ChevronDown className="size-4" /></button>
+                <button type="button" disabled={orderingBusy || index === 0} onClick={() => onMoveCategory(category.id, "up")} aria-label={lang === "ar" ? "تحريك للأعلى" : "Move up"} title={lang === "ar" ? "للأعلى" : "Move up"} className="grid size-11 place-items-center rounded-lg border border-line disabled:opacity-40 hover:bg-sand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"><ChevronUp className="size-4" /></button>
+                <button type="button" disabled={orderingBusy || index === categories.length - 1} onClick={() => onMoveCategory(category.id, "down")} aria-label={lang === "ar" ? "تحريك للأسفل" : "Move down"} title={lang === "ar" ? "للأسفل" : "Move down"} className="grid size-11 place-items-center rounded-lg border border-line disabled:opacity-40 hover:bg-sand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"><ChevronDown className="size-4" /></button>
               </span></div>)}
             </div>
           </div>
@@ -236,7 +236,7 @@ export function StudioMenuWorkspace({
         <div className="flex flex-wrap gap-2" aria-label={lang === "ar" ? "حالة التوفر" : "Availability"}>
           {(["all", "available", "unavailable"] as AvailabilityFilter[]).map((value) => {
             const label = value === "all" ? lang === "ar" ? "الكل" : "All" : value === "available" ? lang === "ar" ? "متاح" : "Available" : lang === "ar" ? "غير متاح" : "Unavailable";
-            return <button key={value} type="button" onClick={() => onAvailabilityChange(value)} aria-pressed={availabilityFilter === value} className={cn("min-h-10 rounded-lg border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", availabilityFilter === value ? "border-ink bg-ink text-paper" : "border-line bg-paper text-ink-soft hover:bg-sand")}>{label}</button>;
+            return <button key={value} type="button" onClick={() => onAvailabilityChange(value)} aria-pressed={availabilityFilter === value} className={cn("min-h-11 rounded-lg border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", availabilityFilter === value ? "border-ink bg-ink text-paper" : "border-line bg-paper text-ink-soft hover:bg-sand")}>{label}</button>;
           })}
         </div>
 
@@ -330,9 +330,9 @@ export function StudioMenuWorkspace({
                       <td className="px-4 py-3"><AvailabilityBadge product={product} lang={lang} /></td>
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap justify-end gap-2">
-                          {canReorder && catFilter !== "all" && !query.trim() && availabilityFilter === "all" ? <span className="flex gap-1" aria-label={lang === "ar" ? "ترتيب الصنف" : "Item order"}><button type="button" disabled={orderingBusy || products.findIndex((item) => item.id === product.id) === 0} onClick={() => onMoveProduct(product.id, catFilter, "up")} aria-label={lang === "ar" ? "تحريك للأعلى" : "Move up"} title={lang === "ar" ? "للأعلى" : "Move up"} className="grid size-9 place-items-center rounded-lg border border-line disabled:opacity-40 hover:bg-sand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"><ChevronUp className="size-4" /></button><button type="button" disabled={orderingBusy || products.findIndex((item) => item.id === product.id) === products.length - 1} onClick={() => onMoveProduct(product.id, catFilter, "down")} aria-label={lang === "ar" ? "تحريك للأسفل" : "Move down"} title={lang === "ar" ? "للأسفل" : "Move down"} className="grid size-9 place-items-center rounded-lg border border-line disabled:opacity-40 hover:bg-sand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"><ChevronDown className="size-4" /></button></span> : null}
-                          <Button type="button" size="sm" variant="outline" onClick={() => onEditProduct(product)}>{lang === "ar" ? "تعديل" : "Edit"}</Button>
-                          <Button type="button" size="sm" variant="ghost" onClick={() => onToggleAvailability(product)}>{product.isAvailable ? lang === "ar" ? "تعليم كنافد" : "Mark sold out" : lang === "ar" ? "إعادة الإتاحة" : "Make available"}</Button>
+                          {canReorder && catFilter !== "all" && !query.trim() && availabilityFilter === "all" ? <span className="flex gap-1" aria-label={lang === "ar" ? "ترتيب الصنف" : "Item order"}><button type="button" disabled={orderingBusy || products.findIndex((item) => item.id === product.id) === 0} onClick={() => onMoveProduct(product.id, catFilter, "up")} aria-label={lang === "ar" ? "تحريك للأعلى" : "Move up"} title={lang === "ar" ? "للأعلى" : "Move up"} className="grid size-11 place-items-center rounded-lg border border-line disabled:opacity-40 hover:bg-sand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"><ChevronUp className="size-4" /></button><button type="button" disabled={orderingBusy || products.findIndex((item) => item.id === product.id) === products.length - 1} onClick={() => onMoveProduct(product.id, catFilter, "down")} aria-label={lang === "ar" ? "تحريك للأسفل" : "Move down"} title={lang === "ar" ? "للأسفل" : "Move down"} className="grid size-11 place-items-center rounded-lg border border-line disabled:opacity-40 hover:bg-sand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"><ChevronDown className="size-4" /></button></span> : null}
+                          <Button type="button" size="sm" variant="outline" className="min-h-11" onClick={() => onEditProduct(product)}>{lang === "ar" ? "تعديل" : "Edit"}</Button>
+                          <Button type="button" size="sm" variant="ghost" className="min-h-11" onClick={() => onToggleAvailability(product)}>{product.isAvailable ? lang === "ar" ? "تعليم كنافد" : "Mark sold out" : lang === "ar" ? "إعادة الإتاحة" : "Make available"}</Button>
                         </div>
                       </td>
                     </tr>
@@ -352,8 +352,8 @@ export function StudioMenuWorkspace({
             <p className="text-xs text-muted">{lang === "ar" ? "استخدم التدفق الحالي للتعديل أو الحذف." : "Use the existing edit or delete flow."}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={onEditCategory}>{lang === "ar" ? "تعديل التصنيف" : "Edit category"}</Button>
-            <Button type="button" variant="ghost" size="sm" onClick={onDeleteCategory}>{t(copy.studio.delete, lang)}</Button>
+            <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={onEditCategory}>{lang === "ar" ? "تعديل التصنيف" : "Edit category"}</Button>
+            <Button type="button" variant="ghost" size="sm" className="min-h-11" onClick={onDeleteCategory}>{t(copy.studio.delete, lang)}</Button>
           </div>
         </section>
       ) : null}

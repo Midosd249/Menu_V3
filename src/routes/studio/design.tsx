@@ -71,7 +71,7 @@ function DesignPage() {
             <span className={cn("rounded-full border px-3 py-2 text-xs", dirty ? "border-accent bg-accent/5 text-accent" : "border-line text-muted")}>
               {dirty ? (lang === "ar" ? "تغييرات غير محفوظة" : "Unsaved changes") : (lang === "ar" ? "التصميم الحالي" : "Current design")}
             </span>
-            <button type="button" onClick={save} disabled={!dirty || busy} className="inline-flex h-10 items-center gap-2 rounded-xl bg-ink px-4 text-sm font-medium text-paper disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="button" onClick={save} disabled={!dirty || busy} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-ink px-4 text-sm font-medium text-paper disabled:cursor-not-allowed disabled:opacity-50">
               <Save className="size-4" />
               {busy ? (lang === "ar" ? "جارٍ النشر…" : "Publishing…") : (lang === "ar" ? "نشر التصميم" : "Publish design")}
             </button>
@@ -107,7 +107,7 @@ function DesignPage() {
                 </div>
               </button>
               <div className="flex items-center gap-2 border-t border-line p-3">
-                <Link to="/studio/preview" search={{ theme: theme.key }} className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border border-line text-sm font-medium text-ink-soft hover:bg-sand">
+                <Link to="/studio/preview" search={{ theme: theme.key }} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-line text-sm font-medium text-ink-soft hover:bg-sand">
                   <Eye className="size-4" />
                   {lang === "ar" ? "معاينة كاملة" : "Full preview"}
                 </Link>

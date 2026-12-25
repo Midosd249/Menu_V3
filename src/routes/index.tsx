@@ -8,7 +8,6 @@ import {
   GitBranch,
   Globe2,
   Layers3,
-  Menu,
   QrCode,
   Search,
   ScanLine,
@@ -19,15 +18,13 @@ import {
   X,
 } from "lucide-react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { LangToggle } from "@/components/lang-toggle";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { useLang } from "@/lib/lang";
 import { COMMERCIAL_FEATURES, COMMERCIAL_PLAN_FEATURES, COMMERCIAL_PLANS, getAnnualDiscountPercent, getCommercialPrice, type BillingInterval } from "@/lib/menu/commercial-catalog";
 import { MENU_THEMES, getTheme, normalizeThemeKey } from "@/lib/theme";
 import { DEMO_MENU } from "@/lib/menu/demo";
 import { MarketingFooter } from "@/components/marketing-footer";
-import { MenuunLogo } from "@/components/menuun-logo";
+import { MarketingHeader } from "@/components/marketing-header";
 import { MANAGED_SETUP_TURNAROUND_HOURS, managedSetupWhatsAppUrl } from "@/lib/menu/managed-setup";
 import { getLiveMenuShowcase, type LiveShowcaseMenu } from "@/lib/menu/live-showcase";
 import { SHOWCASE_DISPLAY_NAMES } from "@/lib/menu/live-showcase-core";
@@ -215,7 +212,6 @@ function Home() {
     // Once per mount; language switches are not new visits.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [demoSearchOpen, setDemoSearchOpen] = useState(false);
   const [demoSearchQuery, setDemoSearchQuery] = useState("");
   const [activeDemoCategory, setActiveDemoCategory] = useState("all");
@@ -314,51 +310,7 @@ function Home() {
 
   return (
     <main data-platform-chrome className="menuq-home min-h-screen bg-background text-foreground">
-      <header className="menuq-nav sticky top-0 z-50 border-b">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
-          <Link to="/" className="inline-flex min-h-10 items-center" aria-label="Menuun">
-            <MenuunLogo lang={lang} decorative className="h-9 w-auto sm:h-10" />
-          </Link>
-
-          <nav className="hidden items-center gap-6 md:flex" aria-label={lang === "ar" ? "التنقل الرئيسي" : "Primary navigation"}>
-            {navItems.map(([href, label]) => (
-              <a key={href} href={href} className="text-sm text-muted-foreground hover:text-foreground">
-                {label}
-              </a>
-            ))}
-          </nav>
-
-          <div className="flex items-center gap-2">
-            <ThemeToggle />
-            <LangToggle />
-            <Button asChild size="sm" variant="ghost">
-              <Link to="/login">{lang === "ar" ? "دخول" : "Sign in"}</Link>
-            </Button>
-            <Button asChild size="sm">
-              <Link to="/login" search={{ mode: "signup" } as never}>{lang === "ar" ? "ابدأ مجانًا" : "Start free"}</Link>
-            </Button>
-            <button
-              type="button"
-              aria-label={lang === "ar" ? "فتح القائمة" : "Open menu"}
-              aria-expanded={mobileOpen}
-              className="menuq-icon-button md:hidden"
-              onClick={() => setMobileOpen((value) => !value)}
-            >
-              {mobileOpen ? <X size={20} /> : <Menu size={20} />}
-            </button>
-          </div>
-        </div>
-
-        {mobileOpen && (
-          <nav className="border-t px-4 py-3 md:hidden" aria-label={lang === "ar" ? "التنقل المحمول" : "Mobile navigation"}>
-            {navItems.map(([href, label]) => (
-              <a key={href} href={href} onClick={() => setMobileOpen(false)} className="block min-h-11 py-3 text-sm">
-                {label}
-              </a>
-            ))}
-          </nav>
-        )}
-      </header>
+      <MarketingHeader anchorLinks={navItems} />
 
       <section className="menuq-hero relative overflow-hidden px-4 pb-20 pt-12 sm:px-6 sm:pb-28 sm:pt-20">
         <div className="menuq-hero-grain" aria-hidden="true" />
@@ -423,7 +375,7 @@ function Home() {
             <p className="mt-4 text-sm">
               <Link
                 to="/themes/preview"
-                className="font-medium underline underline-offset-4"
+                className="inline-flex min-h-11 items-center font-medium underline underline-offset-4"
                 onClick={() => trackMarketingEvent({ event: "cta_click", page: "home", source: "hero_demo", lang })}
               >
                 {lang === "ar" ? "أو شاهد التجربة والتصاميم أولاً" : "Or explore the experience and themes first"}
@@ -545,7 +497,7 @@ function Home() {
                       </span>
                     </div>
                     <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                      {menu.productCount.toLocaleString(lang === "ar" ? "ar-SA" : "en-US")} {lang === "ar" ? "صنفاً متاحاً" : "available items"}
+                      {menu.productCount.toLocaleString("en-US")} {lang === "ar" ? "صنفاً متاحاً" : "available items"}
                       {themeName ? <> · {lang === "ar" ? `تصميم ${themeName.ar}` : `${themeName.en} theme`}</> : null}
                     </p>
                     <Button asChild variant="outline" className="mt-4 w-full">
@@ -811,7 +763,7 @@ function Home() {
                 {billingInterval === "annual" && annualDiscount > 0 ? <p className="mt-2 text-xs font-semibold text-accent">{lang === "ar" ? `خصم ${annualDiscount}% سنويًا` : `${annualDiscount}% annual saving`}</p> : null}
                 <ul className="mt-6 space-y-3 text-sm">
                   <li><Check size={17} />{lang === "ar" ? `${plan.maxBranches} فرع` : `${plan.maxBranches} branch${plan.maxBranches === 1 ? "" : "es"}`}</li>
-                  <li><Check size={17} />{plan.code === "pro" ? (lang === "ar" ? "أصناف غير محدودة" : "Unlimited products") : (lang === "ar" ? `${plan.maxProducts.toLocaleString("ar-SA")} صنف` : `${plan.maxProducts.toLocaleString("en-US")} products`)}</li>
+                  <li><Check size={17} />{plan.code === "pro" ? (lang === "ar" ? "أصناف غير محدودة" : "Unlimited products") : (lang === "ar" ? `${plan.maxProducts.toLocaleString("en-US")} صنف` : `${plan.maxProducts.toLocaleString("en-US")} products`)}</li>
                   <li><Check size={17} />{lang === "ar" ? `${plan.maxTeamMembers} أعضاء فريق` : `${plan.maxTeamMembers} team members`}</li>
                 </ul>
                 <div className="mt-5 grid gap-2 border-t pt-5">

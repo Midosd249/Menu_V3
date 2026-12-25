@@ -73,11 +73,32 @@ export function MenuNutritionOverlay({ products, lang }: { products: Product[]; 
       if (!match) return;
 
       hideNativeNutrition(candidate, match, lang);
-      const body = candidate.querySelector<HTMLElement>(".taste-dialog-body, [class*='dialog-body'], [class*='signal-dialog'] > div:not(.sticky), section[role='dialog'] > div:last-child") ?? candidate;
-      if (!host || host.parentElement !== body) {
-        host?.remove();
+      // Disclosure must come BEFORE the add-to-order decision, not after
+      // it: anchor on the item-note field when present, else the add
+      // button (climbing past single-child footer wrappers). Previously
+      // the host was appended to the dialog body, landing nutrition and
+      // allergens below the add button.
+      const addLabel = text(lang, "أضف للطلب", "Add to order");
+      const addButton = Array.from(candidate.querySelectorAll<HTMLElement>("button"))
+        .find((button) => button.textContent?.trim().startsWith(addLabel));
+      const noteField = Array.from(candidate.querySelectorAll<HTMLElement>("label"))
+        .find((label) => label.querySelector("textarea") && /ملاحظة|note/i.test(label.textContent ?? ""));
+      let anchor: HTMLElement | null = noteField ?? addButton ?? null;
+      if (anchor === addButton) {
+        while (anchor.parentElement && anchor.parentElement !== candidate && anchor.parentElement.children.length === 1) {
+          anchor = anchor.parentElement;
+        }
+      }
+      const body = anchor?.parentElement
+        ?? candidate.querySelector<HTMLElement>(".taste-dialog-body, [class*='dialog-body'], [class*='signal-dialog'] > div:not(.sticky), section[role='dialog'] > div:last-child")
+        ?? candidate;
+      if (!host) {
         host = document.createElement("div");
         host.dataset.menuNutritionHost = "true";
+      }
+      if (anchor && anchor.parentElement === body) {
+        if (host.parentElement !== body || host.nextElementSibling !== anchor) body.insertBefore(host, anchor);
+      } else if (host.parentElement !== body) {
         body.appendChild(host);
       }
       setTarget(host);

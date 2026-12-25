@@ -1,7 +1,8 @@
-import { createRootRoute, HeadContent, Outlet, Scripts, useRouterState } from "@tanstack/react-router";
+import { createRootRoute, HeadContent, Link, Outlet, Scripts, useRouterState } from "@tanstack/react-router";
+import { MenuunLogo } from "@/components/menuun-logo";
 import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
-import { LangProvider } from "@/lib/lang";
+import { LangProvider, useLang } from "@/lib/lang";
 import rootMenuCss from "../css-bundles/root-menu.css?url";
 import rootPlatformCss from "../css-bundles/root-platform.css?url";
 
@@ -32,6 +33,7 @@ export const Route = createRootRoute({
     };
   },
   component: RootDocument,
+  notFoundComponent: NotFoundPage,
 });
 
 function RootDocument() {
@@ -51,5 +53,54 @@ function RootDocument() {
         <Scripts />
       </body>
     </html>
+  );
+}
+
+/** Branded Arabic-first 404 with a way back, instead of the bare
+ * framework "Not Found" text guests used to land on. */
+function NotFoundPage() {
+  const { lang } = useLang();
+  const ar = lang === "ar";
+  const links = [
+    { to: "/", label: ar ? "الصفحة الرئيسية" : "Home", primary: true },
+    { to: "/themes", label: ar ? "التصاميم" : "Themes", primary: false },
+    { to: "/pricing", label: ar ? "الأسعار" : "Pricing", primary: false },
+    { to: "/login", label: ar ? "تسجيل الدخول" : "Sign in", primary: false },
+  ] as const;
+  return (
+    <main data-platform-chrome className="flex min-h-dvh flex-col items-center justify-center bg-paper px-5 py-16 text-center text-ink">
+      <Link to="/" aria-label={ar ? "Menuun — الصفحة الرئيسية" : "Menuun — home"} className="inline-flex min-h-11 items-center">
+        <MenuunLogo lang={lang} decorative className="h-11 w-auto" />
+      </Link>
+      <p className="mt-10 font-display text-6xl font-semibold tracking-tight" aria-hidden="true">404</p>
+      <h1 className="mt-4 font-display text-2xl font-semibold">
+        {ar ? "هذه الصفحة غير موجودة" : "This page does not exist"}
+      </h1>
+      <p className="mt-3 max-w-md text-sm leading-7 text-muted">
+        {ar
+          ? "ربما تغيّر الرابط أو كُتب بشكل غير صحيح. جرّب أحد الروابط التالية، أو أنشئ حسابك وابدأ منيوك الرقمي مجانًا."
+          : "The link may have changed or been mistyped. Try one of these links, or create your account and start your digital menu for free."}
+      </p>
+      <nav aria-label={ar ? "روابط مفيدة" : "Useful links"} className="mt-8 flex flex-wrap items-center justify-center gap-2">
+        {links.map((link) => (
+          <Link
+            key={link.to}
+            to={link.to}
+            className={link.primary
+              ? "inline-flex min-h-11 items-center rounded-xl bg-ink px-5 text-sm font-medium text-paper"
+              : "inline-flex min-h-11 items-center rounded-xl border border-line px-5 text-sm font-medium text-ink"}
+          >
+            {link.label}
+          </Link>
+        ))}
+        <Link
+          to="/login"
+          search={{ mode: "signup" } as never}
+          className="inline-flex min-h-11 items-center rounded-xl border border-line px-5 text-sm font-medium text-ink"
+        >
+          {ar ? "إنشاء حساب" : "Create account"}
+        </Link>
+      </nav>
+    </main>
   );
 }
