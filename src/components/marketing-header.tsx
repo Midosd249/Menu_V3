@@ -36,7 +36,7 @@ export function MarketingHeader({
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
         <Link
           to="/"
-          aria-label={ar ? "Menuun — الصفحة الرئيسية" : "Menuun — home"}
+          aria-label="Menuun"
           className="inline-flex min-h-11 shrink-0 items-center"
         >
           <MenuunLogo lang={lang} decorative className="h-11 w-auto shrink-0" />
