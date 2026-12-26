@@ -31,6 +31,7 @@ test("W7.6 Growth Workspace browser QA", async ({ page }) => {
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${BASE_URL}/studio/growth`, { waitUntil: "domcontentloaded" });
+  await expect(page.getByRole("heading", { name: "من الملاحظة إلى قرار واضح" })).toBeVisible({ timeout: 30_000 });
   const refresh = page.getByRole("button", { name: "تحديث بيانات الأداء" });
   await expect(refresh).toBeVisible();
   await refresh.focus();
