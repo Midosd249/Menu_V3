@@ -74,6 +74,22 @@ function SettingsPage() {
         </p>
       </div>
 
+      {/* Batch B: حسابك hub — one door on mobile to branches, team, plan and publishing. */}
+      <nav aria-label={lang === "ar" ? "أقسام حسابك" : "Your account sections"} className="grid gap-2">
+        {[
+          { to: "/studio/branches", label: lang === "ar" ? "الفروع وساعات العمل" : "Branches & hours" },
+          { to: "/studio/team", label: lang === "ar" ? "الفريق والصلاحيات" : "Team & permissions" },
+          { to: "/studio/billing", label: lang === "ar" ? "الخطة والفوترة" : "Plan & billing" },
+        ].map((item) => (
+          <Link key={item.to} to={item.to as never} className="flex min-h-11 items-center justify-between rounded-xl border border-line bg-paper px-4 text-sm font-medium text-ink hover:bg-sand">
+            {item.label}<span aria-hidden="true" className="text-muted">{lang === "ar" ? "‹" : "›"}</span>
+          </Link>
+        ))}
+        <a href="#publishing" className="flex min-h-11 items-center justify-between rounded-xl border border-line bg-paper px-4 text-sm font-medium text-ink hover:bg-sand">
+          {lang === "ar" ? "النشر والرابط العام" : "Publishing & public link"}<span aria-hidden="true" className="text-muted">{lang === "ar" ? "‹" : "›"}</span>
+        </a>
+      </nav>
+
       <section id="publishing" className="grid scroll-mt-6 gap-3 rounded-xl border border-line p-5">
         <h2 className="font-medium">{lang === "ar" ? "النشر" : "Publishing"}</h2>
         <p className="text-sm text-ink-soft">

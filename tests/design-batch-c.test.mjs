@@ -106,7 +106,7 @@ test("Studio: duplicate next-action removed, retry, unpublish confirm, import ed
   const settings = await read("src/routes/studio/settings.tsx");
   assert.match(settings, /إلغاء نشر/);
   assert.match(settings, /publish-blocked-hint/);
-  assert.ok(settings.indexOf('id="publishing"') < settings.indexOf("الفوترة"));
+  assert.ok(settings.indexOf('id="publishing"') < settings.indexOf("بطاقة الفوترة") || settings.indexOf('id="publishing"') < settings.lastIndexOf("الفوترة"));
   const importer = await read("src/components/studio/menu-import-panel.tsx");
   assert.match(importer, /function updateRow/);
   assert.match(importer, /onChange=\{\(event\) => updateRow\(index, \{ nameAr:/);

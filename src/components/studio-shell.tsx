@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
-import { BarChart3, BellRing, Building2, CreditCard, QrCode, Rocket, Settings, LayoutDashboard, LifeBuoy, Palette, Upload, UtensilsCrossed, SlidersHorizontal, ExternalLink, Ellipsis, Users, ShieldCheck, Sparkles, X, UsersRound } from "lucide-react";
+import { BarChart3, BellRing, Building2, CreditCard, Eye, Image, QrCode, Settings, LayoutDashboard, LifeBuoy, Palette, Upload, UtensilsCrossed, SlidersHorizontal, ExternalLink, Ellipsis, Users, ShieldCheck, X, UsersRound } from "lucide-react";
 import { UserButton } from "@/lib/auth/gates";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { LangToggle } from "@/components/lang-toggle";
@@ -27,6 +27,9 @@ type StudioNavItem = {
   hash?: string;
   icon: typeof LayoutDashboard;
   label: { ar: string; en: string };
+  description?: { ar: string; en: string };
+  keywords?: string;
+  activePaths?: readonly string[];
   exact?: boolean;
   permission?: Permission;
 };
@@ -36,55 +39,59 @@ type StudioNavSection = {
   items: readonly StudioNavItem[];
 };
 
-const WORKSPACE_NAV: readonly StudioNavItem[] = [
-  { to: "/studio", icon: LayoutDashboard, label: copy.nav.overview, exact: true },
+// Owner-language navigation (batches A+B+C, 2026-12-26): four daily
+// destinations in the bottom bar / sidebar top, everything else grouped
+// once under مطعمك / قائمتك / شكل منيوك / حسابك. Removing an entry here
+// only removes the navigation door — every route keeps working.
+const PRIMARY_NAV: readonly StudioNavItem[] = [
+  { to: "/studio", icon: LayoutDashboard, label: { ar: "الرئيسية", en: "Home" }, exact: true },
   { to: "/studio/menu", icon: UtensilsCrossed, label: copy.nav.menu },
   { to: "/studio/orders", icon: BellRing, label: { ar: "الطلبات", en: "Orders" } },
-  { to: "/studio/growth", icon: Sparkles, label: { ar: "النمو", en: "Growth" } },
-  { to: "/studio/guests", icon: UsersRound, label: { ar: "العملاء", en: "Customers" } },
-  { to: "/studio/settings", icon: Settings, label: copy.nav.settings, permission: "settings.write" },
+  { to: "/studio/preview", icon: Eye, label: { ar: "المعاينة", en: "Preview" } },
 ];
 
-const NAV_SECTIONS: readonly StudioNavSection[] = [
+const PERFORMANCE_PATHS = ["/studio/growth", "/studio/intelligence", "/studio/intelligence-actions", "/studio/analytics", "/studio/reports"] as const;
+
+const MORE_SECTIONS: readonly StudioNavSection[] = [
   {
-    label: { ar: "القائمة", en: "Menu" },
+    label: { ar: "مطعمك", en: "Your restaurant" },
     items: [
-      { to: "/studio/menu", icon: UtensilsCrossed, label: { ar: "الأصناف والفئات", en: "Items & categories" } },
-      { to: "/studio/options", icon: SlidersHorizontal, label: { ar: "الخيارات", en: "Options" } },
-      { to: "/studio/import", icon: Upload, label: { ar: "الاستيراد", en: "Import" } },
+      { to: "/studio/growth", icon: BarChart3, label: { ar: "الأداء والنصائح", en: "Performance & tips" }, description: { ar: "كيف ماشي منيوك، ووش الخطوة الجاية", en: "How your menu is doing and what to do next" }, keywords: "النمو الذكاء الإجراءات التحليلات التقارير growth intelligence analytics reports", activePaths: PERFORMANCE_PATHS },
+      { to: "/studio/guests", icon: UsersRound, label: { ar: "العملاء والتقييمات", en: "Customers & reviews" }, description: { ar: "من طلب منك، ومن قيّمك", en: "Who ordered from you and who reviewed you" } },
     ],
   },
   {
-    label: { ar: "النمو", en: "Growth" },
+    label: { ar: "قائمتك", en: "Your menu" },
     items: [
-      { to: "/studio/growth", icon: Sparkles, label: { ar: "نظرة عامة", en: "Overview" } },
-      { to: "/studio/intelligence", icon: Sparkles, label: { ar: "الذكاء", en: "Intelligence" } },
-      { to: "/studio/intelligence-actions", icon: SlidersHorizontal, label: { ar: "الإجراءات", en: "Actions" } },
-      { to: "/studio/analytics", icon: BarChart3, label: { ar: "التحليلات", en: "Analytics" } },
+      { to: "/studio/options", icon: SlidersHorizontal, label: { ar: "الأحجام والإضافات", en: "Sizes & add-ons" }, description: { ar: "مثل الحجم، الحليب، مستوى السكر", en: "Like size, milk and sugar level" }, keywords: "الخيارات options" },
+      { to: "/studio/import", icon: Upload, label: { ar: "استيراد قائمة جاهزة", en: "Import a ready menu" }, description: { ar: "من ملف أو قائمة موجودة", en: "From a file or an existing menu" } },
     ],
   },
   {
-    label: { ar: "العملاء", en: "Customers" },
+    label: { ar: "شكل منيوك", en: "Menu look" },
     items: [
-      { to: "/studio/guests", icon: UsersRound, label: { ar: "الضيوف والاحتفاظ", en: "Guests & retention" } },
+      { to: "/studio/brand", icon: Image, label: { ar: "الشعار والروابط", en: "Logo & links" }, description: { ar: "الشعار، الغلاف، واتساب، التواصل", en: "Logo, cover, WhatsApp and contact links" }, keywords: "الهوية brand", permission: "settings.write" },
+      { to: "/studio/design", icon: Palette, label: { ar: "تصميم المنيو", en: "Menu design" }, description: { ar: "اختر شكل المنيو عند الضيف", en: "Choose how guests see your menu" }, keywords: "المظهر الثيم theme appearance", permission: "settings.write" },
+      { to: "/studio/qr", icon: QrCode, label: { ar: "رمز QR والمشاركة", en: "QR & sharing" }, description: { ar: "للطاولات والملصقات", en: "For tables and stickers" } },
     ],
   },
   {
-    label: { ar: "المظهر والنشر", en: "Appearance & Publishing" },
+    label: { ar: "حسابك", en: "Your account" },
     items: [
-      { to: "/studio/brand", icon: Palette, label: { ar: "الهوية", en: "Brand" }, permission: "settings.write" },
-      { to: "/studio/design", icon: Palette, label: { ar: "المظهر", en: "Appearance" }, permission: "settings.write" },
-      { to: "/studio/qr", icon: QrCode, label: { ar: "رمز QR", en: "QR" } },
-      { to: "/studio/preview", icon: ExternalLink, label: { ar: "المعاينة", en: "Preview" } },
-      { to: "/studio/settings", hash: "publishing", icon: Rocket, label: { ar: "النشر", en: "Publishing" }, permission: "settings.write" },
+      { to: "/studio/settings", icon: Settings, label: copy.nav.settings, description: { ar: "الفروع والساعات، الفريق، الخطة والفوترة، النشر، أمان الحساب", en: "Branches & hours, team, plan & billing, publishing, account security" }, permission: "settings.write" },
     ],
   },
+];
+
+// Desktop has room, so حسابك opens directly instead of one hub row.
+const DESKTOP_SECTIONS: readonly StudioNavSection[] = [
+  ...MORE_SECTIONS.slice(0, 3),
   {
-    label: { ar: "الإعدادات", en: "Settings" },
+    label: { ar: "حسابك", en: "Your account" },
     items: [
-      { to: "/studio/branches", icon: Building2, label: copy.nav.branches, permission: "settings.write" },
+      { to: "/studio/branches", icon: Building2, label: { ar: "الفروع وساعات العمل", en: "Branches & hours" }, permission: "settings.write" },
       { to: "/studio/team", icon: Users, label: { ar: "الفريق والصلاحيات", en: "Team & permissions" }, permission: "team.write" },
-      { to: "/studio/billing", icon: CreditCard, label: { ar: "الفوترة والخطة", en: "Billing & plan" }, permission: "settings.write" },
+      { to: "/studio/billing", icon: CreditCard, label: { ar: "الخطة والفوترة", en: "Plan & billing" }, permission: "settings.write" },
       { to: "/studio/settings", icon: Settings, label: copy.nav.settings, permission: "settings.write" },
     ],
   },
@@ -99,7 +106,7 @@ export function StudioShell() {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const locationHash = useRouterState({ select: (s) => s.location.hash });
-  const isNavActive = (item: StudioNavItem) => item.hash ? pathname === item.to && locationHash === `#${item.hash}` : item.exact ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`);
+  const isNavActive = (item: StudioNavItem) => item.hash ? pathname === item.to && locationHash === `#${item.hash}` : item.exact ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`) || (item.activePaths?.some((path) => pathname === path || pathname.startsWith(`${path}/`)) ?? false);
   const tenant = snapshot.tenant;
   const role = snapshot.role;
   const [moreOpen, setMoreOpen] = useState(false);
@@ -133,7 +140,11 @@ export function StudioShell() {
     return false;
   };
 
-  const visibleSections = NAV_SECTIONS.map((section) => ({
+  const visibleDesktopSections = DESKTOP_SECTIONS.map((section) => ({
+    ...section,
+    items: section.items.filter(canView),
+  })).filter((section) => section.items.length > 0);
+  const visibleMoreSections = MORE_SECTIONS.map((section) => ({
     ...section,
     items: section.items.filter(canView),
   })).filter((section) => section.items.length > 0);
@@ -149,11 +160,11 @@ export function StudioShell() {
         id, kind: "page", titleAr: item.label.ar, titleEn: item.label.en,
         subtitleAr: section?.label.ar, subtitleEn: section?.label.en,
         to: item.to, hash: item.hash,
-        keywords: item.to.replaceAll("/", " ").replaceAll("-", " "),
+        keywords: `${item.to.replaceAll("/", " ").replaceAll("-", " ")} ${item.keywords ?? ""}`,
       });
     };
-    WORKSPACE_NAV.forEach((item) => addPage(item));
-    NAV_SECTIONS.forEach((section) => section.items.forEach((item) => addPage(item, section)));
+    PRIMARY_NAV.forEach((item) => addPage(item));
+    DESKTOP_SECTIONS.forEach((section) => section.items.forEach((item) => addPage(item, section)));
     const categoryName = new Map(snapshot.categories.map((category) => [category.id, category]));
     const products: StudioSearchEntry[] = snapshot.products.map((product) => ({
       id: `product:${product.id}`, kind: "product",
@@ -170,25 +181,27 @@ export function StudioShell() {
     return [...pages, ...products, ...categories];
   })();
 
-  const workspaceItems: WorkspaceNavigationItem[] = WORKSPACE_NAV.filter(canView).map((item) => ({
+  const workspaceItems: WorkspaceNavigationItem[] = PRIMARY_NAV.filter(canView).map((item) => ({
     id: item.to,
     label: t(item.label, lang),
     icon: <item.icon className="size-4" />,
-    active: item.exact ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`),
+    active: isNavActive(item),
+    badge: item.to === "/studio/orders" ? notificationSummary.newCount : undefined,
   }));
 
   const mobileItems: WorkspaceNavigationItem[] = [
-    ...WORKSPACE_NAV.filter((item) => ["/studio", "/studio/menu", "/studio/orders", "/studio/growth"].includes(item.to)).filter(canView).map((item) => ({
+    ...PRIMARY_NAV.filter(canView).map((item) => ({
       id: item.to,
       label: t(item.label, lang),
       icon: <item.icon className="size-4" />,
-      active: item.exact ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`),
+      active: isNavActive(item),
+      badge: item.to === "/studio/orders" ? notificationSummary.newCount : undefined,
     })),
     {
       id: "more",
       label: t(copy.nav.more, lang),
       icon: <Ellipsis className="size-4" />,
-      active: moreOpen || !["/studio", "/studio/menu", "/studio/orders", "/studio/growth"].some((to) => to === "/studio" ? pathname === to : pathname === to || pathname.startsWith(`${to}/`)),
+      active: moreOpen || !PRIMARY_NAV.some((item) => isNavActive(item)),
     },
   ];
 
@@ -219,7 +232,7 @@ export function StudioShell() {
   const supportLink = (
     <a href={supportHref} target="_blank" rel="noopener noreferrer" data-studio-support-link className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-ink-soft hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
       <LifeBuoy className="size-4 shrink-0" aria-hidden="true" />
-      {lang === "ar" ? "الدعم عبر واتساب" : "WhatsApp support"}
+      {lang === "ar" ? "الدعم عبر واتساب" : "WhatsApp support"}<ExternalLink className="size-3.5 shrink-0 text-muted" aria-hidden="true" />
     </a>
   );
 
@@ -307,9 +320,9 @@ export function StudioShell() {
         items={workspaceItems}
         onSelect={navigateTo}
         ariaLabel={lang === "ar" ? "مساحات العمل" : "Workspaces"}
-        footer={<div className="grid gap-3">{visibleSections.map((section) => <div key={section.label.en} className="grid gap-1"><p className="px-3 pb-1 text-[11px] font-bold uppercase tracking-[0.08em] text-ink-soft">{t(section.label, lang)}</p>{section.items.map((item) => { const active = isNavActive(item); const Icon = item.icon; return <Link key={item.to + (item.hash ?? "")} to={item.to as never} hash={item.hash} aria-current={active ? "page" : undefined} className={cn("flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-medium text-ink hover:bg-sand/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", active && "bg-sand font-semibold shadow-[inset_0_0_0_1px_var(--color-line)]")}><Icon className="size-4 shrink-0" />{t(item.label, lang)}</Link>; })}</div>)}</div>}
+        footer={<div className="grid gap-3">{visibleDesktopSections.map((section) => <div key={section.label.en} className="grid gap-1"><p className="px-3 pb-1 text-[11px] font-bold uppercase tracking-[0.08em] text-ink-soft">{t(section.label, lang)}</p>{section.items.map((item) => { const active = isNavActive(item); const Icon = item.icon; return <Link key={item.to + (item.hash ?? "")} to={item.to as never} hash={item.hash} aria-current={active ? "page" : undefined} className={cn("flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-medium text-ink hover:bg-sand/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", active && "bg-sand font-semibold shadow-[inset_0_0_0_1px_var(--color-line)]")}><Icon className="size-4 shrink-0" />{t(item.label, lang)}</Link>; })}</div>)}</div>}
       />
-      <div className="mt-auto grid gap-3 border-t border-line p-4">{supportLink}{isPlatformOwner ? platformAdminLink : null}<Link to="/studio/preview" className="inline-flex min-h-11 items-center gap-2 text-sm text-ink-soft"><ExternalLink className="size-4" />{t(copy.nav.preview,lang)}</Link>{tenant.isPublished?<a href={publicHref} className="inline-flex min-h-11 items-center gap-2 text-sm text-ink-soft"><ExternalLink className="size-4" />{t(copy.studio.openMenu,lang)}</a>:null}<UserButton /></div>
+      <div className="mt-auto grid gap-3 border-t border-line p-4">{supportLink}{isPlatformOwner ? platformAdminLink : null}{tenant.isPublished?<a href={publicHref} className="inline-flex min-h-11 items-center gap-2 text-sm text-ink-soft"><ExternalLink className="size-4" />{t(copy.studio.openMenu,lang)}</a>:null}<UserButton /></div>
     </aside>
     <div className="flex min-w-0 flex-col">
       <header className="relative flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 lg:px-8"><div className="flex min-w-0 items-center gap-3"><span data-studio-brand-logo className="inline-flex shrink-0 items-center rounded-lg lg:hidden"><MenuunLogo lang={lang} className="h-7 w-auto max-w-[7.5rem] lg:hidden" /></span><div className="min-w-0"><p className="truncate text-sm font-medium">{lang === "ar" ? tenant.nameAr : tenant.nameEn || tenant.nameAr}</p><p className="text-xs text-muted">{tenant.isPublished?t(copy.state.published,lang):t(copy.state.draft,lang)}</p></div></div><div className="flex w-full min-w-0 max-w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
@@ -349,6 +362,6 @@ export function StudioShell() {
     </div>
     {orderAlert ? <div className="fixed inset-x-4 top-16 z-[60] mx-auto max-w-md rounded-2xl border border-line bg-paper p-4 shadow-2xl lg:inset-x-auto lg:end-6"><div className="flex items-start gap-3"><div className="grid size-10 shrink-0 place-items-center rounded-xl bg-ink text-paper"><BellRing className="size-5" /></div><div className="min-w-0 flex-1"><p className="text-xs font-semibold uppercase tracking-[.16em] text-accent">{lang === "ar" ? "طلب جديد" : "New order"}</p><p className="mt-1 font-semibold">#{orderAlert.orderNumber} · {orderAlert.customerName || (lang === "ar" ? "عميل" : "Customer")}</p><p className="mt-1 text-xs text-muted">{orderAlert.restaurantName} · {orderAlert.branchName}</p><p className="mt-1 text-sm text-muted">{orderAlert.total.toFixed(2)} {orderAlert.currency}</p><Link to="/studio/orders" onClick={() => setOrderAlert(null)} className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-ink px-3 text-xs font-medium text-paper">{lang === "ar" ? "مراجعة الطلب" : "Review order"}</Link></div><button type="button" aria-label={lang === "ar" ? "إغلاق" : "Close"} onClick={() => setOrderAlert(null)} className="grid size-11 shrink-0 place-items-center rounded-lg hover:bg-sand"><X className="size-4" /></button></div></div> : null}
     {menuImportOpen ? <Sheet title={lang === "ar" ? "استيراد القائمة" : "Import menu"} onClose={() => setMenuImportOpen(false)}><MenuImportPanel onClose={() => setMenuImportOpen(false)} /></Sheet> : null}
-    {moreOpen?<div className="fixed inset-0 z-40 lg:hidden"><button type="button" className="absolute inset-0 bg-ink/40" aria-label={t(copy.studio.cancel,lang)} onClick={()=>setMoreOpen(false)} /><div className="absolute inset-x-0 bottom-0 max-h-[80dvh] overflow-auto rounded-t-2xl bg-paper p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"><div className="mb-3 flex items-center justify-between gap-3"><p className="text-sm font-semibold">{t(copy.nav.more,lang)}</p><button type="button" aria-label={lang === "ar" ? "إغلاق" : "Close"} onClick={()=>setMoreOpen(false)} className="grid size-11 place-items-center rounded-lg hover:bg-sand"><X className="size-4" /></button></div><div className="grid gap-4"><div className="rounded-lg border border-line p-3">{supportLink}</div>{isPlatformOwner? <div className="rounded-lg border border-line p-3">{platformAdminLink}</div>:null}{visibleSections.map((section)=><div key={section.label.en} className="grid gap-1"><p className="px-1 pb-1 text-xs font-bold text-ink-soft">{t(section.label,lang)}</p>{section.items.map((item)=>{const Icon=item.icon;const active=isNavActive(item);return <Link key={item.to+(item.hash??"")} to={item.to as never} hash={item.hash} onClick={()=>setMoreOpen(false)} aria-current={active?"page":undefined} className={cn("flex min-h-11 items-center gap-3 rounded-lg border border-line px-3 text-sm font-medium text-ink",active?"bg-ink text-paper":"bg-paper hover:bg-sand") }><Icon className="size-4 shrink-0" />{t(item.label,lang)}</Link>;})}</div>)}</div></div></div>:null}
+    {moreOpen?<div className="fixed inset-0 z-40 lg:hidden"><button type="button" className="absolute inset-0 bg-ink/40" aria-label={t(copy.studio.cancel,lang)} onClick={()=>setMoreOpen(false)} /><div className="absolute inset-x-0 bottom-0 max-h-[88dvh] overflow-auto rounded-t-2xl bg-paper p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"><div className="mb-3 flex items-center justify-between gap-3"><p className="text-sm font-semibold">{t(copy.nav.more,lang)}</p><button type="button" aria-label={lang === "ar" ? "إغلاق" : "Close"} onClick={()=>setMoreOpen(false)} className="grid size-11 place-items-center rounded-lg hover:bg-sand"><X className="size-4" /></button></div><div className="grid gap-4"><div className="rounded-lg border border-line p-3">{supportLink}</div>{isPlatformOwner? <div className="rounded-lg border border-line p-3">{platformAdminLink}</div>:null}{visibleMoreSections.map((section)=><div key={section.label.en} className="grid gap-1"><p className="px-1 pb-1 text-xs font-bold text-ink-soft">{t(section.label,lang)}</p>{section.items.map((item)=>{const Icon=item.icon;const active=isNavActive(item);return <Link key={item.to+(item.hash??"")} to={item.to as never} hash={item.hash} onClick={()=>setMoreOpen(false)} aria-current={active?"page":undefined} className={cn("flex min-h-11 items-center gap-3 rounded-lg border border-line px-3 py-2 text-sm font-medium text-ink",active?"bg-ink text-paper":"bg-paper hover:bg-sand") }><Icon className="size-4 shrink-0" /><span className="grid min-w-0"><span>{t(item.label,lang)}</span>{item.description?<span className={cn("text-xs font-normal",active?"text-paper/70":"text-muted")}>{t(item.description,lang)}</span>:null}</span></Link>;})}</div>)}</div></div></div>:null}
   </div>;
 }

@@ -19,12 +19,11 @@ test("W7.6 Growth Workspace browser QA", async ({ page }) => {
     await expect(page.getByRole("heading", { name: "3. نفّذ" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "4. قِس" })).toBeVisible();
 
-    const growthNav = page.getByRole("navigation", { name: "تنقل مساحة النمو" });
-    await expect(growthNav.getByRole("link", { name: "نظرة عامة" })).toHaveAttribute("aria-current", "page");
-    await expect(growthNav.getByRole("link", { name: "الذكاء" })).toHaveAttribute("href", "/studio/intelligence");
-    await expect(growthNav.getByRole("link", { name: "الإجراءات" })).toHaveAttribute("href", "/studio/intelligence-actions");
-    await expect(growthNav.getByRole("link", { name: "التحليلات" })).toHaveAttribute("href", "/studio/analytics");
-    await expect(growthNav.getByRole("link", { name: "التقارير" })).toHaveAttribute("href", "/studio/reports");
+    const growthNav = page.getByRole("navigation", { name: "تبويبات الأداء والنصائح" });
+    await expect(growthNav.getByRole("link", { name: "ملخص" })).toHaveAttribute("aria-current", "page");
+    await expect(growthNav.getByRole("link", { name: "الأرقام" })).toHaveAttribute("href", "/studio/analytics");
+    await expect(growthNav.getByRole("link", { name: "وش أسوي؟" })).toHaveAttribute("href", "/studio/intelligence-actions");
+    await expect(growthNav.getByRole("link", { name: "تقرير للطباعة" })).toHaveAttribute("href", "/studio/reports");
 
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
@@ -32,7 +31,8 @@ test("W7.6 Growth Workspace browser QA", async ({ page }) => {
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${BASE_URL}/studio/growth`, { waitUntil: "domcontentloaded" });
-  const refresh = page.getByRole("button", { name: "تحديث بيانات النمو" });
+  await expect(page.getByRole("heading", { name: "من الملاحظة إلى قرار واضح" })).toBeVisible({ timeout: 30_000 });
+  const refresh = page.getByRole("button", { name: "تحديث بيانات الأداء" });
   await expect(refresh).toBeVisible();
   await refresh.focus();
   await expect(refresh).toBeFocused();

@@ -38,13 +38,10 @@ test("no theme is labelled Premium next to the all-designs-free promise", () => 
   assert.match(design, /كل التصاميم متاحة مجاناً/);
 });
 
-test("publishing and billing are first-class Studio navigation entries", () => {
+test("billing is a first-class entry; publishing is an honest Settings anchor, not a fake nav page (batch A)", () => {
   const shell = read("src/components/studio-shell.tsx");
-  assert.match(shell, /\{ to: "\/studio\/billing", icon: CreditCard, label: \{ ar: "الفوترة والخطة"/);
-  assert.match(shell, /\{ to: "\/studio\/settings", hash: "publishing", icon: Rocket, label: \{ ar: "النشر"/);
-  // Both desktop sidebar and mobile "More" render the same sections.
-  assert.match(shell, /hash=\{item\.hash\}/g);
-  assert.equal(shell.match(/hash=\{item\.hash\}/g).length, 2);
+  assert.match(shell, /\{ to: "\/studio\/billing", icon: CreditCard, label: \{ ar: "الخطة والفوترة"/);
+  assert.doesNotMatch(shell, /hash: "publishing"/);
   // Billing stays owner/admin-only in nav, matching the server gate.
   assert.match(shell, /to: "\/studio\/billing"[^\n]*permission: "settings\.write"/);
   const settings = read("src/routes/studio/settings.tsx");

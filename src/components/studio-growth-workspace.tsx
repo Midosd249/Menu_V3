@@ -13,6 +13,7 @@ import {
   StatusBadge,
 } from "@/components/internal-design-system";
 import { Button } from "@/components/ui/button";
+import { StudioPerformanceTabs } from "@/components/studio-performance-tabs";
 import { useLang } from "@/lib/lang";
 import { getOwnerAnalytics } from "@/lib/menu/owner";
 import { useStudio } from "@/lib/menu/studio";
@@ -72,11 +73,11 @@ export function StudioGrowthWorkspace() {
   const isAr = lang === "ar";
 
   if (state.status === "loading" || !engine || !intelligence || !advisor || !evidenceQuality) {
-    return <LoadingState label={isAr ? "جارٍ تحميل مساحة النمو…" : "Loading Growth Workspace…"} />;
+    return <LoadingState label={isAr ? "جارٍ تحميل الأداء والنصائح…" : "Loading performance and tips…"} />;
   }
 
   if (state.status === "error") {
-    return <ErrorState title={isAr ? "تعذر تحميل مساحة النمو" : "Growth Workspace unavailable"} message={state.message} action={<Button type="button" variant="outline" onClick={() => load(true)}>{isAr ? "إعادة المحاولة" : "Retry"}</Button>} />;
+    return <ErrorState title={isAr ? "تعذر تحميل الأداء والنصائح" : "Performance and tips unavailable"} message={state.message} action={<Button type="button" variant="outline" onClick={() => load(true)}>{isAr ? "إعادة المحاولة" : "Retry"}</Button>} />;
   }
 
   const analytics = state.analytics;
@@ -94,20 +95,20 @@ export function StudioGrowthWorkspace() {
   return (
     <div className="mx-auto grid max-w-6xl gap-7 pb-10">
       <PageHeader
-        eyebrow={isAr ? "مساحة النمو" : "Growth Workspace"}
+        eyebrow={isAr ? "الأداء والنصائح" : "Performance & tips"}
         title={isAr ? "من الملاحظة إلى قرار واضح" : "From observation to a clear decision"}
         description={isAr
           ? "مساحة واحدة تجمع الأداء الحقيقي، تفسير الإشارة، الإجراء المسموح، ثم القياس. لا توجد تغييرات تلقائية ولا ادعاءات تتجاوز البيانات."
           : "One workspace for real performance, evidence, supported actions, and measurement. Nothing changes automatically and no claim exceeds the available data."}
         actions={(
-          <Button type="button" variant="outline" onClick={() => load(true)} disabled={refreshing} aria-label={isAr ? "تحديث بيانات النمو" : "Refresh growth data"}>
+          <Button type="button" variant="outline" onClick={() => load(true)} disabled={refreshing} aria-label={isAr ? "تحديث بيانات الأداء" : "Refresh performance data"}>
             <RefreshCw className={`size-4 ${refreshing ? "animate-spin" : ""}`} aria-hidden="true" />
             {isAr ? "تحديث" : "Refresh"}
           </Button>
         )}
       />
 
-      <section className="flex flex-col gap-3 rounded-lg border border-line bg-sand/25 p-4 sm:flex-row sm:items-center sm:justify-between" aria-label={isAr ? "سياق مساحة النمو" : "Growth context"}>
+      <section className="flex flex-col gap-3 rounded-lg border border-line bg-sand/25 p-4 sm:flex-row sm:items-center sm:justify-between" aria-label={isAr ? "سياق الأداء والنصائح" : "Performance context"}>
         <div className="min-w-0">
           <p className="text-xs font-medium text-muted">{isAr ? "المنشأة" : "Restaurant"}</p>
           <p className="truncate text-sm font-semibold text-ink">{isAr ? snapshot.tenant.nameAr : snapshot.tenant.nameEn || snapshot.tenant.nameAr}</p>
@@ -120,13 +121,7 @@ export function StudioGrowthWorkspace() {
         </div>
       </section>
 
-      <nav aria-label={isAr ? "تنقل مساحة النمو" : "Growth workspace navigation"} className="flex gap-2 overflow-x-auto pb-1">
-        <GrowthNavLink to="/studio/growth" active label={isAr ? "نظرة عامة" : "Overview"} />
-        <GrowthNavLink to="/studio/intelligence" label={isAr ? "الذكاء" : "Intelligence"} />
-        <GrowthNavLink to="/studio/intelligence-actions" label={isAr ? "الإجراءات" : "Actions"} />
-        <GrowthNavLink to="/studio/analytics" label={isAr ? "التحليلات" : "Analytics"} />
-        <GrowthNavLink to="/studio/reports" label={isAr ? "التقارير" : "Reports"} />
-      </nav>
+      <StudioPerformanceTabs active="summary" />
 
       <section aria-labelledby="growth-observe-heading" className="grid gap-4">
         <SectionHeader
@@ -138,7 +133,7 @@ export function StudioGrowthWorkspace() {
           <EmptyState
             title={isAr ? "لا توجد بيانات نشاط كافية بعد" : "No activity data yet"}
             body={isAr ? "لا يعني غياب البيانات أن الأداء ضعيف. ستظهر إشارات الأداء هنا بعد تسجيل زيارات أو مشاهدات أو نقرات حقيقية." : "Missing activity data does not mean poor performance. Performance signals will appear after real visits, views, or clicks are recorded."}
-            action={<Button asChild variant="outline"><Link to="/studio/analytics">{isAr ? "فتح التحليلات" : "Open analytics"}</Link></Button>}
+            action={<Button asChild variant="outline"><Link to="/studio/analytics">{isAr ? "فتح الأرقام" : "Open numbers"}</Link></Button>}
           />
         ) : (
           <div className="rounded-lg border border-line bg-paper px-4">
@@ -154,7 +149,7 @@ export function StudioGrowthWorkspace() {
         <SectionHeader
           title={<span id="growth-understand-heading">{isAr ? "2. افهم" : "2. Understand"}</span>}
           description={isAr ? "افصل الدليل عن التفسير والتوصية." : "Keep evidence, interpretation, and recommendation distinct."}
-          action={<Button asChild variant="outline" size="sm"><Link to="/studio/intelligence">{isAr ? "فتح الذكاء" : "Open intelligence"}<ArrowUpLeft className="size-4" aria-hidden="true" /></Link></Button>}
+          action={<Button asChild variant="outline" size="sm"><Link to="/studio/intelligence">{isAr ? "صحة القائمة والإشارات" : "Menu health & signals"}<ArrowUpLeft className="size-4" aria-hidden="true" /></Link></Button>}
         />
         <div className="grid gap-3 md:grid-cols-2">
           <InsightCard
@@ -182,7 +177,7 @@ export function StudioGrowthWorkspace() {
         <SectionHeader
           title={<span id="growth-act-heading">{isAr ? "3. نفّذ" : "3. Act"}</span>}
           description={isAr ? "الإجراءات الموجودة فعلًا، مع مراجعة المالك قبل أي تغيير." : "Existing supported actions, with owner review before any change."}
-          action={<Button asChild variant="outline" size="sm"><Link to="/studio/intelligence-actions">{isAr ? "مركز الإجراءات" : "Action center"}<ArrowUpLeft className="size-4" aria-hidden="true" /></Link></Button>}
+          action={<Button asChild variant="outline" size="sm"><Link to="/studio/intelligence-actions">{isAr ? "وش أسوي؟" : "What should I do?"}<ArrowUpLeft className="size-4" aria-hidden="true" /></Link></Button>}
         />
         {activeRecommendations.length === 0 ? (
           <EmptyState title={isAr ? "لا توجد خطوة أعلى أولوية الآن" : "No higher-priority action now"} body={isAr ? "لا نعرض إجراءً لم تدعمه الأدلة الحالية." : "No action is shown unless current evidence supports it."} />
@@ -227,16 +222,12 @@ export function StudioGrowthWorkspace() {
       <section className="grid gap-3 rounded-lg border border-line bg-sand/20 p-4">
         <div className="flex items-start gap-3"><Eye className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden="true" /><div><p className="text-sm font-semibold">{isAr ? "حدود الدليل" : "Evidence boundary"}</p><p className="mt-1 text-xs leading-5 text-muted">{isAr ? "هذه المساحة لا تستنتج الإيرادات أو الأرباح أو التحويلات أو العائد أو السببية من أحداث القائمة الحالية. التوصيات إرشادات مرتبطة بمصدرها، والتجارب لا تُحسم دون تعرض حقيقي كافٍ." : "This workspace does not infer revenue, profit, conversion, ROI, or causality from the current menu events. Recommendations remain source-bound guidance, and experiments are not decided without sufficient real exposure."}</p></div></div>
         <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline" size="sm"><Link to="/studio/intelligence">{isAr ? "الذكاء" : "Intelligence"}</Link></Button>
-          <Button asChild variant="outline" size="sm"><Link to="/studio/intelligence-actions">{isAr ? "الإجراءات" : "Actions"}</Link></Button>
-          <Button asChild variant="outline" size="sm"><Link to="/studio/analytics">{isAr ? "التحليلات" : "Analytics"}</Link></Button>
-          <Button asChild variant="outline" size="sm"><Link to="/studio/reports">{isAr ? "التقارير" : "Reports"}</Link></Button>
+          <Button asChild variant="outline" size="sm"><Link to="/studio/analytics">{isAr ? "الأرقام" : "Numbers"}</Link></Button>
+          <Button asChild variant="outline" size="sm"><Link to="/studio/intelligence-actions">{isAr ? "وش أسوي؟" : "What should I do?"}</Link></Button>
+          <Button asChild variant="outline" size="sm"><Link to="/studio/reports">{isAr ? "تقرير للطباعة" : "Printable report"}</Link></Button>
         </div>
       </section>
     </div>
   );
 }
 
-function GrowthNavLink({ to, label, active = false }: { to: "/studio/growth" | "/studio/intelligence" | "/studio/intelligence-actions" | "/studio/analytics" | "/studio/reports"; label: string; active?: boolean }) {
-  return <Link to={to} aria-current={active ? "page" : undefined} className={`inline-flex min-h-11 shrink-0 items-center rounded-md border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${active ? "border-ink bg-ink text-paper" : "border-line bg-paper text-ink-soft hover:bg-sand"}`}>{label}</Link>;
-}

@@ -53,7 +53,7 @@ test("owner-facing surfaces drop internal jargon and SAR in Arabic", async () =>
 
 test("studio mobile nav highlights More off primary tabs and never double-highlights", async () => {
   const shell = await read("src/components/studio-shell.tsx");
-  assert.match(shell, /active: moreOpen \|\| !\["\/studio"/);
+  assert.match(shell, /active: moreOpen \|\| !PRIMARY_NAV\.some/);
   assert.doesNotMatch(shell, /pathname\.startsWith\(item\.to\)/);
 });
 

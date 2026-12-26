@@ -15,7 +15,7 @@ test("studio shell mobile navigation and RTL/LTR behavior", async ({ page }) => 
   const mobileNav = page.locator('nav[aria-label="تنقل مساحة العمل على الهاتف"]');
   await expect(mobileNav).toBeVisible();
   await expect(mobileNav.locator("button")).toHaveCount(5);
-  for (const label of ["نظرة عامة", "القائمة", "الطلبات", "النمو", "المزيد"]) {
+  for (const label of ["الرئيسية", "القائمة", "الطلبات", "المعاينة", "المزيد"]) {
     await expect(mobileNav.getByRole("button", { name: label })).toBeVisible();
   }
   await expect(desktopNav).toBeHidden();
@@ -44,7 +44,7 @@ test("studio shell mobile navigation and RTL/LTR behavior", async ({ page }) => 
   await page.getByRole("group", { name: "Language selection" }).getByRole("button", { name: "عربي" }).click();
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.locator("html")).toHaveAttribute("data-platform-theme", "light");
-  await expect(page.getByRole("button", { name: "نظرة عامة" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "الرئيسية" })).toBeVisible();
   await expect(page.getByRole("button", { name: "المزيد" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
   await page.setViewportSize({ width: 430, height: 932 });

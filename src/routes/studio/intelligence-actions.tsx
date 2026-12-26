@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowUpLeft, CheckCircle2, RefreshCw, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { StudioPerformanceTabs } from "@/components/studio-performance-tabs";
 import { ErrorState, LoadingState } from "@/components/state-panel";
 import { useLang } from "@/lib/lang";
 import { getOwnerAnalytics } from "@/lib/menu/owner";
@@ -54,11 +55,13 @@ function IntelligenceActionsPage() {
 
   return (
     <div className="mx-auto grid max-w-5xl gap-6">
-      <header className="rounded-3xl border border-line bg-ink p-6 text-paper md:p-8">
-        <div className="flex items-center gap-2 text-paper/70"><Sparkles className="size-4" aria-hidden="true" /><span className="text-xs font-semibold uppercase tracking-[.18em]">{isAr ? "مركز الإجراءات" : "Action center"}</span></div>
+      <StudioPerformanceTabs active="actions" />
+      {/* section, not header: a global internal rule forces light surfaces on <header>, which blanked this dark card */}
+      <section className="rounded-3xl border border-line bg-ink p-6 text-paper md:p-8">
+        <div className="flex items-center gap-2 text-paper/70"><Sparkles className="size-4" aria-hidden="true" /><span className="text-xs font-semibold uppercase tracking-[.18em]">{isAr ? "الأداء والنصائح" : "Performance & tips"}</span></div>
         <div className="mt-3 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div>
-            <h1 className="font-display text-3xl font-semibold md:text-4xl">{isAr ? "من الإشارة إلى خطوة واضحة" : "From signal to a clear next step"}</h1>
+            <h1 className="font-display text-3xl font-semibold md:text-4xl">{isAr ? "وش أسوي؟ خطوات واضحة من بياناتك" : "What should I do? Clear steps from your data"}</h1>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-paper/70">{isAr ? "الإجراءات أدناه مشتقة من بيانات القائمة والتحليلات الموثقة. لا يتم تنفيذ أي تغيير تلقائيًا." : "These actions are derived from verified menu and analytics data. Nothing is changed automatically."}</p>
           </div>
           <Button type="button" variant="outline" onClick={() => load(true)} disabled={refreshing} className="min-h-11 border-paper/20 bg-paper/10 text-paper hover:bg-paper/15 hover:text-paper" aria-label={isAr ? "تحديث الإجراءات" : "Refresh actions"}>
@@ -66,7 +69,7 @@ function IntelligenceActionsPage() {
             {isAr ? "تحديث" : "Refresh"}
           </Button>
         </div>
-      </header>
+      </section>
 
       <section className="rounded-3xl border border-line bg-paper p-5" aria-label={isAr ? "جودة الأدلة" : "Evidence quality"}>
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
@@ -110,6 +113,8 @@ function IntelligenceActionsPage() {
           </div>
         )}
       </section>
+
+      <div><Button asChild variant="outline" className="min-h-11"><Link to="/studio/intelligence">{isAr ? "صحة القائمة والإشارات" : "Menu health & signals"}</Link></Button></div>
 
       <section className="rounded-3xl border border-line bg-sand/10 p-6 text-sm leading-6 text-muted">
         {isAr ? "هذه الصفحة تنظم الإجراءات المقترحة فقط. مصدر الحقيقة هو بيانات Menu V3 الحالية، وصاحب المطعم هو من يراجع ويقرر التنفيذ." : "This page only organizes recommended actions. Menu V3's current data remains the source of truth, and the owner reviews and decides what to execute."}

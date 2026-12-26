@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { StudioPerformanceTabs } from "@/components/studio-performance-tabs";
 import { useEffect, useMemo, useState } from "react";
 import { Check, Copy, MessageCircle, Printer, RefreshCw, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -76,6 +77,7 @@ function ReportsPage() {
   };
 
   return <div className="mx-auto grid max-w-5xl gap-6 pb-10">
+    <StudioPerformanceTabs active="report" />
     <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between print:hidden">
       <div>
         <div className="flex items-center gap-2 text-accent"><Sparkles className="size-4" /><span className="text-xs font-semibold uppercase tracking-[.18em]">{lang === "ar" ? "من التحليلات" : "From Analytics"}</span></div>

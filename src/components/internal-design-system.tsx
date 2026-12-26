@@ -9,6 +9,7 @@ export type WorkspaceNavigationItem = {
   icon?: ReactNode;
   active?: boolean;
   disabled?: boolean;
+  badge?: number;
 };
 
 export function InternalShell({ navigation, header, children, className }: { navigation?: ReactNode; header?: ReactNode; children: ReactNode; className?: string }) {
@@ -30,7 +31,7 @@ export function WorkspaceNavigation({ items, onSelect, footer, ariaLabel = "تن
     <nav aria-label={ariaLabel} className="flex h-full flex-col gap-2 p-3">
       <div className="min-h-0 flex-1 overflow-y-auto"><div className="grid gap-1">
         {items.map((item) => <button key={item.id} type="button" disabled={item.disabled} aria-current={item.active ? "page" : undefined} onClick={() => onSelect?.(item)} className={cn("flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-start text-sm font-medium transition-colors", "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40", item.active ? "bg-sand text-ink" : "text-ink-soft hover:bg-sand/70 hover:text-ink")}>
-          {item.icon ? <span className="grid size-5 shrink-0 place-items-center" aria-hidden>{item.icon}</span> : null}<span className="min-w-0 truncate">{item.label}</span>
+          {item.icon ? <span className="grid size-5 shrink-0 place-items-center" aria-hidden>{item.icon}</span> : null}<span className="min-w-0 flex-1 truncate">{item.label}</span>{item.badge ? <span aria-label={`${item.badge}`} className="grid min-w-5 shrink-0 place-items-center rounded-full bg-warn px-1 text-[10px] font-bold text-ink">{item.badge > 99 ? "99+" : item.badge}</span> : null}
         </button>)}
       </div></div>
       {footer ? <div className="border-t border-line pt-3">{footer}</div> : null}
@@ -104,5 +105,5 @@ export function ActionCard({ title, body, action, className }: { title: ReactNod
 }
 
 export function MobileBottomNav({ items, onSelect, className }: { items: WorkspaceNavigationItem[]; onSelect?: (item: WorkspaceNavigationItem) => void; className?: string }) {
-  return <nav aria-label="تنقل مساحة العمل على الهاتف" className={cn("fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 px-2 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgb(23_20_17_/_0.08)] backdrop-blur-sm lg:hidden", className)}><div className="mx-auto grid max-w-lg grid-cols-5 gap-1 py-1.5">{items.slice(0, 5).map((item) => <button key={item.id} type="button" disabled={item.disabled} aria-current={item.active ? "page" : undefined} onClick={() => onSelect?.(item)} className={cn("grid min-h-11 min-w-0 place-items-center gap-0.5 rounded-md px-1 text-center text-[0.7rem] font-medium", "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40", item.active ? "bg-sand text-ink" : "text-muted hover:bg-sand/70 hover:text-ink")}>{item.icon ? <span className="grid size-5 place-items-center" aria-hidden>{item.icon}</span> : null}<span className="max-w-full truncate">{item.label}</span></button>)}</div></nav>;
+  return <nav aria-label="تنقل مساحة العمل على الهاتف" className={cn("fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 px-2 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgb(23_20_17_/_0.08)] backdrop-blur-sm lg:hidden", className)}><div className="mx-auto grid max-w-lg grid-cols-5 gap-1 py-1.5">{items.slice(0, 5).map((item) => <button key={item.id} type="button" disabled={item.disabled} aria-current={item.active ? "page" : undefined} onClick={() => onSelect?.(item)} className={cn("grid min-h-11 min-w-0 place-items-center gap-0.5 rounded-md px-1 text-center text-[0.7rem] font-medium", "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40", item.active ? "bg-sand text-ink" : "text-muted hover:bg-sand/70 hover:text-ink")}>{item.icon ? <span className="relative grid size-5 place-items-center" aria-hidden>{item.icon}{item.badge ? <span className="absolute -end-2.5 -top-1.5 grid min-w-4 place-items-center rounded-full bg-warn px-0.5 text-[9px] font-bold leading-4 text-ink">{item.badge > 99 ? "99+" : item.badge}</span> : null}</span> : null}<span className="max-w-full truncate">{item.label}</span></button>)}</div></nav>;
 }

@@ -4,6 +4,7 @@ import { authMiddleware } from "@/lib/auth/middleware";
 import { getSql, type Sql } from "@/lib/db";
 import { authorizeMutation } from "@/lib/auth/authorization.server";
 import { roleToAccessRole } from "./types";
+import { evaluateTeamRemoval } from "./team-removal";
 import type { FnResult, Role } from "./types";
 
 const roleSchema = z.enum(["owner", "admin", "editor", "staff"]);
@@ -54,7 +55,7 @@ export const updateTeamMemberRole = createServerFn({ method: "POST" }).middlewar
     const target = await sql<{ role: Role }>`select role from tenant_members where tenant_id = ${tenantId} and user_id = ${data.userId} limit 1`;
     if (!target[0]) return { ok: false, code: "not_found", error: "عضو الفريق غير موجود" };
     if (target[0].role === "owner" && data.role !== "owner") {
-      const owners = await sql<{ count: number }>`select count(*)::int as count from tenant_members where tenant_id = ${tenantId} and role = 'owner'`;
+      const owners = await sql<{ count: number }>`select count(*)::int as count from tenant_members where tenant_id = ${tenantId} and role = 'owner' and is_active = true`;
       if ((owners[0]?.count ?? 0) <= 1) return { ok: false, code: "invalid", error: "لا يمكن إزالة آخر مالك للنشاط" };
     }
     if (data.userId === context.userId && data.role !== "owner") return { ok: false, code: "invalid", error: "لا يمكنك خفض صلاحية حساب المالك الحالي من هذه الجلسة" };
@@ -87,13 +88,10 @@ export const removeTeamMember = createServerFn({ method: "POST" }).middleware([a
   try {
     const { sql, tenantId } = await ownerContext(context.userId);
     if (!tenantId) return { ok: false, code: "forbidden", error: "إدارة الفريق متاحة لمالك النشاط فقط" };
-    if (data.userId === context.userId) return { ok: false, code: "invalid", error: "لا يمكنك إزالة نفسك من النشاط" };
     const target = await sql<{ role: Role }>`select role from tenant_members where tenant_id = ${tenantId} and user_id = ${data.userId} limit 1`;
-    if (!target[0]) return { ok: false, code: "not_found", error: "عضو الفريق غير موجود" };
-    if (target[0].role === "owner") {
-      const owners = await sql<{ count: number }>`select count(*)::int as count from tenant_members where tenant_id = ${tenantId} and role = 'owner'`;
-      if ((owners[0]?.count ?? 0) <= 1) return { ok: false, code: "invalid", error: "لا يمكن إزالة آخر مالك للنشاط" };
-    }
+    const owners = await sql<{ count: number }>`select count(*)::int as count from tenant_members where tenant_id = ${tenantId} and role = 'owner' and is_active = true`;
+    const decision = evaluateTeamRemoval({ actorUserId: context.userId, targetUserId: data.userId, targetRole: target[0]?.role ?? null, activeOwnerCount: owners[0]?.count ?? 0 });
+    if (!decision.allowed) return { ok: false, code: decision.code === "not_found" ? "not_found" : "invalid", error: decision.error };
     await sql`delete from member_branch_access where tenant_id = ${tenantId} and user_id = ${data.userId}`;
     await sql`delete from tenant_members where tenant_id = ${tenantId} and user_id = ${data.userId}`;
     return { ok: true, data: await teamSnapshot(sql, tenantId) };

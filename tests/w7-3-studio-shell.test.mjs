@@ -18,7 +18,7 @@ const requiredMobileRoutes = [
   "/studio",
   "/studio/menu",
   "/studio/orders",
-  "/studio/growth",
+  "/studio/preview",
 ];
 
 const forbiddenDeadLinks = [
@@ -42,14 +42,14 @@ test("W7.3 primary workspaces are real generated Studio routes", () => {
   assert.match(shell, /aria-current/);
 });
 
-test("W7.3 mobile primary navigation is exactly Home, Menu, Orders, Growth, More", () => {
+test("mobile primary navigation is exactly Home, Menu, Orders, Preview, More (batch B)", () => {
   for (const route of requiredMobileRoutes) assert.match(shell, new RegExp(route.replaceAll("/", "\\/")));
   assert.match(shell, /id: "more"/);
   assert.match(shell, /setMoreOpen\(true\)/);
 });
 
-test("W7.3 keeps Reports outside Studio navigation", () => {
-  assert.doesNotMatch(shell, /\/studio\/reports/);
+test("Reports has no navigation row; it is a tab under الأداء والنصائح (batch C)", () => {
+  assert.doesNotMatch(shell, /to: "\/studio\/reports"/);
 });
 
 test("W7.3 More navigation supports Escape dismissal", () => {

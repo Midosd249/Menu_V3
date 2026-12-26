@@ -30,8 +30,8 @@ test("W7.7 Customers Workspace browser QA", async ({ page }) => {
 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`${BASE_URL}/studio/guests`, { waitUntil: "domcontentloaded" });
-  const customersNav = page.locator('nav[aria-label="مساحات العمل"]');
-  await expect(customersNav.getByRole("button", { name: "العملاء" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("heading", { name: "العملاء والضيوف" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("link", { name: "العملاء والتقييمات" })).toHaveAttribute("aria-current", "page");
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${BASE_URL}/studio/guests`, { waitUntil: "domcontentloaded" });

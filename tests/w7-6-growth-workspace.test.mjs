@@ -5,12 +5,18 @@ import test from "node:test";
 const route = fs.readFileSync("src/routes/studio/growth.tsx", "utf8");
 const workspace = fs.readFileSync("src/components/studio-growth-workspace.tsx", "utf8");
 const shell = fs.readFileSync("src/components/studio-shell.tsx", "utf8");
+const tabs = fs.readFileSync("src/components/studio-performance-tabs.tsx", "utf8");
 
-for (const path of ["/studio/growth", "/studio/intelligence", "/studio/intelligence-actions", "/studio/analytics", "/studio/reports"]) {
-  test(`Growth Workspace keeps verified destination ${path}`, () => {
-    assert.match(workspace, new RegExp(path.replaceAll("/", "\\/")));
+// Batch C: destinations live in the shared الأداء والنصائح tab bar;
+// intelligence keeps its route, linked from the summary/actions surfaces.
+for (const path of ["/studio/growth", "/studio/intelligence-actions", "/studio/analytics", "/studio/reports"]) {
+  test(`Performance tabs keep verified destination ${path}`, () => {
+    assert.match(tabs, new RegExp(path.replaceAll("/", "\\/")));
   });
 }
+test("Growth Workspace keeps verified destination /studio/intelligence", () => {
+  assert.match(workspace, /\/studio\/intelligence/);
+});
 
 test("Growth route remains the existing URL and delegates to one workspace", () => {
   assert.match(route, /createFileRoute\("\/studio\/growth"\)/);
@@ -53,6 +59,6 @@ test("Growth Workspace has honest state and accessibility structure", () => {
   assert.match(workspace, /EmptyState/);
   assert.match(workspace, /aria-label/);
   assert.match(workspace, /aria-labelledby/);
-  assert.match(workspace, /aria-current/);
+  assert.match(tabs, /aria-current/);
   assert.match(workspace, /focus-visible:ring/);
 });
