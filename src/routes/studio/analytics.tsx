@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { ErrorState, LoadingState } from "@/components/state-panel";
 import { Button } from "@/components/ui/button";
+import { StudioPerformanceTabs } from "@/components/studio-performance-tabs";
 import { useLang } from "@/lib/lang";
 import { copy, t } from "@/lib/menu/i18n";
 import { buildGrowthMetrics } from "@/lib/menu/growth";
@@ -120,6 +121,7 @@ function AnalyticsPage() {
 
   return (
     <div className="mx-auto grid max-w-5xl gap-6">
+      <StudioPerformanceTabs active="numbers" />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-semibold">{t(copy.analytics.title, lang)}</h1>

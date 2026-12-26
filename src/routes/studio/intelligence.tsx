@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, ArrowUpLeft, BarChart3, CheckCircle2, RefreshCw, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { StudioPerformanceTabs } from "@/components/studio-performance-tabs";
 import { ErrorState } from "@/components/state-panel";
 import { useLang } from "@/lib/lang";
 import { getOwnerAnalytics } from "@/lib/menu/owner";
@@ -42,7 +43,7 @@ function IntelligencePage() {
   if (analytics.status === "error") return <div className="mx-auto max-w-5xl"><ErrorState message={analytics.message} /></div>;
   if (!intelligence || !advisor) return <div className="mx-auto grid max-w-5xl gap-4"><div className="h-40 animate-pulse rounded-3xl border border-line bg-sand/30" /><div className="h-60 animate-pulse rounded-3xl border border-line bg-sand/30" /></div>;
 
-  const title = lang === "ar" ? "ذكاء القائمة" : "Menu Intelligence";
+  const title = lang === "ar" ? "الأداء والنصائح · صحة القائمة" : "Performance & tips · Menu health";
   const headline = lang === "ar" ? intelligence.headlineAr : intelligence.headlineEn;
   const briefing = lang === "ar" ? intelligence.briefingAr : intelligence.briefingEn;
   const issues = intelligence.issues;
@@ -50,6 +51,7 @@ function IntelligencePage() {
   const medium = issues.filter((item) => item.severity === "medium").length;
 
   return <div className="mx-auto grid max-w-5xl gap-5">
+    <StudioPerformanceTabs active="actions" />
     <section className="overflow-hidden rounded-3xl border border-line bg-ink p-6 text-paper md:p-8">
       <div className="relative z-10 grid gap-6 md:grid-cols-[1fr_auto] md:items-end">
         <div><div className="flex items-center gap-2 text-paper/70"><Sparkles className="size-4" /><span className="text-xs font-semibold uppercase tracking-[.18em]">{title}</span></div><h1 className="mt-3 max-w-2xl font-display text-3xl font-semibold md:text-4xl">{headline}</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-paper/70">{lang === "ar" ? "فحص عملي للقائمة يعتمد على بياناتك الحالية. لا يتم احتساب مبيعات أو تحويلات غير موجودة في البيانات." : "A practical menu check based on your current data. It never invents sales or conversion metrics."}</p></div>

@@ -39,7 +39,7 @@ body:has(nav[aria-label="مساحات العمل"]) aside {
   border-color: rgb(255 255 255 / 0.14);
 }
 
-body:has(nav[aria-label="مساحات العمل"]) aside :where(p, a) {
+body:has(nav[aria-label="مساحات العمل"]) aside :where(p, a, button) {
   color: #c7cec9;
 }
 

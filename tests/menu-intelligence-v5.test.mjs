@@ -21,8 +21,8 @@ test("V6 report keeps safe print and WhatsApp export without a new provider depe
   assert.doesNotMatch(route, /mailto:|navigator\.share|fetch\(|supabase|resend|smtp|api[_-]?key/i);
 });
 
-test("V6 keeps reports out of Studio navigation while retaining the route for the analytics workflow", () => {
-  assert.doesNotMatch(shell, /\/studio\/reports/);
+test("reports has no Studio navigation row; it lives under the الأداء والنصائح tabs (batch C)", () => {
+  assert.doesNotMatch(shell, /to: "\/studio\/reports"/);
   assert.doesNotMatch(shell, /FileText/);
-  assert.match(shell, /\/studio\/analytics/);
+  assert.match(shell, /الأداء والنصائح/);
 });
