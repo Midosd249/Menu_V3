@@ -1,5 +1,6 @@
 export const ORDER_SOUND_ASSET = "/order-alert.wav";
 const MUTE_STORAGE_KEY = "menuun:order-sound-muted";
+const ENABLED_STORAGE_KEY = "menuun:order-sound-enabled";
 
 export type OrderSoundState = {
   enabled: boolean;
@@ -10,6 +11,7 @@ type AudioLike = {
   preload: string;
   currentTime: number;
   play: () => Promise<void>;
+  pause?: () => void;
 };
 
 type OrderSoundManagerOptions = {
@@ -42,21 +44,64 @@ export function createOrderSoundManager(options: OrderSoundManagerOptions = {}) 
 
   const getState = (): OrderSoundState => ({ enabled, muted });
 
-  const playAsset = async (): Promise<boolean> => {
+  const playAsset = async (pauseAfterStart = false): Promise<boolean> => {
     try {
       const audio = audioFactory();
       audio.currentTime = 0;
       await audio.play();
+      if (pauseAfterStart) {
+        // Unlock-only playback (first interaction after a reload): prove the
+        // browser allows sound without actually sounding the alert.
+        try { audio.pause?.(); audio.currentTime = 0; } catch { /* best effort */ }
+      }
       return true;
     } catch {
       return false;
     }
   };
 
+  const saveIntent = () => {
+    try {
+      storage?.setItem(ENABLED_STORAGE_KEY, "1");
+    } catch {
+      // Local preference persistence is best effort.
+    }
+  };
+
   const activate = async (): Promise<boolean> => {
     const success = await playAsset();
-    if (success) enabled = true;
+    if (success) {
+      enabled = true;
+      // Remember the intent: next session re-unlocks on first interaction
+      // instead of staying silent until the bell panel is reopened.
+      saveIntent();
+    }
     return success;
+  };
+
+  const hasStoredIntent = (): boolean => {
+    try {
+      return storage?.getItem(ENABLED_STORAGE_KEY) === "1";
+    } catch {
+      return false;
+    }
+  };
+
+  /** Re-unlock after reload using a stored intent + a user gesture. */
+  const unlock = async (): Promise<boolean> => {
+    if (enabled) return true;
+    const success = await playAsset(true);
+    if (success) {
+      enabled = true;
+      saveIntent();
+    }
+    return success;
+  };
+
+  /** Repeat alert while a new order stays unconfirmed (no per-order dedupe). */
+  const playAlert = async (): Promise<boolean> => {
+    if (!enabled || muted) return false;
+    return playAsset();
   };
 
   const test = async (): Promise<boolean> => {
@@ -89,6 +134,9 @@ export function createOrderSoundManager(options: OrderSoundManagerOptions = {}) 
   return {
     getState,
     activate,
+    hasStoredIntent,
+    unlock,
+    playAlert,
     test,
     mute: () => setMuted(true),
     unmute: () => setMuted(false),

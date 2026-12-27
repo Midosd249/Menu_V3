@@ -6,6 +6,10 @@ import type { FnResult } from "./types";
 
 export type OrderNotificationSummary = {
   newCount: number;
+  /** Ids of currently-new orders, so the client can tell genuinely fresh
+   *  arrivals from an older order resurfacing as "latest" after the newest
+   *  one is confirmed (which used to re-alert). */
+  newOrderIds: string[];
   latestNewOrder: {
     id: string;
     orderNumber: number;
@@ -46,6 +50,18 @@ export const getOrderNotificationSummary = createServerFn({ method: "GET" })
         select
           count(*) filter (where o.status = 'new')::int as new_count,
           (
+            select coalesce(jsonb_agg(recent.id order by recent.created_at desc), '[]'::jsonb)
+            from (
+              select id, created_at
+              from orders
+              where tenant_id = ${data.tenantId}
+                and status = 'new'
+                and archived_at is null
+              order by created_at desc
+              limit 500
+            ) recent
+          ) as new_order_ids,
+          (
             select jsonb_build_object(
               'id', latest.id,
               'orderNumber', latest.order_number,
@@ -79,6 +95,9 @@ export const getOrderNotificationSummary = createServerFn({ method: "GET" })
         ok: true,
         data: {
           newCount: Number(row?.new_count ?? 0),
+          newOrderIds: Array.isArray(row?.new_order_ids)
+            ? row.new_order_ids.map((id) => String(id))
+            : [],
           latestNewOrder: latest
             ? {
                 id: String(latest.id ?? ""),

@@ -11,6 +11,7 @@ import { PublicMenuView } from "@/components/public-menu";
 export function BakeryDessertTemplate({ menu, preview = false }: { menu: PublicMenu; preview?: boolean }) {
   return (
     <div
+      data-menu-surface
       className="gallery-public-frame gallery-canva-reference min-h-dvh bg-[#f7f0e4] text-[#17140f] overflow-x-clip"
       style={{ width: "100%", maxWidth: "100%", marginInline: 0 }}
     >

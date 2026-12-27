@@ -89,8 +89,8 @@ function DesignPage() {
               <button type="button" onClick={() => setSelected(theme.key)} aria-pressed={isSelected} className="block w-full text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset">
                 <div className="relative">
                   <ThemeThumbnail theme={theme} tenant={snapshot.tenant} categories={snapshot.categories} products={snapshot.products} lang={lang} />
-                  <span aria-hidden="true" className="absolute end-3 top-3 rounded-full bg-white/85 px-2 py-1 text-[10px] font-semibold text-ink shadow-sm">{lang === "ar" ? "مجاني" : "Free"}</span>
-                  <span aria-hidden="true" className="absolute bottom-3 end-3 rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-medium text-white">{String(index + 1).padStart(2, "0")}</span>
+                  <span data-menu-surface aria-hidden="true" className="absolute end-3 top-3 rounded-full bg-white/85 px-2 py-1 text-[10px] font-semibold text-ink shadow-sm">{lang === "ar" ? "مجاني" : "Free"}</span>
+                  <span data-menu-surface aria-hidden="true" className="absolute bottom-3 end-3 rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-medium text-white">{String(index + 1).padStart(2, "0")}</span>
                 </div>
                 <div className="grid gap-3 p-5">
                   <div className="flex items-start justify-between gap-3">

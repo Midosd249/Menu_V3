@@ -20,6 +20,7 @@ export const Route = createRootRoute({
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: APP_NAME },
       { name: "theme-color", content: "#344331" },
+      { name: "color-scheme", content: "light dark" },
       { name: "description", content: "منصة المنيو الرقمية للمطاعم السعودية" },
       ...(searchConsoleVerification ? [{ name: "google-site-verification", content: searchConsoleVerification }] : []),
     ],
@@ -29,6 +30,7 @@ export const Route = createRootRoute({
       { rel: "dns-prefetch", href: "https://cdn.jsdelivr.net" },
       { rel: "stylesheet", href: isPublicMenu ? rootMenuCss : rootPlatformCss },
       { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "apple-touch-icon", href: "/menuun-app-icon.svg" },
     ],
     };
   },

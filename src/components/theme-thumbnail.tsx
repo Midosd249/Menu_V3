@@ -23,6 +23,10 @@ export function ThemeThumbnail({
   lang: "ar" | "en";
 }) {
   const colors = theme.tokens.colors;
+  // Miniature text is tiny; raw accent/muted tokens fall under 4.5:1 on the
+  // light themes, so text (not fills) mixes toward the theme foreground.
+  const accentText = `color-mix(in oklab, ${colors.accent} 62%, ${colors.foreground})`;
+  const mutedText = `color-mix(in oklab, ${colors.muted} 78%, ${colors.foreground})`;
   const name = lang === "ar" ? tenant.nameAr : tenant.nameEn || tenant.nameAr;
   const chips = categories.filter((category) => category.isActive).slice(0, 3);
   const items = [...products]
@@ -35,6 +39,7 @@ export function ThemeThumbnail({
 
   return (
     <div
+      data-menu-surface
       data-theme-thumbnail={theme.key}
       aria-hidden="true"
       className="relative flex h-[220px] flex-col overflow-hidden text-start"
@@ -83,7 +88,7 @@ export function ThemeThumbnail({
           <span className="min-w-0">
             <strong className="block truncate font-display text-[16px] leading-tight">{name}</strong>
             {tenant.city ? (
-              <span className="block truncate text-[10px]" style={{ color: colors.muted }}>
+              <span className="block truncate text-[10px]" style={{ color: mutedText }}>
                 {tenant.city}
               </span>
             ) : null}
@@ -100,7 +105,7 @@ export function ThemeThumbnail({
               style={
                 index === 0
                   ? { background: colors.primary, color: colors.primaryForeground }
-                  : { background: colors.surfaceMuted, color: colors.muted }
+                  : { background: colors.surfaceMuted, color: mutedText }
               }
             >
               {lang === "ar" ? chip.nameAr : chip.nameEn || chip.nameAr}
@@ -130,7 +135,7 @@ export function ThemeThumbnail({
                 <p className="truncate text-[11px] font-semibold">
                   {lang === "ar" ? item.nameAr : item.nameEn || item.nameAr}
                 </p>
-                <p dir="auto" className="whitespace-nowrap text-[11px] font-bold" style={{ color: colors.accent }}>
+                <p dir="auto" className="whitespace-nowrap text-[11px] font-bold" style={{ color: accentText }}>
                   {price(item.price)}
                 </p>
               </div>
@@ -153,7 +158,7 @@ export function ThemeThumbnail({
                 className="grid size-7 shrink-0 place-items-center overflow-hidden font-display text-xs font-bold"
                 style={{
                   background: colors.surfaceMuted,
-                  color: colors.accent,
+                  color: accentText,
                   borderRadius: theme.tokens.shape.radiusSm,
                 }}
               >
@@ -168,18 +173,18 @@ export function ThemeThumbnail({
                   {lang === "ar" ? item.nameAr : item.nameEn || item.nameAr}
                 </span>
                 {item.descriptionAr || item.descriptionEn ? (
-                  <span className="block truncate text-[10px] leading-tight" style={{ color: colors.muted }}>
+                  <span className="block truncate text-[10px] leading-tight" style={{ color: mutedText }}>
                     {lang === "ar" ? item.descriptionAr : item.descriptionEn || item.descriptionAr}
                   </span>
                 ) : null}
               </span>
-              <span dir="auto" className="shrink-0 whitespace-nowrap text-[11.5px] font-bold" style={{ color: colors.accent }}>
+              <span dir="auto" className="shrink-0 whitespace-nowrap text-[11.5px] font-bold" style={{ color: accentText }}>
                 {price(item.price)}
               </span>
             </div>
           ))}
           {!items.length ? (
-            <p className="px-1 py-3 text-[11px]" style={{ color: colors.muted }}>
+            <p className="px-1 py-3 text-[11px]" style={{ color: mutedText }}>
               {lang === "ar" ? "أضف أول صنف لترى معاينة منيوك هنا." : "Add your first item to preview your menu here."}
             </p>
           ) : null}

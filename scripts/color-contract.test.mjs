@@ -129,8 +129,8 @@ test("platform dark palette meets WCAG AA text contrast on all core surfaces", (
 
 test("platform theme is scoped away from restaurant-owned public menu themes", async () => {
   assert.match(platformThemeCss, /data-platform-theme="dark"/);
-  assert.match(platformThemeCss, /:not\(:has\(\.menu-public-shell\)\)/);
-  assert.match(platformThemeCss, /:not\(\.menu-public-shell\)/);
+  assert.match(platformThemeCss, /:not\(\[data-menu-surface\] \*\)/);
+  assert.match(platformThemeCss, /:not\(\[data-menu-surface\]\)/);
   for (const themeFile of [
     "../src/theme-essential.css",
     "../src/theme-signal-table.css",

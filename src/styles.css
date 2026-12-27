@@ -13,6 +13,10 @@
   --color-good: #2f6b4f;
   --color-warn: #9a6b2f;
   --color-bad: #9a3b32;
+  /* success/danger utilities were used but never defined (dead classes);
+     dark/internal/noir scopes override these per surface. */
+  --color-success: #2f6b4f;
+  --color-danger: #9a3b32;
   --font-sans: "IBM Plex Sans Arabic", "Segoe UI", system-ui, sans-serif;
   --font-display: "IBM Plex Sans Arabic", "Segoe UI", system-ui, sans-serif;
   --radius-xs: 4px;

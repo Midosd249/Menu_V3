@@ -35,14 +35,14 @@ test("W8 Studio scope correction uses the existing explicit Studio landmark", ()
   assert.match(studioScopeFix, /--color-paper:\s*#fbf8f2/);
   assert.match(studioScopeFix, /--color-sand:\s*#e7ded0/);
   assert.match(studioScopeFix, /--color-ink:\s*#1d2421/);
-  assert.match(studioScopeFix, /--color-ring:\s*#8b642e/);
+  assert.match(studioScopeFix, /--color-ring:\s*#755424/);
   assert.match(studioScopeFix, /background:\s*#1f2522\s*!important/);
   assert.doesNotMatch(studioScopeFix, /\.menu-public-shell/);
   assert.doesNotMatch(studioScopeFix, /html\[data-menu-theme=/);
 });
 
 test("W8 internal palette meets the required contrast targets", () => {
-  const pairs = [["#1d2421", "#fbf8f2", 4.5], ["#36403b", "#fbf8f2", 4.5], ["#5e655f", "#fbf8f2", 4.5], ["#246044", "#fbf8f2", 4.5], ["#7a5218", "#fbf8f2", 4.5], ["#9a3b32", "#fbf8f2", 4.5], ["#2d5c76", "#fbf8f2", 4.5], ["#ffffff", "#1f2522", 4.5], ["#8b642e", "#fbf8f2", 3]];
+  const pairs = [["#1d2421", "#fbf8f2", 4.5], ["#36403b", "#fbf8f2", 4.5], ["#5e655f", "#fbf8f2", 4.5], ["#246044", "#fbf8f2", 4.5], ["#7a5218", "#fbf8f2", 4.5], ["#9a3b32", "#fbf8f2", 4.5], ["#2d5c76", "#fbf8f2", 4.5], ["#ffffff", "#1f2522", 4.5], ["#755424", "#fbf8f2", 3]];
   for (const [foreground, background, minimum] of pairs) assert.ok(contrast(foreground, background) >= minimum);
 });
 

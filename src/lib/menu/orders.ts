@@ -23,6 +23,7 @@ export type OrdersDashboard = { total: number; newCount: number; activeCount: nu
 
 export { PREPARATION_DURATION_PRESETS, CUSTOM_PREPARATION_DURATION_MINUTES, validatePreparationDurationMinutes, type PreparationDurationPreset } from "./order-preparation";
 import { validatePreparationDurationMinutes } from "./order-preparation";
+import { orderSearchPattern, parseOrderNumberQuery } from "./order-search";
 
 async function getClientTenantIds(userId: string): Promise<string[]> {
   const sql = await getSql();
@@ -84,6 +85,21 @@ function mapOrder(row: Record<string, unknown>): AdminOrder {
   return { id: String(row.id), orderNumber: Number(row.order_number ?? 0), tenantId: String(row.tenant_id), branchId: row.branch_id == null ? null : String(row.branch_id), restaurantName: String(row.restaurant_name ?? ""), branchName: String(row.branch_name ?? ""), tableLabel: row.table_label == null ? null : String(row.table_label), status: row.status as OrderStatus, source: String(row.source ?? "web"), customerName: String(row.customer_name ?? ""), customerPhone: String(row.customer_phone ?? ""), customerEmail: String(row.customer_email ?? ""), notes: String(row.notes ?? ""), currency: String(row.currency ?? "SAR"), subtotal: Number(row.subtotal ?? 0), total: Number(row.total ?? 0), preparationDurationMinutes: row.preparation_duration_minutes == null ? null : Number(row.preparation_duration_minutes), estimatedReadyAt: row.estimated_ready_at == null ? null : new Date(String(row.estimated_ready_at)).toISOString(), itemCount: Number(row.item_count ?? rawItems.length), items: rawItems.map((item) => mapItem(item as Record<string, unknown>)), createdAt: new Date(String(row.created_at)).toISOString(), updatedAt: new Date(String(row.updated_at ?? row.created_at)).toISOString() };
 }
 
+type SqlClient = Awaited<ReturnType<typeof getSql>>;
+
+/** Full admin view of one order; item_count is the sum of quantities. */
+async function fetchAdminOrder(sql: SqlClient, id: string): Promise<AdminOrder | null> {
+  const rows = await sql<Record<string, unknown>>`
+    select o.*, t.name_ar as restaurant_name, coalesce(b.name_ar, 'كل الفروع') as branch_name, rt.label as table_label,
+      (select coalesce(sum(oi.quantity), 0) from order_items oi where oi.order_id = o.id) as item_count,
+      coalesce((select jsonb_agg(jsonb_build_object('id', oi.id, 'product_id', oi.product_id, 'product_name_ar', oi.product_name_ar, 'product_name_en', oi.product_name_en, 'quantity', oi.quantity, 'unit_price', oi.unit_price, 'line_total', oi.line_total, 'selected_options', oi.selected_options) order by oi.created_at) from order_items oi where oi.order_id = o.id), '[]'::jsonb) as items
+    from orders o join tenants t on t.id = o.tenant_id left join branches b on b.id = o.branch_id
+    left join restaurant_tables rt on rt.id = o.table_id and rt.tenant_id = o.tenant_id and rt.branch_id = o.branch_id
+    where o.id = ${id} and o.archived_at is null limit 1
+  `;
+  return rows[0] ? mapOrder(rows[0]) : null;
+}
+
 export const getOrdersDashboard = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator(z.object({ status: z.enum(ORDER_STATUSES).optional(), q: z.string().trim().max(120).optional() }))
@@ -92,7 +108,8 @@ export const getOrdersDashboard = createServerFn({ method: "GET" })
       const sql = await getSql();
       const tenantIds = await getClientTenantIds(context.userId);
       if (!tenantIds.length) return { ok: true, data: { total: 0, newCount: 0, activeCount: 0, completedCount: 0, cancelledCount: 0, orders: [] } };
-      const q = data.q ? `%${data.q.toLowerCase()}%` : null;
+      const q = data.q ? orderSearchPattern(data.q) : null;
+      const orderNumber = data.q ? parseOrderNumberQuery(data.q) : null;
       const rows = await sql<Record<string, unknown>>`
         with scope as (select unnest(${tenantIds}::text[]) as tenant_id),
         filtered as (
@@ -104,17 +121,23 @@ export const getOrdersDashboard = createServerFn({ method: "GET" })
           left join restaurant_tables rt on rt.id = o.table_id and rt.tenant_id = o.tenant_id and rt.branch_id = o.branch_id
           where o.archived_at is null
             and (${data.status ?? null}::text is null or o.status = ${data.status ?? null})
-            and (${q}::text is null or lower(t.name_ar) like ${q} or lower(coalesce(t.name_en,'')) like ${q} or lower(coalesce(b.name_ar,'')) like ${q} or o.customer_phone like ${q} or lower(o.customer_name) like ${q})
+            and (${q}::text is null or lower(t.name_ar) like ${q} escape '\' or lower(coalesce(t.name_en,'')) like ${q} escape '\' or lower(coalesce(b.name_ar,'')) like ${q} escape '\' or o.customer_phone like ${q} escape '\' or lower(o.customer_name) like ${q} escape '\' or (${orderNumber}::text is not null and o.order_number::text = ${orderNumber}))
         ),
         page_orders as (
           select * from filtered
-          order by created_at desc, id desc
+          order by
+            case when status = 'new' then 0 when status in ('confirmed', 'preparing', 'ready') then 1 else 2 end,
+            case when status = 'new' then created_at end asc,
+            case when status in ('confirmed', 'preparing', 'ready') then estimated_ready_at end asc nulls last,
+            case when status in ('confirmed', 'preparing', 'ready') then created_at end asc,
+            case when status in ('completed', 'cancelled') then created_at end desc,
+            id desc
           limit 100
         ),
         item_agg as (
           select
             oi.order_id,
-            count(*)::int as item_count,
+            coalesce(sum(oi.quantity), 0)::int as item_count,
             coalesce(
               jsonb_agg(
                 jsonb_build_object(
@@ -158,7 +181,13 @@ export const getOrdersDashboard = createServerFn({ method: "GET" })
                   'item_count', coalesce(a.item_count, 0),
                   'items', coalesce(a.items, '[]'::jsonb)
                 )
-                order by p.created_at desc, p.id desc
+                order by
+                  case when p.status = 'new' then 0 when p.status in ('confirmed', 'preparing', 'ready') then 1 else 2 end,
+                  case when p.status = 'new' then p.created_at end asc,
+                  case when p.status in ('confirmed', 'preparing', 'ready') then p.estimated_ready_at end asc nulls last,
+                  case when p.status in ('confirmed', 'preparing', 'ready') then p.created_at end asc,
+                  case when p.status in ('completed', 'cancelled') then p.created_at end desc,
+                  p.id desc
               )
               from page_orders p
               left join item_agg a on a.order_id = p.id
@@ -202,15 +231,8 @@ export const updateOrderStatus = createServerFn({ method: "POST" })
       // write: return the current order without authorizing a mutation, without
       // issuing an UPDATE and without recording an audit event.
       if (fromStatus === data.status) {
-        const current = await sql<Record<string, unknown>>`
-          select o.*, t.name_ar as restaurant_name, coalesce(b.name_ar, 'كل الفروع') as branch_name, rt.label as table_label,
-            (select count(*) from order_items oi where oi.order_id = o.id) as item_count,
-            coalesce((select jsonb_agg(jsonb_build_object('id', oi.id, 'product_id', oi.product_id, 'product_name_ar', oi.product_name_ar, 'product_name_en', oi.product_name_en, 'quantity', oi.quantity, 'unit_price', oi.unit_price, 'line_total', oi.line_total, 'selected_options', oi.selected_options) order by oi.created_at) from order_items oi where oi.order_id = o.id), '[]'::jsonb) as items
-          from orders o join tenants t on t.id = o.tenant_id left join branches b on b.id = o.branch_id
-          left join restaurant_tables rt on rt.id = o.table_id and rt.tenant_id = o.tenant_id and rt.branch_id = o.branch_id
-          where o.id = ${data.id} and o.archived_at is null limit 1
-        `;
-        return current[0] ? { ok: true, data: mapOrder(current[0]) } : { ok: false, code: "not_found", error: "الطلب غير موجود" };
+        const current = await fetchAdminOrder(sql, data.id);
+        return current ? { ok: true, data: current } : { ok: false, code: "not_found", error: "الطلب غير موجود" };
       }
 
       // Authorization is required for every permitted state-changing transition.
@@ -264,18 +286,73 @@ export const updateOrderStatus = createServerFn({ method: "POST" })
         select * from updated
       `;
       if (!rows[0]) return { ok: false, code: "conflict", error: "تغيّر الطلب أثناء التحديث. أعد المحاولة." };
-      const detail = await sql<Record<string, unknown>>`
-        select o.*, t.name_ar as restaurant_name, coalesce(b.name_ar, 'كل الفروع') as branch_name, rt.label as table_label,
-          (select count(*) from order_items oi where oi.order_id = o.id) as item_count,
-          coalesce((select jsonb_agg(jsonb_build_object('id', oi.id, 'product_id', oi.product_id, 'product_name_ar', oi.product_name_ar, 'product_name_en', oi.product_name_en, 'quantity', oi.quantity, 'unit_price', oi.unit_price, 'line_total', oi.line_total, 'selected_options', oi.selected_options) order by oi.created_at) from order_items oi where oi.order_id = o.id), '[]'::jsonb) as items
-        from orders o join tenants t on t.id = o.tenant_id left join branches b on b.id = o.branch_id
-        left join restaurant_tables rt on rt.id = o.table_id and rt.tenant_id = o.tenant_id and rt.branch_id = o.branch_id
-        where o.id = ${data.id} and o.archived_at is null limit 1
-      `;
-      return detail[0] ? { ok: true, data: mapOrder(detail[0]) } : { ok: false, code: "not_found", error: "The order does not exist." };
+      const detail = await fetchAdminOrder(sql, data.id);
+      return detail ? { ok: true, data: detail } : { ok: false, code: "not_found", error: "The order does not exist." };
     } catch (err) {
       if (err instanceof Error && /invalid order status transition/i.test(err.message)) return { ok: false, code: "invalid", error: "لا يمكن نقل الطلب إلى الحالة المطلوبة من حالته الحالية." };
       console.error("updateOrderStatus failed", err);
       return { ok: false, code: "unavailable", error: "تعذر تحديث الطلب" };
+    }
+  });
+
+/**
+ * Extends the estimated ready time by 5 minutes for an order that is already
+ * confirmed or being prepared. Only estimated_ready_at moves: the stored
+ * preparation duration keeps the value chosen at confirmation (its DB check
+ * caps it at 120). Tenant/branch scope comes from the persisted order row,
+ * the row is locked, and the status/ETA guards are re-checked in the UPDATE
+ * so a concurrent transition cannot be extended after the fact.
+ */
+export const extendOrderPreparation = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({
+    id: z.string().min(1).max(100),
+    minutes: z.literal(5),
+  }))
+  .handler(async ({ context, data }): Promise<FnResult<AdminOrder>> => {
+    const permission = await assertOrderAccess(context.userId, data.id);
+    if (!permission.ok) return permission;
+    try {
+      const sql = await getSql();
+      const currentRows = await sql<{ tenant_id: string; branch_id: string | null; status: OrderStatus; estimated_ready_at: string | null }>`
+        select tenant_id, branch_id, status, estimated_ready_at
+        from orders
+        where id = ${data.id} and archived_at is null
+        limit 1
+      `;
+      if (!currentRows[0]) return { ok: false, code: "not_found", error: "الطلب غير موجود" };
+      if (currentRows[0].status !== "confirmed" && currentRows[0].status !== "preparing") {
+        return { ok: false, code: "invalid", error: "لا يمكن تمديد وقت التحضير إلا لطلب مؤكد أو قيد التحضير." };
+      }
+      if (!currentRows[0].estimated_ready_at) {
+        return { ok: false, code: "invalid", error: "لا يوجد وقت جهوزية متوقع لهذا الطلب لتمديده." };
+      }
+      try {
+        await authorizeMutation(context.userId, "orders.write", { tenantId: currentRows[0].tenant_id, ...(currentRows[0].branch_id ? { branchId: currentRows[0].branch_id } : {}) });
+      } catch {
+        return { ok: false, code: "forbidden", error: "لا تملك صلاحية تحديث حالة هذا الطلب." };
+      }
+      const rows = await sql<{ id: string }>`
+        with locked as (
+          select id, status, estimated_ready_at
+          from orders
+          where id = ${data.id} and archived_at is null
+          for update
+        )
+        update orders o
+        set estimated_ready_at = o.estimated_ready_at + (5 * interval '1 minute'),
+            updated_at = clock_timestamp()
+        from locked
+        where o.id = locked.id
+          and locked.status in ('confirmed', 'preparing')
+          and locked.estimated_ready_at is not null
+        returning o.id
+      `;
+      if (!rows[0]) return { ok: false, code: "conflict", error: "تغيّر الطلب أثناء التحديث. أعد المحاولة." };
+      const detail = await fetchAdminOrder(sql, data.id);
+      return detail ? { ok: true, data: detail } : { ok: false, code: "not_found", error: "الطلب غير موجود" };
+    } catch (err) {
+      console.error("extendOrderPreparation failed", err);
+      return { ok: false, code: "unavailable", error: "تعذر تمديد وقت التحضير" };
     }
   });

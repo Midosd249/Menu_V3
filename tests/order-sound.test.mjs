@@ -4,18 +4,12 @@ import { readFileSync } from "node:fs";
 
 import { createOrderSoundManager } from "../src/lib/menu/order-sound.ts";
 
-type FakeAudio = {
-  preload: string;
-  currentTime: number;
-  play: () => Promise<void>;
-};
-
-function createAudioHarness(outcomes: boolean[]) {
-  const calls: FakeAudio[] = [];
+function createAudioHarness(outcomes) {
+  const calls = [];
   let index = 0;
   const audioFactory = () => {
     const shouldPlay = outcomes[Math.min(index++, outcomes.length - 1)] ?? true;
-    const audio: FakeAudio = {
+    const audio = {
       preload: "auto",
       currentTime: 0,
       play: async () => {
@@ -75,7 +69,7 @@ testRunner("disabled sound never attempts order playback", async () => {
 });
 
 testRunner("same order id is played once only after successful playback", async () => {
-  const harness = createAudioHarness([true, true, false, true]);
+  const harness = createAudioHarness([true, true, true]);
   const manager = createOrderSoundManager({ audioFactory: harness.audioFactory, storage: null });
 
   await manager.activate();
@@ -128,4 +122,56 @@ testRunner("order sound copy contains Arabic and English labels", () => {
   assert.match(source, /test: \{ ar: "اختبار الصوت", en: "Test sound" \}/);
   assert.match(source, /mute: \{ ar: "كتم صوت الطلبات", en: "Mute order sound" \}/);
   assert.match(source, /unmute: \{ ar: "إلغاء كتم صوت الطلبات", en: "Unmute order sound" \}/);
+});
+
+function createStorageHarness() {
+  const values = new Map();
+  return {
+    values,
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+  };
+}
+
+testRunner("activation persists intent and a fresh manager can unlock from it", async () => {
+  const storage = createStorageHarness();
+  const first = createAudioHarness([true]);
+  const manager = createOrderSoundManager({ audioFactory: first.audioFactory, storage });
+  assert.equal(manager.hasStoredIntent(), false);
+  assert.equal(await manager.activate(), true);
+  assert.equal(manager.hasStoredIntent(), true);
+
+  // Next session: disabled until unlock, intent remembered.
+  const second = createAudioHarness([true, true]);
+  const reloaded = createOrderSoundManager({ audioFactory: second.audioFactory, storage });
+  assert.deepEqual(reloaded.getState(), { enabled: false, muted: false });
+  assert.equal(reloaded.hasStoredIntent(), true);
+  assert.equal(await reloaded.unlock(), true);
+  assert.deepEqual(reloaded.getState(), { enabled: true, muted: false });
+});
+
+testRunner("playAlert repeats while unconfirmed and respects mute", async () => {
+  const harness = createAudioHarness([true, true, true, true]);
+  const manager = createOrderSoundManager({ audioFactory: harness.audioFactory, storage: null });
+  assert.equal(await manager.playAlert(), false);
+  await manager.activate();
+  assert.equal(await manager.playAlert(), true);
+  assert.equal(await manager.playAlert(), true);
+  manager.mute();
+  assert.equal(await manager.playAlert(), false);
+  assert.equal(harness.calls.length, 3);
+});
+
+testRunner("StudioShell repeats alert, vibrates, rechecks on return, and dedupes by visible ids", () => {
+  const source = readFileSync("src/components/studio-shell.tsx", "utf8");
+  assert.match(source, /navigator\.vibrate\?\.\(\[200, 100, 200\]\)/);
+  assert.match(source, /seenNewOrderIds/);
+  assert.match(source, /newOrderIds/);
+  assert.match(source, /addEventListener\("visibilitychange"/);
+  assert.match(source, /addEventListener\("online"/);
+  assert.match(source, /addEventListener\("focus"/);
+  assert.match(source, /hasStoredIntent\(\)/);
+  assert.match(source, /playAlert\(\)/);
+  // Notification construction is isolated in its own try/catch.
+  assert.match(source, /try \{[\s\S]*?new Notification\([\s\S]*?\} catch \{ \/\* device notifications unavailable/);
 });

@@ -1,9 +1,46 @@
 import type { Product } from "./types";
 
-export const MAX_FEATURED_PRESENTATION_ITEMS = 6;
+/** «اختياراتنا» — the one featured limit, shared by Studio, server and every theme. */
+export const MAX_FEATURED_ITEMS = 6;
+export const MAX_FEATURED_PRESENTATION_ITEMS = MAX_FEATURED_ITEMS;
 
+/**
+ * All featured products in guest display order: explicit featuredRank first
+ * (ascending), then unranked legacy rows in their incoming (menu) order.
+ * Data without ranks therefore keeps exactly its current order.
+ */
+export function sortFeaturedProducts(products: readonly Product[]): Product[] {
+  return products
+    .map((product, index) => ({ product, index }))
+    .filter(({ product }) => product.isFeatured)
+    .sort((a, b) => {
+      const rankA = a.product.featuredRank ?? null;
+      const rankB = b.product.featuredRank ?? null;
+      if (rankA != null && rankB != null && rankA !== rankB) return rankA - rankB;
+      if (rankA != null && rankB == null) return -1;
+      if (rankA == null && rankB != null) return 1;
+      return a.index - b.index;
+    })
+    .map(({ product }) => product);
+}
+
+/**
+ * The «اختياراتنا» rail exactly as the guest sees it: featured, available
+ * (sold-out items never consume a slot — preview and live agree), in
+ * featured order, capped at MAX_FEATURED_ITEMS. Offer items are never
+ * auto-filled into this rail; only owner-chosen items appear.
+ */
 export function getFeaturedProducts(products: readonly Product[]): Product[] {
-  return products.filter((product) => product.isFeatured).slice(0, MAX_FEATURED_PRESENTATION_ITEMS);
+  return sortFeaturedProducts(products.filter((product) => product.isAvailable)).slice(
+    0,
+    MAX_FEATURED_ITEMS,
+  );
+}
+
+/** 1-based position in the full featured order, or null when not featured. */
+export function featuredPosition(products: readonly Product[], productId: string): number | null {
+  const index = sortFeaturedProducts(products).findIndex((product) => product.id === productId);
+  return index < 0 ? null : index + 1;
 }
 
 const BEST_SELLER_CATEGORY_PATTERNS = [
@@ -30,7 +67,7 @@ export function isBestSellerCategory(category: { nameAr: string; nameEn: string 
 
 /**
  * True when a best-seller category section would exactly repeat the featured
- * («الأكثر تميزاً») rail in the all-items view. Callers hide only that
+ * («اختياراتنا») rail in the all-items view. Callers hide only that
  * duplicate section; the category chip still opens the full category, and a
  * category containing any non-featured item is never hidden.
  */

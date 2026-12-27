@@ -118,6 +118,23 @@ html[data-menu-theme="noir"] .menu-public-shell {
   --color-disabled-surface: #24201c;
   --color-disabled-content: #766f68;
   --color-disabled-border: #51483f;
+  /* Legacy Tailwind utilities (bg-paper, text-ink-soft, text-accent…) used by
+     shared menu dialogs/cart/links must follow Noir too — unmapped, they kept
+     the light palette and put light text on cream (success dialog ≈1:1). */
+  --color-paper: var(--noir-surface);
+  --color-sand: var(--noir-surface-2);
+  --color-ink: var(--noir-ink);
+  --color-ink-soft: var(--noir-soft);
+  --color-muted: var(--noir-muted);
+  --color-line: var(--noir-line-strong);
+  --color-accent: var(--noir-bronze-soft);
+  --color-accent-foreground: #0b0a09;
+  --color-ring: var(--noir-bronze-soft);
+  --color-good: #8fd0ae;
+  --color-warn: #e8c07a;
+  --color-bad: #ffa79c;
+  --color-success: #8fd0ae;
+  --color-danger: #ffa79c;
 }
 
 html[data-menu-theme="heritage"] .menu-public-shell {
@@ -160,6 +177,37 @@ html[data-menu-theme="gallery"] .menu-public-shell {
   --color-action-secondary-hover: #ded5ca;
   --color-action-secondary-foreground: var(--gallery-ink);
   --color-focus-ring: var(--gallery-accent-strong);
+}
+
+/*
+ * Menu surface isolation: a menu root/thumbnail embedded in dark platform
+ * chrome (Studio preview, design cards) resets the legacy utility palette
+ * to the menu's own base values, so chrome variables flipped on ancestors
+ * cannot leak in. Theme adapters above out-specify this where they remap
+ * (Noir), and theme CSS owns the rest of each identity.
+ */
+[data-menu-surface] {
+  --color-paper: #f3eee6;
+  --color-sand: #e8dfd2;
+  --color-ink: #171411;
+  --color-ink-soft: #3d372f;
+  --color-muted: #625b53;
+  --color-line: #d9cfc0;
+  --color-accent: #8f4e32;
+  --color-accent-foreground: #fffaf4;
+  --color-ring: #8f4e32;
+  --color-good: #2f6b4f;
+  --color-warn: #9a6b2f;
+  --color-bad: #9a3b32;
+  --color-success: #2f6b4f;
+  --color-danger: #9a3b32;
+}
+
+/* Owner preview banner follows the theme's inverse surface in every theme
+ * (bg-ink/text-paper inverted wrongly once Noir remapped those vars). */
+html[data-menu-theme] .menu-public-shell > .owner-preview-banner {
+  background: var(--color-surface-inverse);
+  color: var(--color-content-inverse);
 }
 
 .menu-public-shell {
@@ -249,7 +297,7 @@ body:has(aside[aria-label="تنقل إدارة المنصة"]) {
   --internal-primary-muted: #dde4df;
   --internal-on-primary: #ffffff;
   --internal-secondary: #8b642e;
-  --internal-accent: #8b642e;
+  --internal-accent: #755424;
   --internal-accent-muted: #e8dcc8;
   --internal-on-surface: #1d2421;
   --internal-on-muted: #5e655f;
@@ -257,7 +305,7 @@ body:has(aside[aria-label="تنقل إدارة المنصة"]) {
 
   --internal-border: #d3cbc0;
   --internal-border-strong: #b6ada1;
-  --internal-focus-ring: #8b642e;
+  --internal-focus-ring: #755424;
 
   --internal-success: #246044;
   --internal-success-surface: #e8f0eb;
@@ -300,6 +348,8 @@ body:has(aside[aria-label="تنقل إدارة المنصة"]) {
   --color-good: var(--internal-success);
   --color-warn: var(--internal-warning);
   --color-bad: var(--internal-danger);
+  --color-success: var(--internal-success);
+  --color-danger: var(--internal-danger);
 
   --radius-sm: var(--internal-radius-sm);
   --radius-md: var(--internal-radius-md);
@@ -335,65 +385,65 @@ body:has(aside[aria-label="تنقل إدارة المنصة"]) :where(h2) {
 }
 
 /* Navigation: dark operational spine, warm content surfaces. */
-body:has([role="banner"]) aside,
+body:has([role="banner"]) aside[data-studio-nav],
 body:has(aside[aria-label="تنقل إدارة المنصة"]) aside[aria-label="تنقل إدارة المنصة"] {
   background: var(--internal-nav);
   color: var(--internal-nav-foreground);
   border-color: rgb(255 255 255 / 0.14);
 }
 
-body:has([role="banner"]) aside :where(p, a),
+body:has([role="banner"]) aside[data-studio-nav] :where(p, a),
 body:has(aside[aria-label="تنقل إدارة المنصة"]) aside[aria-label="تنقل إدارة المنصة"] :where(p, a) {
   color: var(--internal-nav-muted);
 }
 
-body:has([role="banner"]) aside :where(a, button)[aria-current="page"],
+body:has([role="banner"]) aside[data-studio-nav] :where(a, button)[aria-current="page"],
 body:has(aside[aria-label="تنقل إدارة المنصة"]) aside[aria-label="تنقل إدارة المنصة"] :where(a, button)[aria-current="page"] {
   background: var(--internal-nav-active) !important;
   color: var(--internal-nav-foreground) !important;
   box-shadow: inset 3px 0 0 var(--internal-nav-active-indicator);
 }
 
-body:has([role="banner"]) aside :where(a, button):hover:not(:disabled),
+body:has([role="banner"]) aside[data-studio-nav] :where(a, button):hover:not(:disabled),
 body:has(aside[aria-label="تنقل إدارة المنصة"]) aside[aria-label="تنقل إدارة المنصة"] :where(a, button):hover:not(:disabled) {
   background: rgb(255 255 255 / 0.08);
   color: var(--internal-nav-foreground);
 }
 
-body:has([role="banner"]) aside :where(a, button):focus-visible,
+body:has([role="banner"]) aside[data-studio-nav] :where(a, button):focus-visible,
 body:has(aside[aria-label="تنقل إدارة المنصة"]) aside[aria-label="تنقل إدارة المنصة"] :where(a, button):focus-visible {
   outline-color: #d6b878;
   box-shadow: 0 0 0 3px rgb(255 255 255 / 0.18), 0 0 0 5px #d6b878;
 }
 
 /* Header and contextual action bars */
-body:has([role="banner"]) header,
-body:has(aside[aria-label="تنقل إدارة المنصة"]) header {
+body:has([role="banner"]) header:not([data-menu-surface] *):not(:has([data-menu-surface])),
+body:has(aside[aria-label="تنقل إدارة المنصة"]) header:not([data-menu-surface] *):not(:has([data-menu-surface])) {
   background: var(--internal-surface) !important;
   border-color: var(--internal-border);
 }
 
-body:has([role="banner"]) header :where(button, a),
-body:has(aside[aria-label="تنقل إدارة المنصة"]) header :where(button, a) {
+body:has([role="banner"]) header:not([data-menu-surface] *) :where(button, a),
+body:has(aside[aria-label="تنقل إدارة المنصة"]) header:not([data-menu-surface] *) :where(button, a) {
   min-height: 2.75rem;
 }
 
 /* Inputs, filters, tables and shared state components */
-body:has([role="banner"]) :where(input, textarea, select),
-body:has(aside[aria-label="تنقل إدارة المنصة"]) :where(input, textarea, select) {
+body:has([role="banner"]) :where(input, textarea, select):not([data-menu-surface] *),
+body:has(aside[aria-label="تنقل إدارة المنصة"]) :where(input, textarea, select):not([data-menu-surface] *) {
   background: var(--internal-surface-elevated);
   color: var(--internal-on-surface);
   border-color: var(--internal-border);
 }
 
-body:has([role="banner"]) :where(input, textarea, select)::placeholder,
-body:has(aside[aria-label="تنقل إدارة المنصة"]) :where(input, textarea, select)::placeholder {
+body:has([role="banner"]) :where(input, textarea, select):not([data-menu-surface] *)::placeholder,
+body:has(aside[aria-label="تنقل إدارة المنصة"]) :where(input, textarea, select):not([data-menu-surface] *)::placeholder {
   color: var(--internal-on-muted);
   opacity: 1;
 }
 
-body:has([role="banner"]) :where(input, textarea, select):focus,
-body:has(aside[aria-label="تنقل إدارة المنصة"]) :where(input, textarea, select):focus {
+body:has([role="banner"]) :where(input, textarea, select):not([data-menu-surface] *):focus,
+body:has(aside[aria-label="تنقل إدارة المنصة"]) :where(input, textarea, select):not([data-menu-surface] *):focus {
   border-color: var(--internal-focus-ring);
   box-shadow: 0 0 0 3px rgb(139 100 46 / 0.18);
 }

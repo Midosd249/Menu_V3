@@ -18,7 +18,7 @@ export function ThemeRenderer({ menu, preview = false }: Props) {
 
   return (
     <>
-      <Suspense fallback={<div className="menu-public-shell min-h-[50dvh]" aria-busy="true" />}>
+      <Suspense fallback={<div data-menu-surface className="menu-public-shell min-h-[50dvh]" aria-busy="true" />}>
         <ThemeTemplate menu={menu} preview={preview} />
       </Suspense>
       <MenuNutritionOverlay products={menu.products} lang={lang} />

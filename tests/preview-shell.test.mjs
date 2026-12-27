@@ -156,9 +156,9 @@ test("GATHER / لَمّة keeps the mobile language control visible and removes 
   assert.doesNotMatch(styles, /signal-topbar-lang\{display:none\}/);
   assert.doesNotMatch(signal, /className="signal-selection"/);
   assert.doesNotMatch(signal, /signal-featured-stage/);
-  assert.match(signal, /getFeaturedProducts\(preview \? visible : visible\.filter/);
+  assert.match(signal, /getFeaturedProducts\(visible\)/);
   assert.match(signal, /className="signal-featured"/);
-  assert.match(signal, /Featured picks/);
+  assert.match(signal, /Our picks/);
   assert.match(signal, /className="signal-topbar-lang\s/);
   assert.match(styles, /signal-hero-media\{order:2;aspect-ratio:16\/6;max-block-size:7\.5rem/); // Batch C compact hero
 });

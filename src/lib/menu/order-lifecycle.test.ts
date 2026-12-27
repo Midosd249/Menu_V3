@@ -52,3 +52,16 @@ test("updateOrderStatus maps database lifecycle rejection to a safe domain error
   assert.match(ordersSource, /invalid order status transition|invalid_transition/i);
   assert.match(ordersSource, /code: "invalid"/);
 });
+
+test("order search escapes LIKE wildcards and parses exact order numbers", async () => {
+  const search = await import("./order-search.ts");
+  assert.equal(search.orderSearchPattern("%"), "%\\%%");
+  assert.equal(search.orderSearchPattern("a_b\\c"), "%a\\_b\\\\c%");
+  assert.equal(search.parseOrderNumberQuery("#123"), "123");
+  assert.equal(search.parseOrderNumberQuery(" 007 "), "7");
+  assert.equal(search.parseOrderNumberQuery("0500000001"), "500000001");
+  assert.equal(search.parseOrderNumberQuery("عميل"), null);
+  assert.equal(search.parseOrderNumberQuery("#12a"), null);
+  assert.match(ordersSource, /o\.order_number::text = \$\{orderNumber\}/);
+  assert.match(ordersSource, /escape '\\'/);
+});

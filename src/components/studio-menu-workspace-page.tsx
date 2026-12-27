@@ -9,7 +9,8 @@ import { useLang } from "@/lib/lang";
 import { compressImageFile } from "@/lib/menu/image";
 import { copy, t } from "@/lib/menu/i18n";
 import { generateMenuAi, runMenuQa, type MenuQaResult } from "@/lib/menu/ai";
-import { deleteCategory, deleteProduct, getMenuOrdering, reorderMenu, saveCategory, saveProduct, toggleProduct, type MenuOrdering } from "@/lib/menu/owner";
+import { deleteCategory, deleteProduct, getMenuOrdering, reorderFeatured, reorderMenu, saveCategory, saveProduct, toggleProduct, type MenuOrdering } from "@/lib/menu/owner";
+import { featuredPosition, MAX_FEATURED_ITEMS, sortFeaturedProducts } from "@/lib/menu/presentation";
 import { useStudio, useStudioFlash } from "@/lib/menu/studio";
 import type { Product } from "@/lib/menu/types";
 import { formatSar } from "@/lib/utils";
@@ -60,6 +61,8 @@ export function StudioMenuWorkspacePage() {
   }, [searchStr]);
   const [catFilter, setCatFilter] = useState("all");
   const [availabilityFilter, setAvailabilityFilter] = useState<"all" | "available" | "unavailable">("all");
+  const [featuredOnly, setFeaturedOnly] = useState(false);
+  const [featuredBusy, setFeaturedBusy] = useState(false);
   const [draft, setDraft] = useState<ProductDraft | null>(null);
   const [catDraft, setCatDraft] = useState<{ id?: string; nameAr: string; nameEn: string } | null>(null);
   const [pendingDelete, setPendingDelete] = useState<{ type: "product" | "category"; id: string } | null>(null);
@@ -118,10 +121,11 @@ export function StudioMenuWorkspacePage() {
       if (catFilter !== "all" && product.categoryId !== catFilter) return false;
       if (availabilityFilter === "available" && !product.isAvailable) return false;
       if (availabilityFilter === "unavailable" && product.isAvailable) return false;
+      if (featuredOnly && !product.isFeatured) return false;
       if (!normalized) return true;
       return [product.nameAr, product.nameEn, product.descriptionAr, product.descriptionEn].some((value) => value.toLowerCase().includes(normalized));
     });
-  }, [orderedProducts, catFilter, availabilityFilter, query]);
+  }, [orderedProducts, catFilter, availabilityFilter, featuredOnly, query]);
 
   async function saveItem() {
     if (!draft) return;
@@ -212,6 +216,10 @@ export function StudioMenuWorkspacePage() {
       noDescription: missing((product) => !product.descriptionAr?.trim()),
       noCategory: missing((product) => !product.categoryId),
       unavailable: missing((product) => !product.isAvailable),
+      featured: items.filter((product) => product.isFeatured),
+      featuredIssues: items.filter(
+        (product) => product.isFeatured && (!product.isAvailable || !product.imageUrl?.trim()),
+      ),
     };
   }, [snapshot.products]);
 
@@ -281,6 +289,37 @@ export function StudioMenuWorkspacePage() {
     }
   }
 
+  async function toggleFeatured(product: Product, value: boolean) {
+    if (featuredBusy) return;
+    setFeaturedBusy(true);
+    try {
+      await flash.run(() => toggleProduct({ data: { id: product.id, field: "isFeatured", value } }));
+    } finally {
+      setFeaturedBusy(false);
+    }
+  }
+
+  async function moveFeatured(id: string, direction: "up" | "down") {
+    if (featuredBusy) return;
+    const ids = sortFeaturedProducts(orderedProducts).map((product) => product.id);
+    const index = ids.indexOf(id);
+    const target = direction === "up" ? index - 1 : index + 1;
+    if (index < 0 || target < 0 || target >= ids.length) return;
+    [ids[index], ids[target]] = [ids[target], ids[index]];
+    setFeaturedBusy(true);
+    try {
+      await flash.run(() => reorderFeatured({ data: { productIds: ids } }));
+    } finally {
+      setFeaturedBusy(false);
+    }
+  }
+
+  const featuredCount = snapshot.products.filter((product) => product.isFeatured).length;
+  const draftFeaturedPosition = draft?.id ? featuredPosition(orderedProducts, draft.id) : null;
+  const draftFeaturedBlocked = Boolean(
+    draft && !draft.isFeatured && featuredCount >= MAX_FEATURED_ITEMS,
+  );
+
   return (
     <>
       <StudioMenuWorkspace
@@ -308,6 +347,12 @@ export function StudioMenuWorkspacePage() {
         onBranchChange={(value) => { setBranchId(value); setCatFilter("all"); }}
         onMoveCategory={(id, direction) => void moveCategory(id, direction)}
         onMoveProduct={(id, categoryId, direction) => void moveProduct(id, categoryId, direction)}
+        orderedProducts={orderedProducts}
+        featuredOnly={featuredOnly}
+        featuredBusy={featuredBusy}
+        onFeaturedOnlyChange={setFeaturedOnly}
+        onToggleFeatured={(product, value) => void toggleFeatured(product, value)}
+        onMoveFeatured={(id, direction) => void moveFeatured(id, direction)}
       />
       <Flash error={flash.error} ok={flash.ok} />
 
@@ -341,7 +386,25 @@ export function StudioMenuWorkspacePage() {
             <label className="inline-flex h-11 cursor-pointer items-center justify-center rounded-md border border-line text-sm">{imageBusy ? t(copy.state.loading, lang) : t(copy.studio.uploadImage, lang)}<input type="file" accept="image/*" className="sr-only" onChange={(event) => void onImage(event.target.files?.[0] ?? null)} /></label>
             {draft.imageUrl ? <img src={draft.imageUrl} alt="" className="h-32 w-full rounded-md object-cover" /> : null}
             <label className="flex h-11 items-center gap-2 text-sm"><input type="checkbox" checked={draft.isAvailable} onChange={(event) => setDraft({ ...draft, isAvailable: event.target.checked })} />{t(copy.studio.available, lang)}</label>
-            <label className="flex h-11 items-center gap-2 text-sm"><input type="checkbox" checked={draft.isFeatured} onChange={(event) => setDraft({ ...draft, isFeatured: event.target.checked })} />{t(copy.studio.featured, lang)}</label>
+            <div className="grid gap-1 rounded-xl border border-line bg-sand/40 p-3">
+              <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
+                <input type="checkbox" checked={draft.isFeatured} disabled={draftFeaturedBlocked} onChange={(event) => setDraft({ ...draft, isFeatured: event.target.checked })} />
+                {lang === "ar" ? "في اختياراتنا — يظهر في أعلى المنيو" : "In Our picks — shown at the top of the menu"}
+              </label>
+              <p className="text-xs leading-5 text-muted">
+                {draft.isFeatured && draftFeaturedPosition
+                  ? lang === "ar"
+                    ? `الموضع ${draftFeaturedPosition} من ${featuredCount} في اختياراتنا${draftFeaturedPosition > MAX_FEATURED_ITEMS ? " — خارج الستة الظاهرة للضيف" : ""}. رتّبه من قسم اختياراتنا في صفحة القائمة.`
+                    : `Position ${draftFeaturedPosition} of ${featuredCount} in Our picks${draftFeaturedPosition > MAX_FEATURED_ITEMS ? " — outside the six guests see" : ""}. Reorder it from the Our picks section on the menu page.`
+                  : draftFeaturedBlocked
+                    ? lang === "ar"
+                      ? `وصلت للحد (${MAX_FEATURED_ITEMS}) — أزل صنفاً من قسم اختياراتنا أولاً.`
+                      : `Limit reached (${MAX_FEATURED_ITEMS}) — remove an item from Our picks first.`
+                    : lang === "ar"
+                      ? `يُضاف آخراً في اختياراتنا (${featuredCount}/${MAX_FEATURED_ITEMS})، ويمكنك إعادة ترتيبه من قسم اختياراتنا.`
+                      : `Added last in Our picks (${featuredCount}/${MAX_FEATURED_ITEMS}); reorder it from the Our picks section.`}
+              </p>
+            </div>
             <div className="flex flex-wrap gap-2"><Button type="button" disabled={flash.busy || aiBusy !== null} onClick={() => void saveItem()}>{flash.busy ? t(copy.state.loading, lang) : t(copy.studio.save, lang)}</Button>{draft.id ? <Button type="button" variant="danger" onClick={() => setPendingDelete({ type: "product", id: draft.id! })}>{t(copy.studio.delete, lang)}</Button> : null}<Button type="button" variant="ghost" onClick={() => setDraft(null)}>{t(copy.studio.cancel, lang)}</Button></div>
           </div>
         </Sheet>
@@ -355,6 +418,24 @@ export function StudioMenuWorkspacePage() {
         <section aria-label={lang === "ar" ? "قائمة الإكمال" : "Completion checklist"} className="grid gap-2">
           <p className="text-sm leading-6 text-muted">{lang === "ar" ? `فحص فوري من بيانات قائمتك المحفوظة (${completion.total} صنفاً) — يعمل دائماً دون ذكاء اصطناعي.` : `Instant check of your saved menu data (${completion.total} items) — always works without AI.`}</p>
           {completion.total === 0 ? <div className="rounded-xl border border-line p-4 text-sm">{lang === "ar" ? "لا توجد أصناف بعد. أضف أول صنف باسم وسعر، ثم عد هنا لمتابعة الإكمال." : "No items yet. Add your first item with a name and price, then come back to track completion."}</div> : null}
+          <div className="rounded-xl border border-line p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-medium">{lang === "ar" ? "اختياراتنا" : "Our picks"}</p>
+              <span className={completion.featured.length > 0 && completion.featured.length <= MAX_FEATURED_ITEMS && completion.featuredIssues.length === 0 ? "rounded-full bg-good/10 px-2.5 py-1 text-xs font-medium text-good" : "rounded-full bg-warn/15 px-2.5 py-1 text-xs font-medium"}>
+                {completion.featured.length}/{MAX_FEATURED_ITEMS}
+              </span>
+            </div>
+            <p className="mt-1 text-xs leading-5 text-muted">
+              {completion.featured.length === 0
+                ? lang === "ar" ? "لا أصناف مختارة — قسم اختياراتنا مخفي عن الضيف. اختر حتى 6 من قسم اختياراتنا في صفحة القائمة." : "No picks yet — the section is hidden from guests. Choose up to 6 from the Our picks section."
+                : completion.featured.length > MAX_FEATURED_ITEMS
+                  ? lang === "ar" ? `فوق الحد: يرى الضيف أول ${MAX_FEATURED_ITEMS} متاحة فقط. أزل الزائد أو رتّبه من قسم اختياراتنا.` : `Over the limit: guests see only the first ${MAX_FEATURED_ITEMS} available. Remove or reorder extras.`
+                  : completion.featuredIssues.length > 0
+                    ? lang === "ar" ? "بعض المختارة نافدة أو بلا صورة — النافد يختفي من القسم حتى يعود متاحاً." : "Some picks are sold out or missing an image — sold-out picks leave the section until available."
+                    : lang === "ar" ? "مكتمل — تظهر للضيف بالترتيب الذي اخترته." : "Complete — shown to guests in your chosen order."}
+            </p>
+            {completion.featuredIssues.length > 0 ? <div className="mt-2 flex flex-wrap gap-2">{completion.featuredIssues.map((product) => <button key={product.id} type="button" className="inline-flex min-h-11 items-center rounded-lg border border-line px-3 text-sm hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => { setReviewOpen(false); setAiOpen(false); setDraft(fromProduct(product)); }}>{lang === "ar" ? product.nameAr : product.nameEn || product.nameAr}{!product.isAvailable ? (lang === "ar" ? " · نافد" : " · sold out") : ""}{!product.imageUrl?.trim() ? (lang === "ar" ? " · بلا صورة" : " · no image") : ""}</button>)}</div> : null}
+          </div>
           {([
             { key: "noImage", items: completion.noImage, ar: "بلا صورة", en: "Missing image" },
             { key: "noPrice", items: completion.noPrice, ar: "بلا سعر", en: "Missing price" },

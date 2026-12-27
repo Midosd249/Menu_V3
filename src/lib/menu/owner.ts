@@ -5,6 +5,8 @@ import { indexOrder, moveByDirection, type OrderDirection } from "./reorder";
 import { getSql, type Sql } from "@/lib/db";
 import { newId, slugify } from "@/lib/utils";
 import { computeHealth } from "./health";
+import { MAX_FEATURED_ITEMS } from "./presentation";
+import { orderPublicMenuContent } from "./public-order";
 import { mapBranch, mapCategory, mapHour, mapProduct, mapTenant } from "./map";
 import type {
   FnResult,
@@ -50,6 +52,107 @@ function canWriteMenu(role: Role) {
 }
 function canWriteSettings(role: Role) {
   return role === "owner" || role === "admin";
+}
+
+/* ------------------------------------------------------------------ */
+/* «اختياراتنا» (featured): one explicit limit + independent rank.     */
+/* featured_rank may be absent until its migration is applied, so     */
+/* every rank read/write degrades safely (42703 = undefined_column,   */
+/* the same lesson as product_offers) instead of breaking Studio.     */
+/* ------------------------------------------------------------------ */
+
+export const FEATURED_LIMIT_ERROR =
+  "وصلت لحد اختياراتنا (6 أصناف) — أزل صنفاً من قسم اختياراتنا أولاً";
+
+function isMissingFeaturedRank(error: unknown): boolean {
+  return (error as { code?: string })?.code === "42703";
+}
+
+/**
+ * Checked before any rank write: a 42703 inside a transaction would abort
+ * it, so catching alone is not safe degradation there.
+ */
+async function hasFeaturedRank(sql: Sql): Promise<boolean> {
+  const rows = await sql`
+    select 1 as present from pg_attribute
+    where attrelid = 'products'::regclass and attname = 'featured_rank' and not attisdropped
+    limit 1
+  `;
+  return rows.length > 0;
+}
+
+/** Serialize featured changes per tenant so the limit cannot race past 6. */
+async function lockTenant(sql: Sql, tenantId: string): Promise<void> {
+  await sql`select id from tenants where id = ${tenantId} for update`;
+}
+
+async function featuredCount(sql: Sql, tenantId: string, excludeId?: string): Promise<number> {
+  const rows = await sql<{ count: number }>`
+    select count(*)::int as count from products
+    where tenant_id = ${tenantId} and is_featured = true
+      and (${excludeId ?? null}::text is null or id <> ${excludeId ?? null})
+  `;
+  return rows[0]?.count ?? 0;
+}
+
+async function isCurrentlyFeatured(sql: Sql, tenantId: string, productId: string): Promise<boolean> {
+  const rows = await sql<{ is_featured: boolean }>`
+    select is_featured from products where id = ${productId} and tenant_id = ${tenantId} limit 1
+  `;
+  return Boolean(rows[0]?.is_featured);
+}
+
+/**
+ * Give every featured item a rank, preserving the order guests see today
+ * for unranked legacy rows (category, then product, then creation), and
+ * return the next free rank. Returns null when the column is absent.
+ */
+async function ensureFeaturedRanks(sql: Sql, tenantId: string, excludeId?: string): Promise<number | null> {
+  if (!(await hasFeaturedRank(sql))) return null;
+  try {
+    const rows = await sql<{ id: string; featured_rank: number | null }>`
+      select p.id, p.featured_rank
+      from products p
+      left join categories c on c.id = p.category_id and c.tenant_id = p.tenant_id
+      where p.tenant_id = ${tenantId} and p.is_featured = true
+        and (${excludeId ?? null}::text is null or p.id <> ${excludeId ?? null})
+      order by p.featured_rank nulls last, c.sort_order nulls last, p.sort_order, p.created_at, p.id
+    `;
+    let next = 0;
+    for (const row of rows) {
+      next += 1;
+      if (row.featured_rank !== next) {
+        await sql`update products set featured_rank = ${next} where id = ${row.id} and tenant_id = ${tenantId}`;
+      }
+    }
+    return next + 1;
+  } catch (error) {
+    if (isMissingFeaturedRank(error)) return null;
+    throw error;
+  }
+}
+
+/**
+ * Rank a newly featured item last, backfilling legacy rows in today's
+ * guest order first. No-op when the migration has not been applied yet.
+ */
+async function appendFeaturedRank(sql: Sql, tenantId: string, productId: string): Promise<void> {
+  const next = await ensureFeaturedRanks(sql, tenantId, productId);
+  if (next == null) return;
+  try {
+    await sql`update products set featured_rank = ${next} where id = ${productId} and tenant_id = ${tenantId}`;
+  } catch (error) {
+    if (!isMissingFeaturedRank(error)) throw error;
+  }
+}
+
+async function clearFeaturedRank(sql: Sql, tenantId: string, productId: string): Promise<void> {
+  if (!(await hasFeaturedRank(sql))) return;
+  try {
+    await sql`update products set featured_rank = null where id = ${productId} and tenant_id = ${tenantId}`;
+  } catch (error) {
+    if (!isMissingFeaturedRank(error)) throw error;
+  }
 }
 
 async function loadSnapshot(sql: Sql, tenantId: string, role: Role): Promise<StudioSnapshot> {
@@ -360,47 +463,66 @@ export const saveProduct = createServerFn({ method: "POST" })
       const member = await membershipOf(sql, context.userId);
       if (!member) return { ok: false, code: "not_found", error: "لا يوجد مطعم" };
       if (!canWriteMenu(member.role)) return { ok: false, code: "forbidden", error: "ليست لديك صلاحية" };
-      if (data.categoryId) {
-        const cat = await sql`select id from categories where id = ${data.categoryId} and tenant_id = ${member.tenant_id} limit 1`;
-        if (!cat[0]) return { ok: false, code: "invalid", error: "تصنيف غير صالح" };
-      }
-      if (data.id) {
-        await sql`
-          update products set
-            category_id = ${data.categoryId ?? null},
-            name_ar = ${data.nameAr},
-            name_en = ${data.nameEn ?? ""},
-            description_ar = ${data.descriptionAr ?? ""},
-            description_en = ${data.descriptionEn ?? ""},
-            price = ${data.price},
-            image_url = ${data.imageUrl ?? ""},
-            calories = ${data.calories ?? null},
-            sodium_mg = ${data.sodiumMg ?? null},
-            caffeine_mg = ${data.caffeineMg ?? null},
-            caffeine_basis = ${data.caffeineBasis ?? null},
-            is_available = coalesce(${data.isAvailable ?? null}, is_available),
-            is_featured = coalesce(${data.isFeatured ?? null}, is_featured),
-            allergens = ${data.allergens ?? ""},
-            sort_order = coalesce(${data.sortOrder ?? null}, sort_order),
-            updated_at = now()
-          where id = ${data.id} and tenant_id = ${member.tenant_id}
-        `;
-      } else {
-        const max = await sql<{ m: number }>`select coalesce(max(sort_order), 0) as m from products where tenant_id = ${member.tenant_id}`;
-        await sql`
-          insert into products (
-            id, tenant_id, category_id, sort_order, name_ar, name_en, description_ar, description_en,
-            price, image_url, calories, sodium_mg, caffeine_mg, caffeine_basis, is_available, is_featured, allergens
-          ) values (
-            ${newId()}, ${member.tenant_id}, ${data.categoryId ?? null},
-            ${data.sortOrder ?? (max[0]?.m ?? 0) + 10},
-            ${data.nameAr}, ${data.nameEn ?? ""}, ${data.descriptionAr ?? ""}, ${data.descriptionEn ?? ""},
-            ${data.price}, ${data.imageUrl ?? ""}, ${data.calories ?? null}, ${data.sodiumMg ?? null}, ${data.caffeineMg ?? null}, ${data.caffeineBasis ?? null},
-            ${data.isAvailable ?? true}, ${data.isFeatured ?? false}, ${data.allergens ?? ""}
-          )
-        `;
-      }
-      return { ok: true, data: await loadSnapshot(sql, member.tenant_id, member.role) };
+      return await sql.transaction(async (tx): Promise<FnResult<StudioSnapshot>> => {
+        await lockTenant(tx, member.tenant_id);
+        if (data.categoryId) {
+          const cat = await tx`select id from categories where id = ${data.categoryId} and tenant_id = ${member.tenant_id} limit 1`;
+          if (!cat[0]) return { ok: false, code: "invalid", error: "تصنيف غير صالح" };
+        }
+        const wasFeatured = data.id ? await isCurrentlyFeatured(tx, member.tenant_id, data.id) : false;
+        // Explicit limit: featuring a new item past 6 is rejected, never
+        // silently dropped. Editing an already-featured item stays allowed
+        // even for legacy tenants above the limit.
+        if (data.isFeatured === true && !wasFeatured) {
+          if ((await featuredCount(tx, member.tenant_id, data.id)) >= MAX_FEATURED_ITEMS) {
+            return { ok: false, code: "invalid", error: FEATURED_LIMIT_ERROR };
+          }
+        }
+        let productId = data.id;
+        if (data.id) {
+          await tx`
+            update products set
+              category_id = ${data.categoryId ?? null},
+              name_ar = ${data.nameAr},
+              name_en = ${data.nameEn ?? ""},
+              description_ar = ${data.descriptionAr ?? ""},
+              description_en = ${data.descriptionEn ?? ""},
+              price = ${data.price},
+              image_url = ${data.imageUrl ?? ""},
+              calories = ${data.calories ?? null},
+              sodium_mg = ${data.sodiumMg ?? null},
+              caffeine_mg = ${data.caffeineMg ?? null},
+              caffeine_basis = ${data.caffeineBasis ?? null},
+              is_available = coalesce(${data.isAvailable ?? null}, is_available),
+              is_featured = coalesce(${data.isFeatured ?? null}, is_featured),
+              allergens = ${data.allergens ?? ""},
+              sort_order = coalesce(${data.sortOrder ?? null}, sort_order),
+              updated_at = now()
+            where id = ${data.id} and tenant_id = ${member.tenant_id}
+          `;
+        } else {
+          productId = newId();
+          const max = await tx<{ m: number }>`select coalesce(max(sort_order), 0) as m from products where tenant_id = ${member.tenant_id}`;
+          await tx`
+            insert into products (
+              id, tenant_id, category_id, sort_order, name_ar, name_en, description_ar, description_en,
+              price, image_url, calories, sodium_mg, caffeine_mg, caffeine_basis, is_available, is_featured, allergens
+            ) values (
+              ${productId}, ${member.tenant_id}, ${data.categoryId ?? null},
+              ${data.sortOrder ?? (max[0]?.m ?? 0) + 10},
+              ${data.nameAr}, ${data.nameEn ?? ""}, ${data.descriptionAr ?? ""}, ${data.descriptionEn ?? ""},
+              ${data.price}, ${data.imageUrl ?? ""}, ${data.calories ?? null}, ${data.sodiumMg ?? null}, ${data.caffeineMg ?? null}, ${data.caffeineBasis ?? null},
+              ${data.isAvailable ?? true}, ${data.isFeatured ?? false}, ${data.allergens ?? ""}
+            )
+          `;
+        }
+        if (productId && data.isFeatured === true && !wasFeatured) {
+          await appendFeaturedRank(tx, member.tenant_id, productId);
+        } else if (productId && data.isFeatured === false && wasFeatured) {
+          await clearFeaturedRank(tx, member.tenant_id, productId);
+        }
+        return { ok: true, data: await loadSnapshot(tx, member.tenant_id, member.role) };
+      });
     } catch (err) {
       console.error("saveProduct failed", err);
       return { ok: false, code: "unavailable", error: "تعذر حفظ الصنف" };
@@ -422,15 +544,80 @@ export const toggleProduct = createServerFn({ method: "POST" })
       const member = await membershipOf(sql, context.userId);
       if (!member) return { ok: false, code: "not_found", error: "لا يوجد مطعم" };
       if (!canWriteMenu(member.role)) return { ok: false, code: "forbidden", error: "ليست لديك صلاحية" };
-      if (data.field === "isAvailable") {
-        await sql`update products set is_available = ${data.value}, updated_at = now() where id = ${data.id} and tenant_id = ${member.tenant_id}`;
-      } else {
-        await sql`update products set is_featured = ${data.value}, updated_at = now() where id = ${data.id} and tenant_id = ${member.tenant_id}`;
-      }
-      return { ok: true, data: await loadSnapshot(sql, member.tenant_id, member.role) };
+      return await sql.transaction(async (tx): Promise<FnResult<StudioSnapshot>> => {
+        await lockTenant(tx, member.tenant_id);
+        if (data.field === "isAvailable") {
+          await tx`update products set is_available = ${data.value}, updated_at = now() where id = ${data.id} and tenant_id = ${member.tenant_id}`;
+        } else {
+          const wasFeatured = await isCurrentlyFeatured(tx, member.tenant_id, data.id);
+          if (data.value && !wasFeatured && (await featuredCount(tx, member.tenant_id, data.id)) >= MAX_FEATURED_ITEMS) {
+            return { ok: false, code: "invalid", error: FEATURED_LIMIT_ERROR };
+          }
+          await tx`update products set is_featured = ${data.value}, updated_at = now() where id = ${data.id} and tenant_id = ${member.tenant_id}`;
+          if (data.value && !wasFeatured) await appendFeaturedRank(tx, member.tenant_id, data.id);
+          if (!data.value && wasFeatured) await clearFeaturedRank(tx, member.tenant_id, data.id);
+        }
+        return { ok: true, data: await loadSnapshot(tx, member.tenant_id, member.role) };
+      });
     } catch (err) {
       console.error("toggleProduct failed", err);
       return { ok: false, code: "unavailable", error: "تعذر تحديث الصنف" };
+    }
+  });
+
+/**
+ * Persist the owner's «اختياراتنا» order as featured_rank 1..N. The full
+ * featured id list is required (including legacy over-limit items, so the
+ * owner can choose which six show) and must match current featured state.
+ * Without the migration this fails with a clear message, never silently.
+ */
+export const reorderFeatured = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ productIds: z.array(z.string().min(1)).max(200) }))
+  .handler(async ({ context, data }): Promise<FnResult<StudioSnapshot>> => {
+    try {
+      const sql = await getSql();
+      const member = await membershipOf(sql, context.userId);
+      if (!member) return { ok: false, code: "not_found", error: "لا يوجد مطعم" };
+      if (!canWriteMenu(member.role)) return { ok: false, code: "forbidden", error: "ليست لديك صلاحية" };
+      if (new Set(data.productIds).size !== data.productIds.length) {
+        return { ok: false, code: "invalid", error: "ترتيب غير صالح" };
+      }
+      return await sql.transaction(async (tx): Promise<FnResult<StudioSnapshot>> => {
+        await lockTenant(tx, member.tenant_id);
+        const current = await tx<{ id: string }>`
+          select id from products where tenant_id = ${member.tenant_id} and is_featured = true
+        `;
+        const currentIds = new Set(current.map((row) => row.id));
+        if (currentIds.size !== data.productIds.length || data.productIds.some((id) => !currentIds.has(id))) {
+          return { ok: false, code: "conflict", error: "تغيّرت اختياراتنا — حدّث الصفحة ثم رتّب من جديد" };
+        }
+        if (!(await hasFeaturedRank(tx))) {
+          return {
+            ok: false,
+            code: "unavailable",
+            error: "حفظ ترتيب اختياراتنا يحتاج تحديث قاعدة البيانات أولاً — لم يُحفظ الترتيب",
+          };
+        }
+        try {
+          for (const [index, id] of data.productIds.entries()) {
+            await tx`update products set featured_rank = ${index + 1}, updated_at = now() where id = ${id} and tenant_id = ${member.tenant_id}`;
+          }
+        } catch (error) {
+          if (isMissingFeaturedRank(error)) {
+            return {
+              ok: false,
+              code: "unavailable",
+              error: "حفظ ترتيب اختياراتنا يحتاج تحديث قاعدة البيانات أولاً — لم يُحفظ الترتيب",
+            };
+          }
+          throw error;
+        }
+        return { ok: true, data: await loadSnapshot(tx, member.tenant_id, member.role) };
+      });
+    } catch (err) {
+      console.error("reorderFeatured failed", err);
+      return { ok: false, code: "unavailable", error: "تعذر حفظ ترتيب اختياراتنا" };
     }
   });
 
@@ -715,7 +902,7 @@ export const importProducts = createServerFn({ method: "POST" })
       ).min(1).max(400),
     }),
   )
-  .handler(async ({ context, data }): Promise<FnResult<{ imported: number; snapshot: StudioSnapshot }>> => {
+  .handler(async ({ context, data }): Promise<FnResult<{ imported: number; featuredSkipped: string[]; snapshot: StudioSnapshot }>> => {
     try {
       const sql = await getSql();
       const member = await membershipOf(sql, context.userId);
@@ -726,6 +913,12 @@ export const importProducts = createServerFn({ method: "POST" })
       const cats = catRows.map((r) => mapCategory(r as Record<string, unknown>));
       const byName = new Map(cats.map((c) => [c.nameAr.trim(), c]));
       let imported = 0;
+      // «اختياراتنا» limit applies to imports too: rows past the remaining
+      // capacity are imported un-featured and named in the result, never
+      // silently swallowed or silently featured past 6.
+      let featuredCapacity = Math.max(0, MAX_FEATURED_ITEMS - (await featuredCount(sql, member.tenant_id)));
+      const featuredSkipped: string[] = [];
+      const featuredImportedIds: string[] = [];
       let sort = (await sql<{ m: number }>`select coalesce(max(sort_order), 0) as m from products where tenant_id = ${member.tenant_id}`)[0]?.m ?? 0;
 
       for (const row of data.rows) {
@@ -748,20 +941,39 @@ export const importProducts = createServerFn({ method: "POST" })
           byName.set(row.categoryAr.trim(), cat);
         }
         sort += 10;
+        const productId = newId();
+        const featured = row.isFeatured && featuredCapacity > 0;
+        if (row.isFeatured && !featured) featuredSkipped.push(row.nameAr);
+        if (featured) {
+          featuredCapacity -= 1;
+          featuredImportedIds.push(productId);
+        }
         await sql`
           insert into products (
             id, tenant_id, category_id, sort_order, name_ar, name_en, description_ar, description_en,
             price, image_url, calories, is_available, is_featured
           ) values (
-            ${newId()}, ${member.tenant_id}, ${cat.id}, ${sort},
+            ${productId}, ${member.tenant_id}, ${cat.id}, ${sort},
             ${row.nameAr}, ${row.nameEn}, ${row.descriptionAr}, ${row.descriptionEn},
-            ${row.price}, ${row.imageUrl}, ${row.calories}, ${row.isAvailable}, ${row.isFeatured}
+            ${row.price}, ${row.imageUrl}, ${row.calories}, ${row.isAvailable}, ${featured}
           )
         `;
         imported += 1;
       }
+      // Rank imported picks after existing ones, in file order.
+      if (featuredImportedIds.length) {
+        let next = await ensureFeaturedRanks(sql, member.tenant_id, featuredImportedIds[0]);
+        if (next != null) {
+          // ensureFeaturedRanks excluded only the first id; re-rank the rest
+          // explicitly so file order wins over category order.
+          for (const id of featuredImportedIds) {
+            await sql`update products set featured_rank = ${next} where id = ${id} and tenant_id = ${member.tenant_id}`;
+            next += 1;
+          }
+        }
+      }
       const snapshot = await loadSnapshot(sql, member.tenant_id, member.role);
-      return { ok: true, data: { imported, snapshot } };
+      return { ok: true, data: { imported, featuredSkipped, snapshot } };
     } catch (err) {
       console.error("importProducts failed", err);
       return { ok: false, code: "unavailable", error: "تعذر استيراد الأصناف" };
@@ -949,11 +1161,64 @@ export const getOwnerPreviewMenu = createServerFn({ method: "GET" })
       const branch =
         (data.branchSlug ? branches.find((b) => b.slug === data.branchSlug) : null) ?? branches[0];
       if (!branch) return { ok: false as const, code: "unavailable" as const, error: "لا يوجد فرع" };
-      const [hourRows, catRows, prodRows] = await Promise.all([
+      // Preview must match the live menu: same branch category/product
+      // ordering as the public query (not bare sort_order), so the
+      // «اختياراتنا» rail shows the same items in the same order.
+      const [hourRows, catRows, prodRows, offerRows] = await Promise.all([
         sql`select * from branch_hours where branch_id = ${branch.id} order by weekday`,
-        sql`select * from categories where tenant_id = ${tenant.id} order by sort_order`,
-        sql`select * from products where tenant_id = ${tenant.id} order by sort_order`,
+        sql`
+          select c.*, coalesce(bco.sort_order, c.sort_order) as effective_sort_order
+          from categories c
+          left join branch_category_order bco
+            on bco.branch_id = ${branch.id} and bco.tenant_id = ${tenant.id} and bco.category_id = c.id
+          where c.tenant_id = ${tenant.id}
+          order by coalesce(bco.sort_order, c.sort_order), c.created_at, c.id
+        `,
+        sql`
+          select p.*, coalesce(bpo.sort_order, p.sort_order) as effective_sort_order
+          from products p
+          left join categories pc on pc.id = p.category_id and pc.tenant_id = ${tenant.id}
+          left join branch_category_order bpc
+            on bpc.branch_id = ${branch.id} and bpc.tenant_id = ${tenant.id} and bpc.category_id = p.category_id
+          left join branch_product_order bpo
+            on bpo.branch_id = ${branch.id} and bpo.tenant_id = ${tenant.id} and bpo.product_id = p.id
+          where p.tenant_id = ${tenant.id}
+          order by coalesce(bpc.sort_order, pc.sort_order) nulls last,
+            coalesce(bpo.sort_order, p.sort_order), p.created_at, p.id
+        `,
+        sql`select id, tenant_id, product_id, offer_type, value, label_ar, label_en, starts_at, ends_at, is_active from product_offers where tenant_id = ${tenant.id} and is_active = true order by created_at desc`.catch(
+          (error: unknown) => {
+            if ((error as { code?: string })?.code === "42P01") return [];
+            throw error;
+          },
+        ),
       ]);
+      const categories = catRows.map((r) => {
+        const row = r as Record<string, unknown>;
+        return { ...mapCategory(row), sortOrder: Number(row.effective_sort_order ?? row.sort_order ?? 0) };
+      });
+      const products = prodRows.map((r) => {
+        const row = r as Record<string, unknown>;
+        return { ...mapProduct(row), sortOrder: Number(row.effective_sort_order ?? row.sort_order ?? 0) };
+      });
+      const ordered = orderPublicMenuContent(categories, products);
+      const productOffers: Record<string, ProductOffer> = {};
+      for (const row of offerRows as Array<Record<string, unknown>>) {
+        const productId = String(row.product_id);
+        if (productOffers[productId]) continue;
+        productOffers[productId] = {
+          id: String(row.id),
+          tenantId: String(row.tenant_id),
+          productId,
+          offerType: row.offer_type as ProductOffer["offerType"],
+          value: row.value == null ? null : Number(row.value),
+          labelAr: String(row.label_ar ?? ""),
+          labelEn: String(row.label_en ?? ""),
+          startsAt: row.starts_at ? new Date(String(row.starts_at)).toISOString() : null,
+          endsAt: row.ends_at ? new Date(String(row.ends_at)).toISOString() : null,
+          isActive: Boolean(row.is_active),
+        };
+      }
       return {
         ok: true as const,
         data: {
@@ -961,8 +1226,9 @@ export const getOwnerPreviewMenu = createServerFn({ method: "GET" })
           branch,
           branches,
           hours: hourRows.map((r) => mapHour(r as Record<string, unknown>)),
-          categories: catRows.map((r) => mapCategory(r as Record<string, unknown>)),
-          products: prodRows.map((r) => mapProduct(r as Record<string, unknown>)),
+          categories: ordered.categories,
+          products: ordered.products,
+          productOffers,
         },
       };
     } catch (err) {

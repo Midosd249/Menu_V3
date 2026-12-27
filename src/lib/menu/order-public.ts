@@ -8,6 +8,7 @@ import { calculateOffer, isOfferCurrentlyActive } from "./offers";
 import { ANONYMOUS_SESSION_COOKIE, resolveAnonymousSession } from "./session.server";
 import { resolveTableQrToken } from "./table-qr";
 import type { OrderReceiptData } from "./order-receipt";
+import { scheduleOrderPush } from "./push.server";
 
 const slugSchema = z.string().min(1).max(63).regex(/^[a-z0-9][a-z0-9-]*$/);
 const selectedSchema = z.object({
@@ -364,6 +365,11 @@ export const submitPublicOrder = createServerFn({ method: "POST" })
 
       if (acceptedRateLimit.kind === "duplicate") return { ok: false, code: "unavailable", error: "يتم تجهيز طلبك بالفعل. حاول مرة أخرى بعد لحظات." };
       const order = acceptedRateLimit.order;
+      // Web Push only on actual creation (never idempotent replay above),
+      // scheduled via waitUntil/fire-and-forget so the customer's response
+      // is never delayed and push failures never fail the order. Silent
+      // no-op until VAPID env + push_subscriptions migration are in place.
+      scheduleOrderPush({ tenantId: String(tenant.id), orderId: String(order.id) });
       return { ok: true, data: { orderId: String(order.id), orderNumber: Number(order.order_number), total: subtotal, currency: tenant.currency || "SAR" } };
     } catch (err) {
       if (err instanceof PublicOrderRateLimitError) {
