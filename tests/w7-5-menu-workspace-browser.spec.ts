@@ -30,7 +30,7 @@ test("W7.5 Menu Workspace browser QA", async ({ page }) => {
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${BASE_URL}/studio/menu`, { waitUntil: "domcontentloaded" });
-  const search = page.getByRole("textbox", { name: "بحث عن صنف" });
+  const search = page.getByRole("textbox", { name: "ابحث عن صنف أو تصنيف", exact: true });
   await expect(search).toBeVisible();
   await search.focus();
   await expect(search).toBeFocused();
