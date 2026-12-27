@@ -7,6 +7,8 @@ import type { Category, Product, StudioSnapshot } from "@/lib/menu/types";
 import { cn, formatSar } from "@/lib/utils";
 import { getOptimizedImageUrl } from "@/lib/menu/image";
 import { calculateOffer, describeOffer, getOfferState, offerStateLabel } from "@/lib/menu/offers";
+import { StudioFeaturedManager } from "@/components/studio-featured-manager";
+import { featuredPosition } from "@/lib/menu/presentation";
 import type { ProductOffer } from "@/lib/menu/types";
 import type { Lang } from "@/lib/menu/types";
 
@@ -37,6 +39,13 @@ type Props = {
   onBranchChange: (value: string) => void;
   onMoveCategory: (id: string, direction: "up" | "down") => void;
   onMoveProduct: (id: string, categoryId: string, direction: "up" | "down") => void;
+  /** All products in guest menu order, for the «اختياراتنا» manager. */
+  orderedProducts?: Product[];
+  featuredOnly?: boolean;
+  featuredBusy?: boolean;
+  onFeaturedOnlyChange?: (value: boolean) => void;
+  onToggleFeatured?: (product: Product, value: boolean) => void;
+  onMoveFeatured?: (id: string, direction: "up" | "down") => void;
 };
 
 function ActionLink({ to, icon: Icon, label }: { to: "/studio/options" | "/studio/import" | "/studio/preview" | "/studio/qr"; icon: typeof SlidersHorizontal; label: string }) {
@@ -119,7 +128,19 @@ export function StudioMenuWorkspace({
   onBranchChange,
   onMoveCategory,
   onMoveProduct,
+  orderedProducts,
+  featuredOnly = false,
+  featuredBusy = false,
+  onFeaturedOnlyChange,
+  onToggleFeatured,
+  onMoveFeatured,
 }: Props) {
+  const allOrdered = orderedProducts ?? snapshot.products;
+  const featuredBadge = (product: Product) => {
+    if (!product.isFeatured) return null;
+    const position = featuredPosition(allOrdered, product.id);
+    return lang === "ar" ? `اختياراتنا${position ? ` · ${position}` : ""}` : `Our picks${position ? ` · ${position}` : ""}`;
+  };
   const unavailableCount = snapshot.products.filter((product) => !product.isAvailable).length;
   const attentionCount = snapshot.health.attention.length;
   const publicationLabel = snapshot.tenant.isPublished
@@ -197,6 +218,16 @@ export function StudioMenuWorkspace({
         <ActionLink to="/studio/qr" icon={Settings2} label={lang === "ar" ? "رمز QR" : "QR"} />
       </nav>
 
+      {onToggleFeatured && onMoveFeatured ? (
+        <StudioFeaturedManager
+          lang={lang}
+          products={allOrdered}
+          busy={featuredBusy}
+          onToggleFeatured={onToggleFeatured}
+          onMoveFeatured={onMoveFeatured}
+        />
+      ) : null}
+
       <section aria-labelledby="menu-items-heading" className="grid gap-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -234,6 +265,11 @@ export function StudioMenuWorkspace({
         ) : null}
 
         <div className="flex flex-wrap gap-2" aria-label={lang === "ar" ? "حالة التوفر" : "Availability"}>
+          {onFeaturedOnlyChange ? (
+            <button type="button" onClick={() => onFeaturedOnlyChange(!featuredOnly)} aria-pressed={featuredOnly} className={cn("min-h-11 rounded-lg border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", featuredOnly ? "border-ink bg-ink text-paper" : "border-line bg-paper text-ink-soft hover:bg-sand")}>
+              {lang === "ar" ? "اختياراتنا فقط" : "Our picks only"}
+            </button>
+          ) : null}
           {(["all", "available", "unavailable"] as AvailabilityFilter[]).map((value) => {
             const label = value === "all" ? lang === "ar" ? "الكل" : "All" : value === "available" ? lang === "ar" ? "متاح" : "Available" : lang === "ar" ? "غير متاح" : "Unavailable";
             return <button key={value} type="button" onClick={() => onAvailabilityChange(value)} aria-pressed={availabilityFilter === value} className={cn("min-h-11 rounded-lg border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", availabilityFilter === value ? "border-ink bg-ink text-paper" : "border-line bg-paper text-ink-soft hover:bg-sand")}>{label}</button>;
@@ -283,7 +319,7 @@ export function StudioMenuWorkspace({
                       <p className="truncate font-medium">{lang === "ar" ? product.nameAr : product.nameEn || product.nameAr}</p>
                       <p className="truncate text-xs text-muted">
                         {category ? (lang === "ar" ? category.nameAr : category.nameEn || category.nameAr) : lang === "ar" ? "بدون تصنيف" : "No category"}
-                        {product.isFeatured ? ` · ${lang === "ar" ? "مميز" : "Featured"}` : ""}
+                        {featuredBadge(product) ? ` · ${featuredBadge(product)}` : ""}
                       </p>
                       <div className="mt-1.5"><PriceCell product={product} offer={snapshot.productOffers?.[product.id]} lang={lang} /></div>
                     </div>
@@ -321,7 +357,7 @@ export function StudioMenuWorkspace({
                           <div className="min-w-0">
                             <p className="truncate font-medium">{lang === "ar" ? product.nameAr : product.nameEn || product.nameAr}</p>
                             {product.nameAr && product.nameEn && lang === "ar" ? <p dir="ltr" className="truncate text-xs text-muted">{product.nameEn}</p> : null}
-                            {product.isFeatured ? <span className="text-[11px] text-accent">{lang === "ar" ? "مميز" : "Featured"}</span> : null}
+                            {featuredBadge(product) ? <span className="text-[11px] text-accent">{featuredBadge(product)}</span> : null}
                           </div>
                         </div>
                       </td>

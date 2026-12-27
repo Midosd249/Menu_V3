@@ -211,10 +211,12 @@ test("application identity uses Menuun metadata, favicon, and web app manifest",
   assert.equal(appManifest.short_name, "Menuun");
   assert.equal(appManifest.start_url, "/");
   assert.equal(appManifest.display, "standalone");
-  assert.equal(appManifest.icons.length, 1);
+  assert.equal(appManifest.id, "/");
+  assert.equal(appManifest.scope, "/");
+  assert.equal(appManifest.icons.length, 2);
   assert.equal(appManifest.icons[0].src, "/menuun-app-icon.svg");
   assert.equal(appManifest.icons[0].type, "image/svg+xml");
-  assert.equal(appManifest.icons[0].purpose, "any maskable");
+  assert.deepEqual(appManifest.icons.map((icon) => icon.purpose), ["any", "maskable"]);
   assert.match(appIcon, /<rect width="512" height="512" fill="#344331"\/>/);
   assert.match(appIcon, /<svg x="106" y="106" width="300" height="300"/);
   assert.match(appIcon, /fill="#FFF7ED"/);

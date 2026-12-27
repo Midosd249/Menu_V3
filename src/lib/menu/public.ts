@@ -248,6 +248,19 @@ async function loadPublicMenu(tenantSlug: string, branchSlug?: string | null): P
     if (!row) return { ok: false, code: "not_found", error: "المنيو غير موجود" };
     const tenant = mapPublicTenant(row.tenant);
     const products = (row.products ?? []).map(mapPublicProduct);
+    // «اختياراتنا» order lives in featured_rank, fetched separately so a
+    // database without the migration yet (42703) degrades to today's menu
+    // order instead of breaking the public menu.
+    try {
+      const rankRows = await sql<{ id: string; featured_rank: number | null }>`
+        select id, featured_rank from products
+        where tenant_id = ${tenant.id} and is_featured = true and featured_rank is not null
+      `;
+      const ranks = new Map(rankRows.map((r) => [String(r.id), Number(r.featured_rank)]));
+      for (const product of products) product.featuredRank = ranks.get(product.id) ?? null;
+    } catch (error) {
+      if ((error as { code?: string })?.code !== "42703") throw error;
+    }
     const ordered = orderPublicMenuContent((row.categories ?? []).map(mapCategory), products);
     const offerRows = await sql<Record<string, unknown>>`select id, tenant_id, product_id, offer_type, value, label_ar, label_en, starts_at, ends_at, is_active
       from product_offers

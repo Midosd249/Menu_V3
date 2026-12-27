@@ -1,4 +1,5 @@
 import type { ImportRow } from "./types";
+import { MAX_FEATURED_ITEMS } from "./presentation";
 
 function splitCsvLine(line: string): string[] {
   const out: string[] = [];
@@ -51,7 +52,11 @@ export function parseMenuCsv(text: string): ImportRow[] {
     if (!categoryAr) issues.push("التصنيف مطلوب");
     if (!Number.isFinite(price) || price < 0) issues.push("السعر غير صالح");
     if (caloriesRaw && (calories == null || !Number.isFinite(calories) || calories < 0)) issues.push("السعرات غير صالحة");
-    rows.push({ nameAr, nameEn: at(col.nameEn), categoryAr, categoryEn: at(col.categoryEn), descriptionAr: at(col.descriptionAr), descriptionEn: at(col.descriptionEn), price: Number.isFinite(price) ? price : 0, imageUrl: at(col.imageUrl), calories: calories == null || Number.isFinite(calories) ? calories : null, isFeatured: truthy(at(col.featured)), isAvailable: at(col.available) === "" ? true : truthy(at(col.available)), tags: list(at(col.tags)), dietaryLabels: list(at(col.dietaryLabels)), issues });
+    const isFeatured = truthy(at(col.featured));
+    if (isFeatured && rows.filter((row) => row.isFeatured).length >= MAX_FEATURED_ITEMS) {
+      issues.push(`فوق حد اختياراتنا (${MAX_FEATURED_ITEMS}) — سيُستورد صنفاً عادياً دون إضافته إلى اختياراتنا`);
+    }
+    rows.push({ nameAr, nameEn: at(col.nameEn), categoryAr, categoryEn: at(col.categoryEn), descriptionAr: at(col.descriptionAr), descriptionEn: at(col.descriptionEn), price: Number.isFinite(price) ? price : 0, imageUrl: at(col.imageUrl), calories: calories == null || Number.isFinite(calories) ? calories : null, isFeatured, isAvailable: at(col.available) === "" ? true : truthy(at(col.available)), tags: list(at(col.tags)), dietaryLabels: list(at(col.dietaryLabels)), issues });
   }
   return rows;
 }

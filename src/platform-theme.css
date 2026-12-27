@@ -1,17 +1,19 @@
 /*
- * Platform chrome theme contract. Public restaurant menu themes are excluded.
+ * Platform chrome theme contract. Public restaurant menu themes are excluded:
+ * every menu root/thumbnail carries [data-menu-surface] and no dark-chrome
+ * rule may match it or anything inside it (its palette is the theme's own).
  * Dark palette: #0F1115 canvas, #171B22 surface, #1F252E elevated,
  * #252B35 subtle, #FFF7ED text, #D0D5DD secondary, #A7AFBA muted,
  * #3A414D border, Ember #FF5A1F, Digital Mint #1FD1A5.
  */
-html[data-platform-theme="dark"] body:has([data-platform-chrome]):not(:has(.menu-public-shell)) {
+html[data-platform-theme="dark"] body:has([data-platform-chrome]) {
   background: #0F1115;
   color: #FFF7ED;
   color-scheme: dark;
 }
 
-html[data-platform-theme="dark"] [data-platform-chrome]:not(:has(.menu-public-shell)),
-html[data-platform-theme="dark"] [data-platform-chrome] :not(.menu-public-shell):not(.menu-public-shell *):not(:has(.menu-public-shell)) {
+html[data-platform-theme="dark"] [data-platform-chrome],
+html[data-platform-theme="dark"] [data-platform-chrome] :not([data-menu-surface]):not([data-menu-surface] *) {
   --color-paper: #171B22;
   --color-sand: #252B35;
   --color-ink: #FFF7ED;
@@ -24,6 +26,8 @@ html[data-platform-theme="dark"] [data-platform-chrome] :not(.menu-public-shell)
   --color-good: #1FD1A5;
   --color-warn: #FFB36B;
   --color-bad: #FF8B82;
+  --color-success: #1FD1A5;
+  --color-danger: #FF8B82;
   --background: #0F1115;
   --foreground: #FFF7ED;
   --card: #171B22;
@@ -83,48 +87,60 @@ html[data-platform-theme="dark"] [data-platform-chrome] :not(.menu-public-shell)
   color: #FFF7ED;
 }
 
-html[data-platform-theme="dark"] body:has([data-platform-chrome]):not(:has(.menu-public-shell)) .min-h-dvh {
+html[data-platform-theme="dark"] body:has([data-platform-chrome]) .min-h-dvh:not([data-menu-surface]):not([data-menu-surface] *) {
   background-color: #0F1115;
   color: #FFF7ED;
 }
 
-html[data-platform-theme="dark"] [data-platform-chrome] header:not(:has(.menu-public-shell)) {
+html[data-platform-theme="dark"] [data-platform-chrome] header:not([data-menu-surface] *) {
   background: #171B22 !important;
   color: #FFF7ED;
   border-color: #3A414D !important;
 }
 
-html[data-platform-theme="dark"] [data-platform-chrome] aside:not(:has(.menu-public-shell)) {
+html[data-platform-theme="dark"] [data-platform-chrome] aside[data-studio-nav],
+html[data-platform-theme="dark"] [data-platform-chrome] aside[aria-label="تنقل إدارة المنصة"] {
   background: #0B0D11 !important;
   color: #FFF7ED;
   border-color: #3A414D !important;
 }
 
-html[data-platform-theme="dark"] [data-platform-chrome] aside:not(:has(.menu-public-shell)) :where(p, a) { color: #D0D5DD; }
+html[data-platform-theme="dark"] [data-platform-chrome] aside[data-studio-nav] :where(p, a),
+html[data-platform-theme="dark"] [data-platform-chrome] aside[aria-label="تنقل إدارة المنصة"] :where(p, a) { color: #D0D5DD; }
 
-html[data-platform-theme="dark"] [data-platform-chrome] aside:not(:has(.menu-public-shell)) :where(a, button)[aria-current="page"] {
+html[data-platform-theme="dark"] [data-platform-chrome] aside[data-studio-nav] :where(a, button)[aria-current="page"],
+html[data-platform-theme="dark"] [data-platform-chrome] aside[aria-label="تنقل إدارة المنصة"] :where(a, button)[aria-current="page"] {
   background: #252B35 !important;
   color: #FFF7ED !important;
   box-shadow: inset 3px 0 0 #FF5A1F;
 }
 
-html[data-platform-theme="dark"] [data-platform-chrome] .bg-white:not(.menu-public-shell):not(.menu-public-shell *):not(.menuq-live-menu):not(.menuq-live-menu *) {
+html[data-platform-theme="dark"] [data-platform-chrome] .bg-white:not([data-menu-surface]):not([data-menu-surface] *):not(.menuq-live-menu):not(.menuq-live-menu *) {
   background-color: #171B22;
   color: #FFF7ED;
 }
 
-html[data-platform-theme="dark"] [data-platform-chrome] :where(input, textarea, select):not(.menu-public-shell):not(.menu-public-shell *) {
+html[data-platform-theme="dark"] [data-platform-chrome] :where(input, textarea, select):not([data-menu-surface] *) {
   background-color: #171B22;
   color: #FFF7ED;
   border-color: #3A414D;
 }
 
-html[data-platform-theme="dark"] [data-platform-chrome] :where(input, textarea, select)::placeholder { color: #A7AFBA; opacity: 1; }
+html[data-platform-theme="dark"] [data-platform-chrome] :where(input, textarea, select):not([data-menu-surface] *)::placeholder { color: #A7AFBA; opacity: 1; }
 
-html[data-platform-theme="dark"] [data-platform-chrome] a.bg-ink.text-paper,
-html[data-platform-theme="dark"] [data-platform-chrome] button.bg-ink.text-paper {
+/* Filled bright actions in dark chrome take dark ink: the general rule
+ * above out-specifies text-accent-foreground utilities and forced light
+ * text onto ember/mint/red fills (2.94:1 and worse). */
+html[data-platform-theme="dark"] [data-platform-chrome] :where(a, button):is(.bg-accent, .bg-success, .bg-danger, .bg-good, .bg-bad, .bg-warn):not([data-menu-surface] *) {
+  color: #0F1115 !important;
+}
+
+html[data-platform-theme="dark"] [data-platform-chrome] a.bg-ink.text-paper:not([data-menu-surface] *),
+html[data-platform-theme="dark"] [data-platform-chrome] button.bg-ink.text-paper:not([data-menu-surface] *) {
   background-color: #FF5A1F;
-  color: #0F1115;
+  /* !important: the general chrome rule above out-specifies this one and
+     forced #FFF7ED on ember (2.94:1); dark ink on ember is 6.06:1. */
+  color: #0F1115 !important;
 }
 
 html[data-platform-theme="dark"] .menuq-home {
@@ -151,7 +167,7 @@ html[data-platform-theme="dark"] .menuq-home .menuq-live-menu * {
   color-scheme: light;
 }
 
-html[data-platform-theme="dark"] [data-platform-chrome] :where(a, button, input, textarea, select):focus-visible { outline-color: #1FD1A5; }
+html[data-platform-theme="dark"] [data-platform-chrome] :where(a, button, input, textarea, select):not([data-menu-surface] *):focus-visible { outline-color: #1FD1A5; }
 
 @media (prefers-reduced-motion: reduce) {
   html[data-platform-theme="dark"] [data-platform-chrome] :where(button, a) { transition-duration: 0.01ms; }

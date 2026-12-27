@@ -122,7 +122,7 @@ export const copy = {
     addBranch: { ar: "فرع جديد", en: "New branch" },
     available: { ar: "متاح", en: "Available" },
     unavailable: { ar: "غير متاح", en: "Unavailable" },
-    featured: { ar: "مميز", en: "Featured" },
+    featured: { ar: "اختياراتنا", en: "Our picks" },
     save: { ar: "حفظ", en: "Save" },
     delete: { ar: "حذف", en: "Delete" },
     cancel: { ar: "إلغاء", en: "Cancel" },
@@ -179,7 +179,7 @@ export const copy = {
   },
   menu: {
     search: { ar: "ابحث في المنيو", en: "Search the menu" },
-    featured: { ar: "اختياراتنا", en: "Featured" },
+    featured: { ar: "اختياراتنا", en: "Our picks" },
     all: { ar: "الكل", en: "All" },
     closed: { ar: "مغلق الآن", en: "Closed now" },
     open: { ar: "مفتوح الآن", en: "Open now" },

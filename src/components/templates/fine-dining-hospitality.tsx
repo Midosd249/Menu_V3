@@ -14,7 +14,7 @@ export function FineDiningHospitalityTemplate({ menu, preview = false }: { menu:
   const status = openStatus(hours, lang);
   const tagline = text(lang, tenant.taglineAr, tenant.taglineEn);
 
-  return <div className="noir-template-shell min-h-dvh">
+  return <div data-menu-surface className="noir-template-shell min-h-dvh">
     <header className="noir-template-hero">
       <MenuMedia
       src={tenant.coverUrl}

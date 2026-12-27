@@ -8,6 +8,7 @@ import { CSV_TEMPLATE, parseMenuCsv } from "@/lib/menu/csv";
 import { importProducts } from "@/lib/menu/owner";
 import { useStudio } from "@/lib/menu/studio";
 import type { ImportRow } from "@/lib/menu/types";
+import { MAX_FEATURED_ITEMS } from "@/lib/menu/presentation";
 
 type Props = {
   onClose?: () => void;
@@ -32,15 +33,21 @@ function isSaveable(row: ImportRow) {
 
 export function MenuImportPanel({ onClose, embedded = false }: Props) {
   const { lang } = useLang();
-  const { setSnapshot } = useStudio();
+  const { snapshot, setSnapshot } = useStudio();
   const [rows, setRows] = useState<ImportRow[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [ok, setOk] = useState(false);
   const [imported, setImported] = useState<number | null>(null);
   const [skippedOnSave, setSkippedOnSave] = useState(0);
+  const [featuredSkipped, setFeaturedSkipped] = useState<string[]>([]);
 
   const saveable = useMemo(() => rows?.filter(isSaveable) ?? [], [rows]);
+  const featuredCapacity = Math.max(
+    0,
+    MAX_FEATURED_ITEMS - snapshot.products.filter((product) => product.isFeatured).length,
+  );
+  const featuredExcess = saveable.filter((row) => row.isFeatured).slice(featuredCapacity);
   const skipped = rows ? rows.length - saveable.length : 0;
 
   function updateRow(index: number, patch: Partial<ImportRow>) {
@@ -63,6 +70,7 @@ export function MenuImportPanel({ onClose, embedded = false }: Props) {
     setError("");
     setOk(false);
     setImported(null);
+    setFeaturedSkipped([]);
   }
 
   function onCsv(file: File | null) {
@@ -108,6 +116,7 @@ export function MenuImportPanel({ onClose, embedded = false }: Props) {
         return;
       }
       setSnapshot(result.data.snapshot);
+      setFeaturedSkipped(result.data.featuredSkipped ?? []);
       setSkippedOnSave(skipped);
       setImported(result.data.imported);
       setOk(true);
@@ -180,6 +189,13 @@ export function MenuImportPanel({ onClose, embedded = false }: Props) {
       {imported != null ? (
         <div className="rounded-xl border border-good/30 bg-good/5 p-3 text-sm text-good">
           {lang === "ar" ? `تم حفظ ${imported} صنفاً. ${skippedOnSave ? `تم تخطي ${skippedOnSave} صفاً يحتاج معلومات أساسية.` : ""}` : `Saved ${imported} items. ${skippedOnSave ? `${skippedOnSave} rows were skipped because essential information is missing.` : ""}`}
+          {featuredSkipped.length ? (
+            <span className="mt-1 block text-warn">
+              {lang === "ar"
+                ? `لم تُضف إلى اختياراتنا لتجاوز حد ${MAX_FEATURED_ITEMS} (استُوردت كأصناف عادية): ${featuredSkipped.join("، ")}`
+                : `Not added to Our picks (over the ${MAX_FEATURED_ITEMS} limit; imported as regular items): ${featuredSkipped.join(", ")}`}
+            </span>
+          ) : null}
         </div>
       ) : null}
 
@@ -188,6 +204,13 @@ export function MenuImportPanel({ onClose, embedded = false }: Props) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm font-medium">
               {lang === "ar" ? `${saveable.length} جاهز للحفظ · ${skipped} سيتم تخطيه` : `${saveable.length} ready to save · ${skipped} will be skipped`}
+              {featuredExcess.length ? (
+                <span className="mt-1 block text-warn">
+                  {lang === "ar"
+                    ? `تنبيه اختياراتنا: ${featuredExcess.map((row) => row.nameAr).join("، ")} فوق حد ${MAX_FEATURED_ITEMS} — ستُستورد كأصناف عادية دون إضافتها إلى اختياراتنا.`
+                    : `Our picks: ${featuredExcess.map((row) => row.nameAr).join(", ")} exceed the ${MAX_FEATURED_ITEMS} limit — imported as regular items, not added to Our picks.`}
+                </span>
+              ) : null}
             </p>
             <p className="text-xs text-muted">
               {lang === "ar" ? "ملاحظات المراجعة لا تمنع الحفظ إذا كانت البيانات الأساسية مكتملة." : "Review notes do not block saving when essential fields are complete."}

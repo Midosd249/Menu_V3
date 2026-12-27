@@ -12,6 +12,9 @@ import { useStudio } from "@/lib/menu/studio";
 import { canManageTeam, canWriteSettings, type Permission } from "@/lib/auth/permissions";
 import { getOrderNotificationSummary, type OrderNotificationSummary } from "@/lib/menu/order-notifications";
 import { createOrderSoundManager } from "@/lib/menu/order-sound";
+import { PushNotificationsPanel } from "@/components/studio/push-notifications-panel";
+import { subscribePush } from "@/lib/menu/push";
+import { currentPushSubscription, serializeSubscription } from "@/lib/menu/push-client";
 import { getMySubscription, type CommercialSnapshot } from "@/lib/menu/commercial";
 import { buildWhatsAppShareUrl } from "@/lib/menu/ai-whatsapp";
 import { SUPPORT_WHATSAPP_NUMBER } from "@/lib/menu/managed-setup";
@@ -112,7 +115,7 @@ export function StudioShell() {
   const [moreOpen, setMoreOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [menuImportOpen, setMenuImportOpen] = useState(false);
-  const [notificationSummary, setNotificationSummary] = useState<OrderNotificationSummary>({ newCount: 0, latestNewOrder: null });
+  const [notificationSummary, setNotificationSummary] = useState<OrderNotificationSummary>({ newCount: 0, newOrderIds: [], latestNewOrder: null });
   const [commercial, setCommercial] = useState<CommercialSnapshot | null>(null);
   const [orderAlert, setOrderAlert] = useState<OrderNotificationSummary["latestNewOrder"]>(null);
   const orderSoundRef = useRef<ReturnType<typeof createOrderSoundManager> | null>(null);
@@ -121,7 +124,14 @@ export function StudioShell() {
   const [orderSoundState, setOrderSoundState] = useState(() => orderSound.getState());
   const [orderSoundMessage, setOrderSoundMessage] = useState<string | null>(null);
   const initialNotificationLoad = useRef(true);
-  const previousLatestId = useRef<string | null>(null);
+  // Every new-order id already seen this session: alerting compares against
+  // the whole visible set, so an older order resurfacing as "latest" after
+  // the newest is confirmed does not re-alert as if it just arrived.
+  const seenNewOrderIds = useRef<Set<string>>(new Set());
+  const notificationTenantId = useRef<string | null>(null);
+  const pollInFlight = useRef(false);
+  const newCountRef = useRef(0);
+  const pushedOrderIds = useRef<Set<string>>(new Set());
   const isPlatformOwner = user?.primaryEmail?.toLowerCase() === PLATFORM_OWNER_EMAIL;
   const publicHref = `/m/${tenant.slug}${snapshot.branches[0] ? `/${snapshot.branches[0].slug}` : ""}`;
   const trialDaysRemaining = commercial?.status === "trialing" && commercial.trialEndsAt
@@ -250,42 +260,148 @@ export function StudioShell() {
     return () => { active = false; };
   }, [tenant.id]);
 
+  const vibrateOrderAlert = () => {
+    try { navigator.vibrate?.([200, 100, 200]); } catch { /* unsupported (e.g. iOS Safari) */ }
+  };
+
   useEffect(() => {
+    if (notificationTenantId.current !== tenant.id) {
+      notificationTenantId.current = tenant.id;
+      seenNewOrderIds.current = new Set();
+      initialNotificationLoad.current = true;
+    }
     let active = true;
     const poll = async () => {
+      if (pollInFlight.current) return;
+      pollInFlight.current = true;
       try {
         const result = await getOrderNotificationSummary({ data: { tenantId: tenant.id } });
         if (!active || !result.ok) return;
         const latest = result.data.latestNewOrder;
-        if (initialNotificationLoad.current) {
-          previousLatestId.current = latest?.id ?? null;
-          initialNotificationLoad.current = false;
-        } else if (latest && latest.id !== previousLatestId.current) {
-          previousLatestId.current = latest.id;
+        const visibleIds = result.data.newOrderIds?.length
+          ? result.data.newOrderIds
+          : latest ? [latest.id] : [];
+        const freshIds = initialNotificationLoad.current
+          ? []
+          : visibleIds.filter((id) => !seenNewOrderIds.current.has(id));
+        visibleIds.forEach((id) => seenNewOrderIds.current.add(id));
+        initialNotificationLoad.current = false;
+        newCountRef.current = result.data.newCount;
+        setNotificationSummary(result.data);
+        if (freshIds.length && latest && !pushedOrderIds.current.has(latest.id)) {
           setOrderAlert(latest);
+          vibrateOrderAlert();
           void orderSound.playForOrder(latest.id).then((played) => {
             if (!played && orderSound.getState().enabled && !orderSound.getState().muted) {
               setOrderSoundMessage(t(copy.orderSound.playbackFailed, lang));
             }
           });
-          if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
-            new Notification(lang === "ar" ? `طلب جديد #${latest.orderNumber}` : `New order #${latest.orderNumber}`, { body: `${latest.restaurantName}${latest.branchName ? ` · ${latest.branchName}` : ""} · ${latest.customerName || (lang === "ar" ? "عميل" : "Customer")} · ${latest.total.toFixed(2)} ${latest.currency}` });
-          }
+          // Isolated: `new Notification()` throws on Android Chrome, and that
+          // must never take the badge/summary update down with it.
+          try {
+            if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
+              const title = lang === "ar" ? `طلب جديد #${latest.orderNumber}` : `New order #${latest.orderNumber}`;
+              const body = `${latest.restaurantName}${latest.branchName ? ` · ${latest.branchName}` : ""} · ${latest.total.toFixed(2)} ${latest.currency}`;
+              const registration = await navigator.serviceWorker?.getRegistration("/");
+              if (registration) {
+                await registration.showNotification(title, { body, tag: `menuun-order-${latest.id}`, data: { url: `/studio/orders?order=${encodeURIComponent(latest.id)}` } });
+              } else {
+                new Notification(title, { body });
+              }
+            }
+
+          } catch { /* device notifications unavailable; in-page alert stands */ }
         }
-        setNotificationSummary(result.data);
       } catch {
         // Notifications are non-blocking; the orders page remains the source of truth.
+      } finally {
+        pollInFlight.current = false;
       }
     };
     void poll();
     const timer = window.setInterval(() => void poll(), 20_000);
-    return () => { active = false; window.clearInterval(timer); };
+    // Returning to the tab / regaining connectivity checks immediately
+    // instead of waiting out the poll interval (background timers throttle).
+    const onVisible = () => { if (document.visibilityState === "visible") void poll(); };
+    const onFocus = () => void poll();
+    const onOnline = () => void poll();
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onFocus);
+    window.addEventListener("online", onOnline);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("online", onOnline);
+    };
   }, [lang, tenant.id]);
 
-  async function enableBrowserNotifications() {
-    if (typeof window === "undefined" || !("Notification" in window)) return;
-    try { await Notification.requestPermission(); } catch { /* browser denied or unsupported */ }
-  }
+  // Stored intent from a previous session: re-unlock sound on the first
+  // interaction anywhere in Studio (autoplay policy needs a gesture).
+  useEffect(() => {
+    if (orderSound.getState().enabled || !orderSound.hasStoredIntent()) return;
+    let done = false;
+    const unlock = () => {
+      if (done) return;
+      done = true;
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+      void orderSound.unlock().then((ok) => {
+        setOrderSoundState(orderSound.getState());
+        if (ok && newCountRef.current > 0 && !orderSound.getState().muted) {
+          vibrateOrderAlert();
+          void orderSound.playAlert();
+        }
+      });
+    };
+    window.addEventListener("pointerdown", unlock);
+    window.addEventListener("keydown", unlock);
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Repeat sound + vibration while a new order stays unconfirmed; stops on
+  // confirmation (count reaches 0) or mute.
+  useEffect(() => {
+    if (notificationSummary.newCount <= 0 || !orderSoundState.enabled || orderSoundState.muted) return;
+    const timer = window.setInterval(() => {
+      vibrateOrderAlert();
+      void orderSound.playAlert();
+    }, 20_000);
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [notificationSummary.newCount, orderSoundState.enabled, orderSoundState.muted]);
+
+  // Service-worker messages: (1) a push announced an order — remember it
+  // so polling does not double-alert; (2) the push subscription rotated —
+  // re-register the new endpoint for this tenant silently.
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+    const onMessage = (event: MessageEvent) => {
+      const data = event.data as { type?: string; orderId?: string } | null;
+      if (!data) return;
+      if (data.type === "menuun:order-push" && data.orderId) {
+        pushedOrderIds.current.add(data.orderId);
+      }
+      if (data.type === "menuun:push-subscription-changed") {
+        void (async () => {
+          const existing = await currentPushSubscription().catch(() => null);
+          const serialized = existing ? serializeSubscription(existing) : null;
+          if (serialized) {
+            await subscribePush({
+              data: { tenantId: tenant.id, ...serialized, platform: navigator.userAgent.slice(0, 200) },
+            }).catch(() => undefined);
+          }
+        })();
+      }
+    };
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    return () => navigator.serviceWorker.removeEventListener("message", onMessage);
+  }, [tenant.id]);
 
   async function enableOrderSound() {
     setOrderSoundMessage(null);
@@ -302,6 +418,7 @@ export function StudioShell() {
   }
 
   function muteOrderSound() {
+    try { navigator.vibrate?.(0); } catch { /* unsupported */ }
     orderSound.mute();
     setOrderSoundState(orderSound.getState());
     setOrderSoundMessage(t(copy.orderSound.muted, lang));
@@ -310,11 +427,15 @@ export function StudioShell() {
   function unmuteOrderSound() {
     orderSound.unmute();
     setOrderSoundState(orderSound.getState());
+    if (newCountRef.current > 0) {
+      vibrateOrderAlert();
+      void orderSound.playAlert();
+    }
     setOrderSoundMessage(t(copy.orderSound.unmuted, lang));
   }
 
   return <div data-platform-chrome className="min-h-dvh bg-paper lg:grid lg:grid-cols-[280px_1fr]">
-    <aside className="hidden border-e border-line bg-paper lg:flex lg:flex-col">
+    <aside data-studio-nav className="hidden border-e border-line bg-paper lg:flex lg:flex-col">
       <div className="grid gap-2 px-5 py-6"><Link to="/" aria-label="Menuun" data-studio-brand-logo className="inline-flex w-fit min-h-11 items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><MenuunLogo lang={lang} className="h-9 w-auto max-w-[9.5rem]" /></Link><p className="truncate text-sm text-muted">{lang === "ar" ? tenant.nameAr : tenant.nameEn || tenant.nameAr}</p></div>
       <WorkspaceNavigation
         items={workspaceItems}
@@ -340,7 +461,7 @@ export function StudioShell() {
             </div>
           </div> : null}
           {orderSoundMessage ? <p role="status" aria-live="polite" className="text-xs text-muted">{orderSoundMessage}</p> : null}
-          {typeof window !== "undefined" && "Notification" in window && Notification.permission !== "granted" ? <button type="button" onClick={() => void enableBrowserNotifications()} className="min-h-11 rounded-xl border border-line text-sm text-ink-soft">{lang === "ar" ? "تفعيل تنبيهات الجهاز" : "Enable device notifications"}</button> : null}
+          <PushNotificationsPanel tenantId={tenant.id} lang={lang} />
         </div></div> : null}</div><div className="flex items-center gap-2"><ThemeToggle /><LangToggle /></div><div className="lg:hidden"><UserButton /></div></div></header>
       {trialDaysRemaining !== null ? <div className="px-4 pt-4 lg:px-8">
         <div role="status" className="rounded-2xl border border-accent/30 bg-accent/5 px-4 py-3 text-sm text-ink">

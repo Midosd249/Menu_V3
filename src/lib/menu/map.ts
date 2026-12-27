@@ -130,6 +130,7 @@ export function mapProduct(row: Record<string, unknown>): Product {
     caffeineBasis,
     isAvailable: bool(row.is_available),
     isFeatured: bool(row.is_featured),
+    featuredRank: row.featured_rank == null || row.featured_rank === "" ? null : num(row.featured_rank),
     isSample: bool(row.is_sample),
     allergens: str(row.allergens),
     tags: stringArray(row.tags),
