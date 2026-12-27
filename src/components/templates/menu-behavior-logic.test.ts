@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  cartLineTotal,
   cartOptionLabels,
+  cartSavings,
+  cartTotal,
+  marketingBadge,
   defaultRequiredSelections,
   offerBadgeText,
   openStatus,
@@ -67,4 +71,33 @@ test("offerBadgeText: one honest label; cartOptionLabels lists variant then modi
     options: [{ id: "o1", tenantId: "t", groupId: "g", nameAr: "دافئ", nameEn: "Warm", priceDelta: 0, sortOrder: 0, isAvailable: true }],
   };
   assert.deepEqual(cartOptionLabels(options, "v1", ["o1"], "ar"), ["علبة 4 حبات", "دافئ"]);
+});
+
+test("offerBadgeText states the value when the owner left no label", () => {
+  const base: ProductOffer = {
+    id: "of2", tenantId: "t", productId: "p", offerType: "percentage", value: 25,
+    labelAr: "", labelEn: "", startsAt: null, endsAt: null, isActive: true,
+  };
+  assert.equal(offerBadgeText(base, "ar"), "خصم 25%");
+  assert.equal(offerBadgeText(base, "en"), "25% off");
+  assert.equal(offerBadgeText({ ...base, offerType: "fixed", value: 10 }, "ar"), "خصم 10 ر.س");
+  assert.equal(offerBadgeText({ ...base, offerType: "sale_price", value: 35 }, "ar"), "سعر خاص");
+  assert.equal(offerBadgeText({ ...base, labelAr: "عرض الأسبوع" }, "ar"), "عرض الأسبوع");
+});
+
+test("BOGO cart pricing: second free in line, total, and savings", () => {
+  const line = { unitPrice: 30, quantity: 2, bogoBaseUnitPrice: 30 };
+  assert.equal(cartLineTotal(line), 30);
+  assert.equal(cartLineTotal({ ...line, quantity: 3 }), 60);
+  assert.equal(cartLineTotal({ ...line, quantity: 1 }), 30);
+  // Add-ons stay paid: unit 34 = base 30 + 4 add-on, free unit saves base only.
+  assert.equal(cartLineTotal({ unitPrice: 34, quantity: 2, bogoBaseUnitPrice: 30 }), 38);
+  assert.equal(cartTotal([line, { unitPrice: 18, quantity: 1 }]), 48);
+  assert.equal(cartSavings([line]), 30);
+});
+
+test("marketingBadge comes from owner labels only, without duplication", () => {
+  assert.deepEqual(marketingBadge(["جديد", "حار"]), { kind: "new", rest: ["حار"] });
+  assert.deepEqual(marketingBadge(["الأكثر مبيعاً", "نباتي"]), { kind: "best-seller", rest: ["نباتي"] });
+  assert.deepEqual(marketingBadge(["حار"]), { kind: null, rest: ["حار"] });
 });

@@ -68,5 +68,5 @@ test("Taste / Mazaq consumes active offers in list cards, details, quick add, an
   assert.match(source, /offer\.offerType === "bogo"/);
   assert.match(source, /PublicOffersFilter/);
   assert.match(source, /taste-offers-filter/);
-  assert.match(source, /unitPrice, quantity: 1/);
+  assert.match(source, /unitPrice, bogoBaseUnitPrice:[\s\S]*?quantity: 1/);
 });

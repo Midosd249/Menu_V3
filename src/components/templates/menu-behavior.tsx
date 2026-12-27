@@ -1,4 +1,4 @@
-import { activeOffer, offerBadgeText, soldOutLabel } from "@/components/templates/menu-behavior-logic";
+import { activeOffer, marketingBadge, marketingBadgeLabel, offerBadgeText, soldOutAriaLabel, soldOutLabel } from "@/components/templates/menu-behavior-logic";
 import type { Lang, ProductOffer } from "@/lib/menu/types";
 import { cn } from "@/lib/utils";
 
@@ -13,7 +13,7 @@ const badgeClass =
 
 export function SoldOutBadge({ lang, className }: { lang: Lang; className?: string }) {
   return (
-    <span className={cn(badgeClass, "bg-black/75 backdrop-blur-sm", className)} data-sold-out-badge>
+    <span className={cn(badgeClass, "bg-black/75 backdrop-blur-sm", className)} data-sold-out-badge aria-label={soldOutAriaLabel(lang)}>
       {soldOutLabel(lang)}
     </span>
   );
@@ -32,7 +32,7 @@ export function OfferBadge({
   if (!active) return null;
   return (
     <span
-      className={cn(badgeClass, "bg-bad", className)}
+      className={cn(badgeClass, "menu-offer-badge bg-bad", className)}
       data-public-offer={active.id}
       dir="auto"
     >
@@ -46,14 +46,18 @@ export function ProductBadges({
   lang,
   offer,
   soldOut,
+  labels,
   className,
 }: {
   lang: Lang;
   offer?: ProductOffer;
   soldOut?: boolean;
+  /** Owner tags/dietary labels; «جديد»/«الأكثر مبيعاً» become a real badge. */
+  labels?: readonly string[];
   className?: string;
 }) {
-  if (!soldOut && !activeOffer(offer)) return null;
+  const marketing = labels ? marketingBadge(labels).kind : null;
+  if (!soldOut && !activeOffer(offer) && !marketing) return null;
   return (
     <span
       className={cn(
@@ -63,6 +67,11 @@ export function ProductBadges({
     >
       <OfferBadge offer={offer} lang={lang} />
       {soldOut ? <SoldOutBadge lang={lang} /> : null}
+      {marketing ? (
+        <span className={cn(badgeClass, "menu-marketing-badge bg-ink")} data-marketing-badge={marketing}>
+          {marketingBadgeLabel(marketing, lang)}
+        </span>
+      ) : null}
     </span>
   );
 }

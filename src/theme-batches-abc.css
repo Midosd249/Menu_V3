@@ -1,0 +1,113 @@
+/*
+ * Menu V3 — Theme batches A+B+C (2026-12-27, approved by Ahmed)
+ * Last layer in every theme bundle. Fixes/polish inside each identity:
+ * A critical (Noir featured band, cart bar, category pill, spacing),
+ * B per-theme polish (Heritage rows/length, Essential cover, Gallery
+ * sold-out, Signal cart pill), C badge colours per identity.
+ * Title/description overlap root fix lives in the selectors themselves
+ * (.menu-item-title/.menu-item-desc), not here.
+ */
+
+/* ---- C: offer/marketing badges wear each theme's identity ---- */
+html[data-menu-theme="essential"] .menu-offer-badge { background: #9a3b32; }
+html[data-menu-theme="editorial"] .menu-offer-badge { background: #2f4a67; }
+html[data-menu-theme="noir"] .menu-offer-badge { background: #8a6428; }
+html[data-menu-theme="heritage"] .menu-offer-badge { background: #3f5a36; }
+html[data-menu-theme="gallery"] .menu-offer-badge { background: #c8e64a; color: #17140f; }
+.menu-marketing-badge { background: #17140f; }
+html[data-menu-theme="noir"] .menu-marketing-badge { background: #c79a67; color: #17140f; }
+html[data-menu-theme="gallery"] .menu-marketing-badge { background: #17140f; color: #c8e64a; }
+html[data-menu-theme="heritage"] .menu-marketing-badge { background: #b78a42; color: #17140f; }
+html[data-menu-theme="editorial"] .menu-marketing-badge { background: #d9e4ee; color: #22384f; }
+
+/* ---- A/B Noir: featured card is one black surface to its foot ---- */
+html[data-menu-theme="noir"] .menu-public-shell main > section:has(> #featured-heading) .menu-featured-card-shell {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+html[data-menu-theme="noir"] .menu-public-shell main > section:has(> #featured-heading) .menu-featured-card-shell > button:first-child {
+  height: 100%;
+  align-content: start;
+  background: linear-gradient(145deg, var(--noir-hard-surface-2, #1b1815), var(--noir-hard-surface, #151311));
+}
+/* Cart bar joins the dark theme instead of a cream frame. */
+html[data-menu-theme="noir"] .public-menu-bottom-bar {
+  background: rgb(21 19 17 / .96) !important;
+  border-color: rgb(199 154 103 / .35) !important;
+  color: #f3eee6;
+}
+html[data-menu-theme="noir"] .public-menu-bottom-bar > a {
+  background: rgb(243 238 230 / .08) !important;
+  border-color: rgb(199 154 103 / .3) !important;
+  color: #f3eee6 !important;
+}
+/* «الكل» is a pill like its neighbours, not a gold disc. */
+html[data-menu-theme="noir"] .menu-public-shell .sticky [role="group"] > button {
+  min-width: 4.25rem;
+  padding-inline: 1.1rem;
+  border: 1px solid rgb(199 154 103 / .35);
+}
+/* Tighter section rhythm, no doubled rules. */
+html[data-menu-theme="noir"] .menu-public-shell main > section {
+  padding-block: clamp(1.1rem, 3vw, 2rem) !important;
+}
+html[data-menu-theme="noir"] .menu-public-shell main > section + section {
+  border-top: 0 !important;
+}
+/* Open/closed status in the Noir hero. */
+.noir-open-status {
+  display: inline-flex;
+  margin-top: .75rem;
+  padding: .3rem .8rem;
+  border: 1px solid rgb(199 154 103 / .45);
+  border-radius: 999px;
+  color: #e8d9c3;
+  font-size: .82rem;
+  font-weight: 600;
+}
+.noir-open-status[data-open="true"] { color: #b7d9a8; border-color: rgb(183 217 168 / .45); }
+/* Sold-out card stays dark, not washed grey. */
+html[data-menu-theme="noir"] .menu-public-shell main ul > li > div:has(> button[data-unavailable="true"]) {
+  background: #1b1815 !important;
+}
+
+/* ---- B Heritage: rows read as one unit, page shorter ---- */
+html[data-menu-theme="heritage"] .taste-product-main {
+  align-items: center;
+  padding-block: .7rem;
+}
+html[data-menu-theme="heritage"] .taste-product-media {
+  display: block;
+  min-width: 0;
+}
+html[dir="rtl"][data-menu-theme="heritage"] .taste-product-media { grid-column: 2; grid-row: 1; }
+html[dir="rtl"][data-menu-theme="heritage"] .taste-product-copy { grid-column: 1; grid-row: 1; }
+html[data-menu-theme="heritage"] .taste-product-image { width: 100%; }
+html[data-menu-theme="heritage"] .taste-hero { min-height: clamp(20rem, 56vh, 30rem); }
+html[data-menu-theme="heritage"] .taste-featured-image { aspect-ratio: 16 / 8; }
+html[data-menu-theme="heritage"] .taste-product-copy p { color: #5d574b; font-size: .85rem; }
+
+/* ---- B Essential: calmer cover, logo without a visible frame ---- */
+html[data-menu-theme="essential"] .menu-public-shell > header img.size-12 {
+  border-radius: 999px;
+  box-shadow: none;
+}
+html[data-menu-theme="essential"] .menu-public-shell > header .flex.gap-2.overflow-x-auto > * {
+  min-width: 2.75rem;
+  justify-content: center;
+}
+
+/* ---- B Gallery: sold-out items stay visible with their badge ---- */
+html[data-menu-theme="gallery"] .menu-public-shell main ul > li:has(button[data-unavailable="true"]) {
+  display: grid;
+}
+html[data-menu-theme="gallery"] .menu-public-shell main button[data-unavailable="true"] {
+  opacity: .72;
+}
+
+/* ---- A/B Signal: cart pill never wraps its price ---- */
+html[data-menu-theme="editorial"] .signal-topbar-cart {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+html[data-menu-theme="editorial"] .signal-topbar-cart-count { flex-shrink: 0; }
+html[data-menu-theme="editorial"] .signal-quick-add { justify-self: end; }

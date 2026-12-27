@@ -527,7 +527,7 @@ html[data-menu-theme="noir"][data-menu-theme] .noir-template-menu > .menu-public
   overflow-wrap: anywhere;
   line-height: 1.4;
 }
-html[data-menu-theme="noir"][data-menu-theme] .noir-template-menu > .menu-public-shell main > section:not(:has(> #featured-heading)) ul > li > div > button:not(.public-menu-quick-add):not(.public-menu-options-action) > span:last-child > span.line-clamp-2 {
+html[data-menu-theme="noir"][data-menu-theme] .noir-template-menu > .menu-public-shell main > section:not(:has(> #featured-heading)) ul > li > div > button:not(.public-menu-quick-add):not(.public-menu-options-action) > span:last-child > span.menu-item-desc {
   grid-area: description;
   min-width: 0;
   color: #d8cfc4;

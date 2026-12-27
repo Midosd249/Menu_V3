@@ -35,7 +35,7 @@ html:not([data-menu-theme="editorial"])[data-menu-theme] .menu-public-shell main
   line-height: 1.4;
 }
 
-html:not([data-menu-theme="editorial"])[data-menu-theme] .menu-public-shell main > section:not(:first-child) ul > li > div > button:not(.public-menu-quick-add):not(.public-menu-options-action) > span > span.line-clamp-2 {
+html:not([data-menu-theme="editorial"])[data-menu-theme] .menu-public-shell main > section:not(:first-child) ul > li > div > button:not(.public-menu-quick-add):not(.public-menu-options-action) > span > span.menu-item-desc {
   grid-area: description;
   min-width: 0;
   margin-top: 0.05rem;
