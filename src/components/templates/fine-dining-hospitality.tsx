@@ -3,13 +3,15 @@ import { MenuMedia } from "@/components/menu";
 import { PublicMenuView } from "@/components/public-menu";
 import { ShareMenuButton } from "@/components/share-menu-button";
 import { useLang } from "@/lib/lang";
+import { openStatus } from "@/components/templates/menu-behavior-logic";
 import type { Lang, PublicMenu } from "@/lib/menu/types";
 
 const text = (lang: Lang, ar: string, en: string) => lang === "ar" ? ar || en : en || ar;
 
 export function FineDiningHospitalityTemplate({ menu, preview = false }: { menu: PublicMenu; preview?: boolean }) {
   const { lang } = useLang();
-  const { tenant, branch } = menu;
+  const { tenant, branch, hours } = menu;
+  const status = openStatus(hours, lang);
   const tagline = text(lang, tenant.taglineAr, tenant.taglineEn);
 
   return <div className="noir-template-shell min-h-dvh">
@@ -37,6 +39,7 @@ export function FineDiningHospitalityTemplate({ menu, preview = false }: { menu:
           <div className="noir-template-lang flex items-center gap-2">{!preview ? <ShareMenuButton lang={lang} variant="icon" restaurantName={text(lang, tenant.nameAr, tenant.nameEn)} branchName={text(lang, branch.nameAr, branch.nameEn)} /> : null}<LangToggle /></div>
         </div>
         {tagline ? <p className="noir-template-tagline" dir="auto">{tagline}</p> : null}
+        {status ? <p className="noir-open-status" data-open={status.open || undefined}>{status.label}</p> : null}
       </div>
     </header>
 

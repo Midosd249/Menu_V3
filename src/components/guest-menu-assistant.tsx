@@ -1,4 +1,4 @@
-import { Bot, LoaderCircle, Send, Sparkles, X } from "lucide-react";
+import { Bot, LoaderCircle, MessageCircle, Send, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { askGuestMenuAssistant } from "@/lib/menu/guest-assistant";
 import { useLang } from "@/lib/lang";
@@ -28,6 +28,13 @@ export function GuestMenuAssistant({ menu }: { menu: PublicMenu }) {
     try { window.sessionStorage.setItem(DISMISSED_KEY, "1"); } catch { /* session-only dismissal still applies */ }
   };
   const [question, setQuestion] = useState("");
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setCompact(window.scrollY > 320);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   const [answer, setAnswer] = useState<{ ar: string; en: string; productIds: string[] } | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -131,10 +138,10 @@ export function GuestMenuAssistant({ menu }: { menu: PublicMenu }) {
           aria-expanded={open}
           data-public-menu-assistant-launcher="true"
           onClick={() => { setOpen(true); setError(""); }}
-          className="min-h-11 rounded-full ps-3.5 pe-2 text-[13px] shadow-none"
+          className="min-h-11 rounded-full ps-3.5 pe-2 text-[13px] shadow-none" data-compact={compact || undefined}
         >
-          <Sparkles aria-hidden="true" />
-          {lang === "ar" ? "اسأل عن القائمة" : "Ask the menu"}
+          <MessageCircle aria-hidden="true" className="size-5 shrink-0" />
+          {compact ? null : lang === "ar" ? "اسأل عن القائمة" : "Ask the menu"}
         </Button>
         <button
           type="button"
