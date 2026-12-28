@@ -83,7 +83,7 @@ test("menu CSS is bundled: one root + one theme stylesheet, platform CSS exclude
   assert.deepEqual(await importsOf("src/css-bundles/root-menu.css"),
     ["styles", "colors", "typography", "image-art-direction", "motion", "accessibility"]);
   assert.deepEqual(await importsOf("src/css-bundles/root-platform.css"),
-    ["styles", "colors", "w8-internal-visual-scope-fix", "platform-theme", "homepage-dark-mode-fix", "typography", "image-art-direction", "motion", "accessibility"]);
+    ["styles", "colors", "w8-internal-visual-scope-fix", "platform-theme", "homepage-dark-mode-fix", "typography", "image-art-direction", "motion", "accessibility", "report-print"]);
   // Theme bundles keep the exact previous link order (shared layers first).
   assert.deepEqual(await importsOf("src/css-bundles/theme-noir.css"),
     ["theme-premium", "menu-preview-layer", "theme-noir", "theme-refinements", "theme-refinements-v2", "theme-noir-hardening", "theme-public-quality-recovery", "theme-price-consistency", "theme-w16-mobile-qr-hardening", "theme-final-visual-hardening", "theme-batches-abc", "quick-add-compact-refinement"]);

@@ -39,6 +39,8 @@ export function mapTenant(row: Record<string, unknown>): Tenant {
     city: str(row.city),
     country: str(row.country) || "SA",
     isPublished: bool(row.is_published),
+    ratingsEnabled: row.ratings_enabled !== false,
+    loyaltyEnabled: row.loyalty_enabled === true,
     isActive: bool(row.is_active),
     createdAt: str(row.created_at),
     updatedAt: str(row.updated_at),

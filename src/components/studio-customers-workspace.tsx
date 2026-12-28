@@ -106,10 +106,52 @@ export function StudioCustomersWorkspace() {
         </div>
       </section>
 
+
+      <section aria-labelledby="customer-ratings-heading" className="grid gap-3">
+        <SectionHeader title={<span id="customer-ratings-heading">{isAr ? "تقييمات الضيوف" : "Guest ratings"}</span>} description={isAr ? (d.ratingsEnabled ? "يقيّم الضيف مرة واحدة بعد طلبه من نفس جهازه. المتوسط والعدد من تقييمات حقيقية فقط." : "التقييمات موقوفة حالياً من الإعدادات؛ لا يستطيع الضيوف إضافة تقييمات جديدة.") : (d.ratingsEnabled ? "Each guest can rate once after their order, from the same device. Average and count come from real ratings only." : "Ratings are currently turned off in settings; guests cannot add new ratings.")} />
+        {hasFeedback ? (
+          <div className="grid gap-3 rounded-lg border border-line bg-paper p-4">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <strong className="text-2xl text-ink"><bdi dir="ltr" className="tabular">{d.averageRating == null ? "—" : d.averageRating.toFixed(1)}</bdi></strong>
+              <span className="text-sm text-muted">{isAr ? `من 5 · ${number(d.feedbackCount)} تقييم` : `of 5 · ${number(d.feedbackCount)} ratings`}</span>
+            </div>
+            <ul className="grid gap-1" aria-label={isAr ? "توزيع النجوم" : "Star distribution"}>
+              {([5, 4, 3, 2, 1] as const).map((stars) => {
+                const count = d.ratingDistribution[stars];
+                const pct = d.feedbackCount ? Math.round((count / d.feedbackCount) * 100) : 0;
+                return (
+                  <li key={stars} className="flex items-center gap-2 text-sm text-muted">
+                    <span className="w-10 shrink-0"><bdi dir="ltr" className="tabular">{stars} ★</bdi></span>
+                    <span className="h-2 flex-1 overflow-hidden rounded-full bg-sand" aria-hidden="true"><span className="block h-full rounded-full bg-accent" style={{ width: `${pct}%` }} /></span>
+                    <span className="w-10 shrink-0 text-end tabular">{number(count)}</span>
+                  </li>
+                );
+              })}
+            </ul>
+            {d.recentFeedback.length ? (
+              <ul className="grid gap-2 border-t border-line pt-3">
+                {d.recentFeedback.map((item, index) => (
+                  <li key={`${item.createdAt}-${index}`} className="grid gap-1 text-sm leading-6">
+                    <span className="text-muted">
+                      {item.rating == null ? (isAr ? "بدون نجوم" : "No stars") : <bdi dir="ltr" className="tabular text-accent">{"★".repeat(item.rating)}{"☆".repeat(5 - item.rating)}</bdi>}
+                      {item.orderNumber != null ? <> · {isAr ? "طلب" : "Order"} <bdi dir="ltr" className="tabular">#{item.orderNumber}</bdi></> : null}
+                      {" · "}{new Date(item.createdAt).toLocaleDateString(isAr ? "ar-SA-u-nu-latn" : "en-US")}
+                    </span>
+                    {item.comment ? <span className="text-ink" dir="auto">{item.comment}</span> : null}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        ) : (
+          <EmptyState title={isAr ? "لا توجد تقييمات بعد" : "No ratings yet"} body={isAr ? "عندما يقيّم ضيف طلبه سيظهر متوسطه وتعليقه هنا. لا نعرض أي متوسط قبل وجود تقييم حقيقي." : "When a guest rates their order, the average and comment appear here. No average is shown before a real rating exists."} />
+        )}
+      </section>
+
       <section aria-labelledby="supported-capabilities-heading" className="grid gap-3">
         <SectionHeader title={<span id="supported-capabilities-heading">{isAr ? "ما الذي يدعمه النظام؟" : "What is actually supported?"}</span>} description={isAr ? "هذه القدرات موجودة داخل مساحة العملاء، لكن لا توجد لها صفحات مستقلة حاليًا." : "These capabilities exist in the customers workspace, but they do not have standalone pages today."} />
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <CapabilityCard icon={<HeartHandshake className="size-5" />} title={isAr ? "الولاء" : "Loyalty"} value={hasLoyalty ? `${number(d.loyaltyMembers)} ${isAr ? "عضو" : "members"} · ${number(d.loyaltyPoints)} ${isAr ? "نقطة" : "points"}` : (isAr ? "لا توجد بيانات" : "No data")} />
+          <CapabilityCard icon={<HeartHandshake className="size-5" />} title={isAr ? "الولاء" : "Loyalty"} value={hasLoyalty ? `${number(d.loyaltyMembers)} ${isAr ? "عضو" : "members"} · ${number(d.loyaltyPoints)} ${isAr ? "ختم" : "stamps"}` : d.loyaltyEnabled ? (isAr ? "مفعّل — لا أختام بعد" : "Enabled — no stamps yet") : (isAr ? "غير مفعّل" : "Not enabled")} />
           <CapabilityCard icon={<Megaphone className="size-5" />} title={isAr ? "الحملات" : "Campaigns"} value={hasCampaignDrafts ? `${number(d.campaignDrafts)} ${isAr ? "مسودة" : "drafts"}` : (isAr ? "لا توجد مسودات" : "No drafts")} />
           <CapabilityCard icon={<MessageSquareText className="size-5" />} title={isAr ? "الملاحظات" : "Feedback"} value={hasFeedback ? `${number(d.feedbackCount)} ${isAr ? "سجل" : "records"}` : (isAr ? "لا توجد بيانات" : "No data")} />
           <CapabilityCard icon={<UsersRound className="size-5" />} title={isAr ? "ملفات الضيوف" : "Guest profiles"} value={hasGuestData ? `${number(d.profiles)} ${isAr ? "ملف" : "profiles"}` : (isAr ? "لا توجد بيانات" : "No data")} />
@@ -122,7 +164,7 @@ export function StudioCustomersWorkspace() {
           <li>{isAr ? "بيانات الضيف الفردية والتفاصيل الشخصية: غير معروضة كقائمة/تفاصيل مستقلة في المسار الحالي." : "Individual guest records and personal details are not exposed as a standalone list/detail flow here."}</li>
           <li>{isAr ? "لا توجد شرائح أو تحليل مجموعات أو قيمة عمرية للعميل أو درجة تسرّب." : "No segments, cohorts, customer lifetime value, or churn score are presented."}</li>
           <li>{isAr ? "الحملات موجودة كمسودات، ولا يوجد إرسال تلقائي." : "Campaigns are draft records; outbound delivery is not automated."}</li>
-          <li>{isAr ? "الولاء والملاحظات موجودان كبيانات محكومة، ولا توجد إجراءات آلية غير مطلوبة." : "Loyalty and feedback are controlled data surfaces; no unsafe automation is added."}</li>
+          <li>{isAr ? "أختام الولاء تُسجَّل عند إكمال الطلب إن فعّلتها، ولا يراها الضيف ولا توجد مكافأة تلقائية بعد — الاستبدال قرارك اليدوي." : "Loyalty stamps are recorded on completed orders when enabled; guests do not see them and no automatic reward exists yet — redemption is your manual decision."}</li>
         </ul>
       </section>
 

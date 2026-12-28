@@ -79,6 +79,13 @@ export const copy = {
     muted: { ar: "صوت الطلبات مكتوم.", en: "Order sound is muted." },
     unmuted: { ar: "تم إلغاء كتم صوت الطلبات.", en: "Order sound unmuted." },
     playbackFailed: { ar: "تعذر تشغيل صوت الطلب الجديد، لكن التنبيه المرئي وتنبيه الجهاز مستمران.", en: "The new-order sound could not play, but the visual alert and device notification continue." },
+    preview: { ar: "سماع النغمة", en: "Listen" },
+    pattern: { ar: "نغمة التنبيه", en: "Alert tone" },
+    patternHint: { ar: "اضغط أي نغمة لسماعها واختيارها. تتكرر حتى تأكيد الطلب.", en: "Tap a tone to hear and select it. It repeats until the order is confirmed." },
+    patternChime: { ar: "هادئة", en: "Gentle" },
+    patternBell: { ar: "واضحة", en: "Bright" },
+    patternPulse: { ar: "نبضتان", en: "Double pulse" },
+    volume: { ar: "مستوى الصوت", en: "Volume" },
   },
   nav: {
     overview: { ar: "نظرة عامة", en: "Overview" },

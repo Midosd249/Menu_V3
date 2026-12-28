@@ -11,7 +11,8 @@ import { copy, t } from "@/lib/menu/i18n";
 import { useStudio } from "@/lib/menu/studio";
 import { canManageTeam, canWriteSettings, type Permission } from "@/lib/auth/permissions";
 import { getOrderNotificationSummary, type OrderNotificationSummary } from "@/lib/menu/order-notifications";
-import { createOrderSoundManager } from "@/lib/menu/order-sound";
+import { createOrderSoundManager, type OrderSoundPatternId } from "@/lib/menu/order-sound";
+import { OrderSoundPanel } from "@/components/studio/order-sound-panel";
 import { PushNotificationsPanel } from "@/components/studio/push-notifications-panel";
 import { subscribePush } from "@/lib/menu/push";
 import { currentPushSubscription, serializeSubscription } from "@/lib/menu/push-client";
@@ -403,18 +404,17 @@ export function StudioShell() {
     return () => navigator.serviceWorker.removeEventListener("message", onMessage);
   }, [tenant.id]);
 
-  async function enableOrderSound() {
+  // Tapping a tone (or "listen") previews it and is the enabling gesture.
+  async function previewOrderSound(pattern?: OrderSoundPatternId) {
     setOrderSoundMessage(null);
-    const success = await orderSound.activate();
+    const wasEnabled = orderSound.getState().enabled;
+    const success = await orderSound.preview(pattern);
     setOrderSoundState(orderSound.getState());
-    setOrderSoundMessage(t(success ? copy.orderSound.activated : copy.orderSound.activationFailed, lang));
+    setOrderSoundMessage(t(success ? (wasEnabled ? copy.orderSound.testSuccess : copy.orderSound.activated) : copy.orderSound.activationFailed, lang));
   }
 
-  async function testOrderSound() {
-    setOrderSoundMessage(null);
-    const success = await orderSound.test();
-    setOrderSoundState(orderSound.getState());
-    setOrderSoundMessage(t(success ? copy.orderSound.testSuccess : copy.orderSound.testFailed, lang));
+  function changeOrderSoundVolume(volume: number) {
+    setOrderSoundState(orderSound.setVolume(volume));
   }
 
   function muteOrderSound() {
@@ -450,16 +450,7 @@ export function StudioShell() {
         {pathname === "/studio/menu" ? <button type="button" onClick={() => setMenuImportOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-paper px-3 text-sm font-medium text-ink-soft hover:bg-sand" aria-label={lang === "ar" ? "استيراد القائمة" : "Import menu"}><Upload className="size-4" />{lang === "ar" ? "استيراد" : "Import"}</button> : null}
         <StudioGlobalSearch entries={searchEntries} lang={lang} onNavigate={(entry) => { void navigate({ to: entry.to as never, hash: entry.hash, search: entry.query ? { q: entry.query } as never : undefined }); }} /><div className="relative"><button type="button" aria-label={lang === "ar" ? "نشاط وتنبيهات الطلبات" : "Order activity and notifications"} aria-expanded={notificationsOpen} onClick={() => { setNotificationsOpen((value) => !value); setOrderAlert(null); }} className={cn("relative grid size-11 place-items-center rounded-xl border border-line", notificationsOpen ? "bg-ink text-paper" : "bg-paper text-ink-soft hover:bg-sand")}><BellRing className="size-4" />{notificationSummary.newCount > 0 ? <span className="absolute -end-1 -top-1 grid min-w-5 place-items-center rounded-full bg-warn px-1 text-[10px] font-bold text-ink">{notificationSummary.newCount > 99 ? "99+" : notificationSummary.newCount}</span> : null}</button>{notificationsOpen ? <div className="fixed inset-x-3 top-16 z-50 max-h-[70dvh] w-auto overflow-auto rounded-2xl border border-line bg-paper p-4 shadow-2xl sm:absolute sm:start-0 sm:top-12 sm:max-h-[32rem] sm:w-[min(22rem,calc(100vw-2rem))]"><div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[.16em] text-accent">{lang === "ar" ? "نشاط الطلبات" : "Order activity"}</p><h2 className="mt-1 font-semibold">{notificationSummary.latestNewOrder?.restaurantName || (lang === "ar" ? "نشاطك" : "Your business")}</h2>{notificationSummary.latestNewOrder?.branchName ? <p className="mt-1 text-xs text-muted">{notificationSummary.latestNewOrder.branchName}</p> : null}<p className="mt-1 text-sm text-muted">{notificationSummary.newCount ? `${notificationSummary.newCount} ${lang === "ar" ? "طلب جديد" : "new orders"}` : (lang === "ar" ? "لا توجد طلبات جديدة" : "No new orders")}</p></div><button type="button" aria-label={lang === "ar" ? "إغلاق" : "Close"} onClick={() => setNotificationsOpen(false)} className="grid size-11 shrink-0 place-items-center rounded-lg hover:bg-sand"><X className="size-4" /></button></div>{notificationSummary.latestNewOrder ? <div className="mt-4 rounded-xl bg-sand/50 p-3"><div className="flex items-start justify-between gap-3"><div><p className="text-sm font-semibold">#{notificationSummary.latestNewOrder.orderNumber} · {notificationSummary.latestNewOrder.customerName || (lang === "ar" ? "عميل" : "Customer")}</p><p className="mt-1 text-xs text-muted">{notificationSummary.latestNewOrder.restaurantName} · {notificationSummary.latestNewOrder.branchName}</p><p className="mt-1 text-xs text-muted">{notificationSummary.latestNewOrder.total.toFixed(2)} {notificationSummary.latestNewOrder.currency} · {new Date(notificationSummary.latestNewOrder.createdAt).toLocaleString(lang === "ar" ? "ar-SA-u-nu-latn-ca-gregory" : "en-US", { dateStyle: "medium", timeStyle: "short" })}</p></div><span className="rounded-full bg-paper px-2 py-1 text-xs">{lang === "ar" ? "جديد" : "New"}</span></div></div> : null}<div className="mt-3 grid gap-2">
           <Link to="/studio/orders" onClick={() => setNotificationsOpen(false)} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-ink px-4 text-sm font-medium text-paper">{lang === "ar" ? "فتح الطلبات" : "Open orders"}</Link>
-          {!orderSoundState.enabled ? <button type="button" onClick={() => void enableOrderSound()} className="min-h-11 rounded-xl border border-line text-sm text-ink-soft">{t(copy.orderSound.enable, lang)}</button> : null}
-          {orderSoundState.enabled ? <div className="grid gap-2 rounded-xl border border-line p-3">
-            <p className="text-xs font-medium text-muted">{t(copy.orderSound.enabled, lang)}</p>
-            <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => void testOrderSound()} className="min-h-11 rounded-lg border border-line text-sm text-ink-soft">{t(copy.orderSound.test, lang)}</button>
-              {orderSoundState.muted
-                ? <button type="button" onClick={unmuteOrderSound} className="min-h-11 rounded-lg border border-line text-sm text-ink-soft">{t(copy.orderSound.unmute, lang)}</button>
-                : <button type="button" onClick={muteOrderSound} className="min-h-11 rounded-lg border border-line text-sm text-ink-soft">{t(copy.orderSound.mute, lang)}</button>}
-            </div>
-          </div> : null}
+          <OrderSoundPanel lang={lang} state={orderSoundState} onPreview={(pattern) => void previewOrderSound(pattern)} onVolumeChange={changeOrderSoundVolume} onMute={muteOrderSound} onUnmute={unmuteOrderSound} />
           {orderSoundMessage ? <p role="status" aria-live="polite" className="text-xs text-muted">{orderSoundMessage}</p> : null}
           <PushNotificationsPanel tenantId={tenant.id} lang={lang} />
         </div></div> : null}</div><div className="flex items-center gap-2"><ThemeToggle /><LangToggle /></div><div className="lg:hidden"><UserButton /></div></div></header>
