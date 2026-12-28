@@ -3,6 +3,7 @@ import { z } from "zod";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { authorizeMutation } from "@/lib/auth/authorization.server";
 import { getSql } from "@/lib/db";
+import { recordCompletedOrderGuest } from "./guest-relationships.server";
 import { newId } from "@/lib/utils";
 import type { FnResult } from "./types";
 
@@ -18,12 +19,15 @@ export type { OrderStatus };
 
 export type SelectedOrderOption = { type: "variant" | "modifier" | "note"; id: string; groupId?: string; nameAr: string; nameEn: string; priceDelta: number };
 export type OrderItemDetail = { id: string; productId: string; productNameAr: string; productNameEn: string; quantity: number; unitPrice: number; lineTotal: number; selectedOptions: SelectedOrderOption[] };
-export type AdminOrder = { id: string; orderNumber: number; tenantId: string; branchId: string | null; restaurantName: string; branchName: string; tableLabel: string | null; status: OrderStatus; source: string; customerName: string; customerPhone: string; customerEmail: string; notes: string; currency: string; subtotal: number; total: number; preparationDurationMinutes: number | null; estimatedReadyAt: string | null; itemCount: number; items: OrderItemDetail[]; createdAt: string; updatedAt: string };
-export type OrdersDashboard = { total: number; newCount: number; activeCount: number; completedCount: number; cancelledCount: number; orders: AdminOrder[] };
+export type AdminOrder = { id: string; orderNumber: number; tenantId: string; branchId: string | null; restaurantName: string; branchName: string; tableLabel: string | null; status: OrderStatus; source: string; customerName: string; customerPhone: string; customerEmail: string; notes: string; currency: string; subtotal: number; total: number; preparationDurationMinutes: number | null; estimatedReadyAt: string | null; itemCount: number; items: OrderItemDetail[]; createdAt: string; updatedAt: string; archivedAt: string | null };
+export type OrdersDashboard = { total: number; newCount: number; activeCount: number; completedCount: number; cancelledCount: number; archivedCount: number; bulkArchivableCount: number; orders: AdminOrder[] };
+export type OrdersView = "active" | "archived";
 
 export { PREPARATION_DURATION_PRESETS, CUSTOM_PREPARATION_DURATION_MINUTES, validatePreparationDurationMinutes, type PreparationDurationPreset } from "./order-preparation";
 import { validatePreparationDurationMinutes } from "./order-preparation";
 import { orderSearchPattern, parseOrderNumberQuery } from "./order-search";
+import { BULK_ARCHIVE_OLDER_THAN_DAYS, canArchiveOrder, canRestoreOrder } from "./order-archive";
+export { BULK_ARCHIVE_DAY_OPTIONS, BULK_ARCHIVE_OLDER_THAN_DAYS, canArchiveOrder, canRestoreOrder, isTerminalOrderStatus, TERMINAL_ORDER_STATUSES } from "./order-archive";
 
 async function getClientTenantIds(userId: string): Promise<string[]> {
   const sql = await getSql();
@@ -82,32 +86,33 @@ function mapItem(row: Record<string, unknown>): OrderItemDetail {
 
 function mapOrder(row: Record<string, unknown>): AdminOrder {
   const rawItems = Array.isArray(row.items) ? row.items : [];
-  return { id: String(row.id), orderNumber: Number(row.order_number ?? 0), tenantId: String(row.tenant_id), branchId: row.branch_id == null ? null : String(row.branch_id), restaurantName: String(row.restaurant_name ?? ""), branchName: String(row.branch_name ?? ""), tableLabel: row.table_label == null ? null : String(row.table_label), status: row.status as OrderStatus, source: String(row.source ?? "web"), customerName: String(row.customer_name ?? ""), customerPhone: String(row.customer_phone ?? ""), customerEmail: String(row.customer_email ?? ""), notes: String(row.notes ?? ""), currency: String(row.currency ?? "SAR"), subtotal: Number(row.subtotal ?? 0), total: Number(row.total ?? 0), preparationDurationMinutes: row.preparation_duration_minutes == null ? null : Number(row.preparation_duration_minutes), estimatedReadyAt: row.estimated_ready_at == null ? null : new Date(String(row.estimated_ready_at)).toISOString(), itemCount: Number(row.item_count ?? rawItems.length), items: rawItems.map((item) => mapItem(item as Record<string, unknown>)), createdAt: new Date(String(row.created_at)).toISOString(), updatedAt: new Date(String(row.updated_at ?? row.created_at)).toISOString() };
+  return { id: String(row.id), orderNumber: Number(row.order_number ?? 0), tenantId: String(row.tenant_id), branchId: row.branch_id == null ? null : String(row.branch_id), restaurantName: String(row.restaurant_name ?? ""), branchName: String(row.branch_name ?? ""), tableLabel: row.table_label == null ? null : String(row.table_label), status: row.status as OrderStatus, source: String(row.source ?? "web"), customerName: String(row.customer_name ?? ""), customerPhone: String(row.customer_phone ?? ""), customerEmail: String(row.customer_email ?? ""), notes: String(row.notes ?? ""), currency: String(row.currency ?? "SAR"), subtotal: Number(row.subtotal ?? 0), total: Number(row.total ?? 0), preparationDurationMinutes: row.preparation_duration_minutes == null ? null : Number(row.preparation_duration_minutes), estimatedReadyAt: row.estimated_ready_at == null ? null : new Date(String(row.estimated_ready_at)).toISOString(), itemCount: Number(row.item_count ?? rawItems.length), items: rawItems.map((item) => mapItem(item as Record<string, unknown>)), createdAt: new Date(String(row.created_at)).toISOString(), updatedAt: new Date(String(row.updated_at ?? row.created_at)).toISOString(), archivedAt: row.archived_at == null ? null : new Date(String(row.archived_at)).toISOString() };
 }
 
 type SqlClient = Awaited<ReturnType<typeof getSql>>;
 
 /** Full admin view of one order; item_count is the sum of quantities. */
-async function fetchAdminOrder(sql: SqlClient, id: string): Promise<AdminOrder | null> {
+async function fetchAdminOrder(sql: SqlClient, id: string, includeArchived = false): Promise<AdminOrder | null> {
   const rows = await sql<Record<string, unknown>>`
     select o.*, t.name_ar as restaurant_name, coalesce(b.name_ar, 'كل الفروع') as branch_name, rt.label as table_label,
       (select coalesce(sum(oi.quantity), 0) from order_items oi where oi.order_id = o.id) as item_count,
       coalesce((select jsonb_agg(jsonb_build_object('id', oi.id, 'product_id', oi.product_id, 'product_name_ar', oi.product_name_ar, 'product_name_en', oi.product_name_en, 'quantity', oi.quantity, 'unit_price', oi.unit_price, 'line_total', oi.line_total, 'selected_options', oi.selected_options) order by oi.created_at) from order_items oi where oi.order_id = o.id), '[]'::jsonb) as items
     from orders o join tenants t on t.id = o.tenant_id left join branches b on b.id = o.branch_id
     left join restaurant_tables rt on rt.id = o.table_id and rt.tenant_id = o.tenant_id and rt.branch_id = o.branch_id
-    where o.id = ${id} and o.archived_at is null limit 1
+    where o.id = ${id} and (${includeArchived}::boolean or o.archived_at is null) limit 1
   `;
   return rows[0] ? mapOrder(rows[0]) : null;
 }
 
 export const getOrdersDashboard = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .validator(z.object({ status: z.enum(ORDER_STATUSES).optional(), q: z.string().trim().max(120).optional() }))
+  .validator(z.object({ status: z.enum(ORDER_STATUSES).optional(), q: z.string().trim().max(120).optional(), view: z.enum(["active", "archived"]).optional() }))
   .handler(async ({ context, data }): Promise<FnResult<OrdersDashboard>> => {
     try {
       const sql = await getSql();
       const tenantIds = await getClientTenantIds(context.userId);
-      if (!tenantIds.length) return { ok: true, data: { total: 0, newCount: 0, activeCount: 0, completedCount: 0, cancelledCount: 0, orders: [] } };
+      if (!tenantIds.length) return { ok: true, data: { total: 0, newCount: 0, activeCount: 0, completedCount: 0, cancelledCount: 0, archivedCount: 0, bulkArchivableCount: 0, orders: [] } };
+      const archivedView = data.view === "archived";
       const q = data.q ? orderSearchPattern(data.q) : null;
       const orderNumber = data.q ? parseOrderNumberQuery(data.q) : null;
       const rows = await sql<Record<string, unknown>>`
@@ -119,13 +124,14 @@ export const getOrdersDashboard = createServerFn({ method: "GET" })
           join tenants t on t.id = o.tenant_id
           left join branches b on b.id = o.branch_id
           left join restaurant_tables rt on rt.id = o.table_id and rt.tenant_id = o.tenant_id and rt.branch_id = o.branch_id
-          where o.archived_at is null
+          where ((${archivedView}::boolean and o.archived_at is not null) or (not ${archivedView}::boolean and o.archived_at is null))
             and (${data.status ?? null}::text is null or o.status = ${data.status ?? null})
             and (${q}::text is null or lower(t.name_ar) like ${q} escape '\' or lower(coalesce(t.name_en,'')) like ${q} escape '\' or lower(coalesce(b.name_ar,'')) like ${q} escape '\' or o.customer_phone like ${q} escape '\' or lower(o.customer_name) like ${q} escape '\' or (${orderNumber}::text is not null and o.order_number::text = ${orderNumber}))
         ),
         page_orders as (
           select * from filtered
           order by
+            case when ${archivedView}::boolean then archived_at end desc nulls last,
             case when status = 'new' then 0 when status in ('confirmed', 'preparing', 'ready') then 1 else 2 end,
             case when status = 'new' then created_at end asc,
             case when status in ('confirmed', 'preparing', 'ready') then estimated_ready_at end asc nulls last,
@@ -159,14 +165,15 @@ export const getOrdersDashboard = createServerFn({ method: "GET" })
         ),
         summary as (
           select
-            count(*)::int as total,
-            count(*) filter (where o.status = 'new')::int as new_count,
-            count(*) filter (where o.status in ('confirmed','preparing','ready'))::int as active_count,
-            count(*) filter (where o.status = 'completed')::int as completed_count,
-            count(*) filter (where o.status = 'cancelled')::int as cancelled_count
+            count(*) filter (where o.archived_at is null)::int as total,
+            count(*) filter (where o.archived_at is null and o.status = 'new')::int as new_count,
+            count(*) filter (where o.archived_at is null and o.status in ('confirmed','preparing','ready'))::int as active_count,
+            count(*) filter (where o.archived_at is null and o.status = 'completed')::int as completed_count,
+            count(*) filter (where o.archived_at is null and o.status = 'cancelled')::int as cancelled_count,
+            count(*) filter (where o.archived_at is not null)::int as archived_count,
+            count(*) filter (where o.archived_at is null and o.status in ('completed','cancelled') and o.created_at < clock_timestamp() - (${BULK_ARCHIVE_OLDER_THAN_DAYS} * interval '1 day'))::int as bulk_archivable_count
           from orders o
           join scope s on s.tenant_id = o.tenant_id
-          where o.archived_at is null
         )
         select
           summary.total,
@@ -174,6 +181,8 @@ export const getOrdersDashboard = createServerFn({ method: "GET" })
           summary.active_count,
           summary.completed_count,
           summary.cancelled_count,
+          summary.archived_count,
+          summary.bulk_archivable_count,
           coalesce(
             (
               select jsonb_agg(
@@ -182,6 +191,7 @@ export const getOrdersDashboard = createServerFn({ method: "GET" })
                   'items', coalesce(a.items, '[]'::jsonb)
                 )
                 order by
+                  case when ${archivedView}::boolean then p.archived_at end desc nulls last,
                   case when p.status = 'new' then 0 when p.status in ('confirmed', 'preparing', 'ready') then 1 else 2 end,
                   case when p.status = 'new' then p.created_at end asc,
                   case when p.status in ('confirmed', 'preparing', 'ready') then p.estimated_ready_at end asc nulls last,
@@ -197,7 +207,7 @@ export const getOrdersDashboard = createServerFn({ method: "GET" })
         from summary      `;
       const row = rows[0];
       const orders = Array.isArray(row?.orders) ? row.orders.map((o) => mapOrder(o as Record<string, unknown>)) : [];
-      return { ok: true, data: { total: Number(row?.total ?? 0), newCount: Number(row?.new_count ?? 0), activeCount: Number(row?.active_count ?? 0), completedCount: Number(row?.completed_count ?? 0), cancelledCount: Number(row?.cancelled_count ?? 0), orders } };
+      return { ok: true, data: { total: Number(row?.total ?? 0), newCount: Number(row?.new_count ?? 0), activeCount: Number(row?.active_count ?? 0), completedCount: Number(row?.completed_count ?? 0), cancelledCount: Number(row?.cancelled_count ?? 0), archivedCount: Number(row?.archived_count ?? 0), bulkArchivableCount: Number(row?.bulk_archivable_count ?? 0), orders } };
     } catch (err) {
       console.error("getOrdersDashboard failed", err);
       return { ok: false, code: "unavailable", error: "تعذر تحميل الطلبات" };
@@ -286,6 +296,11 @@ export const updateOrderStatus = createServerFn({ method: "POST" })
         select * from updated
       `;
       if (!rows[0]) return { ok: false, code: "conflict", error: "تغيّر الطلب أثناء التحديث. أعد المحاولة." };
+      if (data.status === "completed") {
+        // Guest profile + loyalty stamp bookkeeping is best-effort: it must
+        // never fail the status update the owner just made.
+        try { await recordCompletedOrderGuest(sql, data.id); } catch (error) { console.error("recordCompletedOrderGuest failed", error); }
+      }
       const detail = await fetchAdminOrder(sql, data.id);
       return detail ? { ok: true, data: detail } : { ok: false, code: "not_found", error: "The order does not exist." };
     } catch (err) {
@@ -354,5 +369,141 @@ export const extendOrderPreparation = createServerFn({ method: "POST" })
     } catch (err) {
       console.error("extendOrderPreparation failed", err);
       return { ok: false, code: "unavailable", error: "تعذر تمديد وقت التحضير" };
+    }
+  });
+
+type OrderArchiveRow = { tenant_id: string; branch_id: string | null; status: OrderStatus; archived_at: string | null; order_number: number };
+
+async function fetchOrderArchiveRow(sql: SqlClient, id: string): Promise<OrderArchiveRow | null> {
+  const rows = await sql<OrderArchiveRow>`
+    select tenant_id, branch_id, status, archived_at, order_number
+    from orders
+    where id = ${id}
+    limit 1
+  `;
+  return rows[0] ?? null;
+}
+
+async function authorizeOrderArchive(userId: string, row: OrderArchiveRow): Promise<FnResult<true>> {
+  try {
+    await authorizeMutation(userId, "orders.write", { tenantId: row.tenant_id, ...(row.branch_id ? { branchId: row.branch_id } : {}) });
+    return { ok: true, data: true };
+  } catch {
+    return { ok: false, code: "forbidden", error: "لا تملك صلاحية أرشفة هذا الطلب. الأرشفة للمالك أو المدير فقط." };
+  }
+}
+
+/**
+ * Archives one finished order: sets archived_at so it leaves the
+ * operational list, badges and notifications. The order row, items,
+ * status events and analytics totals are untouched, and restoreOrder
+ * reverses it. Live orders (new/confirmed/preparing/ready) are refused
+ * here and again in the UPDATE predicate.
+ */
+export const archiveOrder = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ id: z.string().min(1).max(100) }))
+  .handler(async ({ context, data }): Promise<FnResult<{ id: string; orderNumber: number; archivedAt: string }>> => {
+    const permission = await assertOrderAccess(context.userId, data.id);
+    if (!permission.ok) return permission;
+    try {
+      const sql = await getSql();
+      const row = await fetchOrderArchiveRow(sql, data.id);
+      if (!row) return { ok: false, code: "not_found", error: "الطلب غير موجود" };
+      if (row.archived_at != null) return { ok: false, code: "invalid", error: "هذا الطلب مؤرشف مسبقاً." };
+      if (!canArchiveOrder({ status: row.status, archivedAt: row.archived_at })) {
+        return { ok: false, code: "invalid", error: "لا يمكن أرشفة طلب حي. الأرشفة للطلبات المكتملة أو الملغاة فقط." };
+      }
+      const authorized = await authorizeOrderArchive(context.userId, row);
+      if (!authorized.ok) return authorized;
+      const rows = await sql<{ id: string; order_number: number; archived_at: string }>`
+        update orders
+        set archived_at = clock_timestamp(), updated_at = clock_timestamp()
+        where id = ${data.id}
+          and archived_at is null
+          and status in ('completed', 'cancelled')
+        returning id, order_number, archived_at
+      `;
+      if (!rows[0]) return { ok: false, code: "conflict", error: "تغيّر الطلب أثناء الأرشفة. أعد المحاولة." };
+      return { ok: true, data: { id: String(rows[0].id), orderNumber: Number(rows[0].order_number), archivedAt: new Date(String(rows[0].archived_at)).toISOString() } };
+    } catch (err) {
+      console.error("archiveOrder failed", err);
+      return { ok: false, code: "unavailable", error: "تعذر أرشفة الطلب" };
+    }
+  });
+
+/**
+ * Restores an archived order to the operational list. Allowed for any
+ * archived status (including a live order archived by platform
+ * operations) because returning it to view is the safe recovery path.
+ */
+export const restoreOrder = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ id: z.string().min(1).max(100) }))
+  .handler(async ({ context, data }): Promise<FnResult<AdminOrder>> => {
+    const permission = await assertOrderAccess(context.userId, data.id);
+    if (!permission.ok) return permission;
+    try {
+      const sql = await getSql();
+      const row = await fetchOrderArchiveRow(sql, data.id);
+      if (!row) return { ok: false, code: "not_found", error: "الطلب غير موجود" };
+      if (!canRestoreOrder({ archivedAt: row.archived_at })) {
+        return { ok: false, code: "invalid", error: "هذا الطلب غير مؤرشف." };
+      }
+      const authorized = await authorizeOrderArchive(context.userId, row);
+      if (!authorized.ok) return authorized;
+      const rows = await sql<{ id: string }>`
+        update orders
+        set archived_at = null, updated_at = clock_timestamp()
+        where id = ${data.id}
+          and archived_at is not null
+        returning id
+      `;
+      if (!rows[0]) return { ok: false, code: "conflict", error: "تغيّر الطلب أثناء الاسترجاع. أعد المحاولة." };
+      const detail = await fetchAdminOrder(sql, data.id);
+      return detail ? { ok: true, data: detail } : { ok: false, code: "not_found", error: "الطلب غير موجود" };
+    } catch (err) {
+      console.error("restoreOrder failed", err);
+      return { ok: false, code: "unavailable", error: "تعذر استرجاع الطلب" };
+    }
+  });
+
+/**
+ * Bulk-archives finished orders older than the chosen age across every
+ * tenant the caller owns/manages. Each tenant is authorized separately
+ * (orders.write = owner/admin); tenants without permission are skipped,
+ * and live orders are excluded by the status predicate.
+ */
+export const archiveTerminalOrders = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ olderThanDays: z.union([z.literal(30), z.literal(90)]) }))
+  .handler(async ({ context, data }): Promise<FnResult<{ archivedCount: number; olderThanDays: number }>> => {
+    try {
+      const sql = await getSql();
+      const tenantIds = await getClientTenantIds(context.userId);
+      if (!tenantIds.length) return { ok: false, code: "forbidden", error: "لا تملك صلاحية أرشفة الطلبات. الأرشفة للمالك أو المدير فقط." };
+      const authorizedTenantIds: string[] = [];
+      for (const tenantId of tenantIds) {
+        try {
+          await authorizeMutation(context.userId, "orders.write", { tenantId });
+          authorizedTenantIds.push(tenantId);
+        } catch {
+          // Skip tenants where the caller is not owner/admin.
+        }
+      }
+      if (!authorizedTenantIds.length) return { ok: false, code: "forbidden", error: "لا تملك صلاحية أرشفة الطلبات. الأرشفة للمالك أو المدير فقط." };
+      const rows = await sql<{ id: string }>`
+        update orders
+        set archived_at = clock_timestamp(), updated_at = clock_timestamp()
+        where tenant_id = any(${authorizedTenantIds}::text[])
+          and archived_at is null
+          and status in ('completed', 'cancelled')
+          and created_at < clock_timestamp() - (${data.olderThanDays} * interval '1 day')
+        returning id
+      `;
+      return { ok: true, data: { archivedCount: rows.length, olderThanDays: data.olderThanDays } };
+    } catch (err) {
+      console.error("archiveTerminalOrders failed", err);
+      return { ok: false, code: "unavailable", error: "تعذر أرشفة الطلبات المنتهية" };
     }
   });

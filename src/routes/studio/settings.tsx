@@ -6,6 +6,7 @@ import { Field, Input } from "@/components/ui/input";
 import { useLang } from "@/lib/lang";
 import { copy, t } from "@/lib/menu/i18n";
 import { updateTenant } from "@/lib/menu/owner";
+import { updateGuestRelationshipSettings } from "@/lib/menu/guest-relationships";
 import { authClient } from "@/lib/auth/client";
 import { useStudio, useStudioFlash } from "@/lib/menu/studio";
 import { deriveMenuCompletion } from "@/lib/menu/completion";
@@ -50,6 +51,78 @@ function AccountSecurity({ lang }: { lang: "ar" | "en" }) {
       <Button type="submit" disabled={busy} variant="outline" className="min-h-11">{busy ? (lang === "ar" ? "جارٍ المعالجة…" : "Processing…") : (lang === "ar" ? "حذف الحساب" : "Delete account")}</Button>
     </form>
     {confirmClosure ? <Sheet title={lang === "ar" ? "حذف الحساب نهائياً؟" : "Delete account permanently?"} onClose={() => setConfirmClosure(false)}><div className="grid gap-4"><p className="text-sm leading-6 text-muted">{lang === "ar" ? "سيتم بدء حذف حسابك بشكل نهائي وإرسال رسالة تأكيد إلى بريدك الإلكتروني. لا يمكن التراجع بعد إكمال العملية من الرابط." : "Permanent account deletion will start and a confirmation email will be sent. It cannot be undone after completing the process from the link."}</p><div className="flex flex-wrap gap-2"><Button type="button" variant="danger" className="min-h-11" disabled={busy} onClick={() => void confirmClosureNow()}>{lang === "ar" ? "بدء حذف الحساب" : "Start account deletion"}</Button><Button type="button" variant="outline" className="min-h-11" onClick={() => setConfirmClosure(false)}>{lang === "ar" ? "إلغاء" : "Cancel"}</Button></div></div></Sheet> : null}
+  </section>;
+}
+
+
+function GuestRelationshipSettings({ lang }: { lang: "ar" | "en" }) {
+  const { snapshot, reload } = useStudio();
+  const [busy, setBusy] = useState<"ratings" | "loyalty" | null>(null);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const ratingsEnabled = snapshot.tenant.ratingsEnabled !== false;
+  const loyaltyEnabled = snapshot.tenant.loyaltyEnabled === true;
+  const canEdit = snapshot.role === "owner" || snapshot.role === "admin";
+
+  async function toggle(kind: "ratings" | "loyalty", next: boolean) {
+    if (busy) return;
+    setBusy(kind); setError(""); setMessage("");
+    try {
+      const result = await updateGuestRelationshipSettings({
+        data: kind === "ratings" ? { ratingsEnabled: next } : { loyaltyEnabled: next },
+      });
+      if (!result.ok) { setError(result.error); return; }
+      setMessage(lang === "ar" ? "تم حفظ الإعداد." : "Setting saved.");
+      await reload();
+    } catch {
+      setError(lang === "ar" ? "تعذر حفظ الإعداد." : "The setting could not be saved.");
+    } finally { setBusy(null); }
+  }
+
+  const rows = [
+    {
+      kind: "ratings" as const,
+      enabled: ratingsEnabled,
+      title: lang === "ar" ? "تقييمات الضيوف" : "Guest ratings",
+      body: lang === "ar"
+        ? "بعد الطلب يستطيع الضيف تقييم تجربته مرة واحدة بالنجوم مع تعليق اختياري. ترى المتوسط والعدد والتعليقات في صفحة العملاء. لا تُعرض التقييمات للضيوف في المنيو."
+        : "After ordering, a guest can rate their experience once with stars and an optional comment. You see the average, count and comments on the Customers page. Ratings are not shown to guests in the menu.",
+    },
+    {
+      kind: "loyalty" as const,
+      enabled: loyaltyEnabled,
+      title: lang === "ar" ? "أختام الولاء" : "Loyalty stamps",
+      body: lang === "ar"
+        ? "عند تفعيلها يُسجَّل ختم واحد لكل طلب مكتمل برقم جوال الضيف، وتظهر الأختام في صفحة العملاء فقط. لا يراها الضيف ولا توجد مكافأة تلقائية بعد — أي استبدال يكون بقرارك اليدوي."
+        : "When enabled, one stamp is recorded per completed order against the guest's phone number, visible only on the Customers page. Guests do not see stamps and no automatic reward exists yet — any redemption is your manual decision.",
+    },
+  ];
+
+  return <section className="grid gap-3 rounded-xl border border-line p-5">
+    <h2 className="font-medium">{lang === "ar" ? "التقييمات والولاء" : "Ratings & loyalty"}</h2>
+    {rows.map((row) => (
+      <div key={row.kind} className="flex items-start justify-between gap-4 rounded-lg border border-line p-4">
+        <div className="grid gap-1">
+          <p className="text-sm font-medium text-ink">{row.title}</p>
+          <p className="text-sm leading-6 text-muted">{row.body}</p>
+          <p className="text-xs text-muted">{row.enabled ? (lang === "ar" ? "مفعّلة حالياً" : "Currently on") : (lang === "ar" ? "موقوفة حالياً" : "Currently off")}</p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={row.enabled}
+          aria-label={row.title}
+          disabled={!canEdit || busy !== null}
+          onClick={() => void toggle(row.kind, !row.enabled)}
+          className={`relative h-8 w-14 shrink-0 rounded-full transition disabled:opacity-50 ${row.enabled ? "bg-accent" : "bg-sand"}`}
+        >
+          <span aria-hidden="true" className={`absolute top-1 size-6 rounded-full bg-paper shadow transition-all ${row.enabled ? "inset-inline-end-1" : "inset-inline-start-1"}`} style={row.enabled ? { insetInlineEnd: 4 } : { insetInlineStart: 4 }} />
+        </button>
+      </div>
+    ))}
+    {!canEdit ? <p className="text-sm text-muted">{lang === "ar" ? "تغيير هذه الإعدادات للمالك والمسؤول فقط." : "Only the owner or an admin can change these settings."}</p> : null}
+    {message ? <p className="text-sm text-good" role="status">{message}</p> : null}
+    {error ? <p className="text-sm text-bad" role="alert">{error}</p> : null}
   </section>;
 }
 
@@ -195,6 +268,8 @@ function SettingsPage() {
           {lang === "ar" ? "تغيير الرابط غير متاح بعد النشر لتفادي كسر رموز QR المطبوعة." : "The slug stays stable so printed QR codes keep working."}
         </p>
       </section>
+
+      <GuestRelationshipSettings lang={lang} />
 
       <AccountSecurity lang={lang} />
 

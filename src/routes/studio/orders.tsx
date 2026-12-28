@@ -1,11 +1,11 @@
 import { forwardRef, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, CheckCircle2, Clock3, ExternalLink, PackageCheck, Phone, RefreshCw, Search, ShieldAlert, Timer, UserRound, XCircle } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowLeft, ArrowRight, CheckCircle2, Clock3, ExternalLink, PackageCheck, Phone, RefreshCw, Search, ShieldAlert, Timer, UserRound, XCircle } from "lucide-react";
 import { createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { OrderReceiptButton } from "@/components/order-receipt";
 import { Input } from "@/components/ui/input";
 import { useLang } from "@/lib/lang";
-import { extendOrderPreparation, getOrdersDashboard, ORDER_STATUSES, updateOrderStatus, type AdminOrder, type OrderStatus, type OrdersDashboard } from "@/lib/menu/orders";
+import { archiveOrder, archiveTerminalOrders, canArchiveOrder, extendOrderPreparation, getOrdersDashboard, ORDER_STATUSES, restoreOrder, updateOrderStatus, type AdminOrder, type OrdersView, type OrderStatus, type OrdersDashboard } from "@/lib/menu/orders";
 import { PREPARATION_DURATION_PRESETS, CUSTOM_PREPARATION_DURATION_MINUTES } from "@/lib/menu/order-preparation";
 import {
   formatEtaState,
@@ -83,6 +83,19 @@ const C: Record<string, Copy> = {
   next: { ar: "الإجراء التالي", en: "Next action" },
   autoRefreshFailed: { ar: "تعذر التحديث التلقائي — تُعرض آخر بيانات محملة.", en: "Auto-refresh failed — showing the last loaded data." },
   sending: { ar: "جارٍ الإرسال…", en: "Sending…" },
+  tabActive: { ar: "الطلبات", en: "Orders" },
+  tabArchived: { ar: "الأرشيف", en: "Archive" },
+  archive: { ar: "أرشفة الطلب", en: "Archive order" },
+  restore: { ar: "استرجاع من الأرشيف", en: "Restore from archive" },
+  archivedOn: { ar: "مؤرشف منذ", en: "Archived on" },
+  archiveHint: { ar: "الأرشفة تُخفي الطلب المنتهي من القائمة التشغيلية فقط؛ يبقى سجله وأصنافه ويظل محسوباً في تحليلات القيمة والاحتفاظ، ويمكن استرجاعه من تبويب الأرشيف في أي وقت. لا حذف نهائياً.", en: "Archiving only hides this finished order from the operational list; its record and items stay, it still counts in value and retention analytics, and it can be restored from the Archive tab anytime. Nothing is permanently deleted." },
+  confirmArchive: { ar: "أرشفة هذا الطلب المنتهي؟", en: "Archive this finished order?" },
+  archiveDone: { ar: "تمت أرشفة الطلب", en: "Archived order" },
+  restoreDone: { ar: "تم استرجاع الطلب إلى القائمة", en: "Restored order to the list" },
+  emptyArchived: { ar: "لا توجد طلبات مؤرشفة بعد. الطلبات المكتملة أو الملغاة التي تؤرشفها تظهر هنا ويمكن استرجاعها.", en: "No archived orders yet. Completed or cancelled orders you archive appear here and can be restored." },
+  bulkArchive: { ar: "أرشفة المنتهية الأقدم من 30 يوماً", en: "Archive finished orders older than 30 days" },
+  confirmBulk: { ar: "سيتم إخفاؤها من القائمة التشغيلية مع بقائها في الأرشيف والتحليلات، ويمكن استرجاع أي منها. الطلبات الحية لا تُمس.", en: "They will leave the operational list but stay in the archive and analytics, and any of them can be restored. Live orders are never touched." },
+  bulkDone: { ar: "تمت أرشفة طلبات منتهية قديمة:", en: "Archived old finished orders:" },
 };
 const text = (v: Copy, lang: "ar" | "en") => t(v, lang);
 const statusText = (status: OrderStatus, lang: "ar" | "en") => {
@@ -98,7 +111,7 @@ const NEXT_LABEL: Record<OrderStatus, Copy> = {
   completed: { ar: "عرض تفاصيل الطلب", en: "View order details" },
   cancelled: { ar: "عرض تفاصيل الطلب", en: "View order details" },
 };
-const empty: OrdersDashboard = { total: 0, newCount: 0, activeCount: 0, completedCount: 0, cancelledCount: 0, orders: [] };
+const empty: OrdersDashboard = { total: 0, newCount: 0, activeCount: 0, completedCount: 0, cancelledCount: 0, archivedCount: 0, bulkArchivableCount: 0, orders: [] };
 
 function money(value: number, currency: string, lang: "ar" | "en") {
   const n = new Intl.NumberFormat(lang === "ar" ? "ar-SA-u-nu-latn" : "en-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
@@ -131,13 +144,16 @@ function OrdersPage() {
   const orderId = useMemo(() => new URLSearchParams(searchStr).get("order"), [searchStr]);
   const [data, setData] = useState(empty);
   const [status, setStatus] = useState<OrderStatus | "all">("all");
+  const [view, setView] = useState<OrdersView>("active");
+  const [notice, setNotice] = useState<Feedback | null>(null);
+  const [confirmBulk, setConfirmBulk] = useState(false);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<AdminOrder | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [refreshError, setRefreshError] = useState(false);
   const [hasLoaded, setHasLoaded] = useState(false);
-  const [appliedFilter, setAppliedFilter] = useState<{ status: OrderStatus | "all"; q: string }>({ status: "all", q: "" });
+  const [appliedFilter, setAppliedFilter] = useState<{ status: OrderStatus | "all"; q: string; view: OrdersView }>({ status: "all", q: "", view: "active" });
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [now, setNow] = useState(() => new Date());
@@ -160,14 +176,14 @@ function OrdersPage() {
       setError("");
     }
     try {
-      const r = await getOrdersDashboard({ data: { status: status === "all" ? undefined : status, q: query.trim() || undefined } });
+      const r = await getOrdersDashboard({ data: { status: status === "all" ? undefined : status, q: query.trim() || undefined, view } });
       if (seq !== requestSeq.current) return; // a newer request already won
       if (!r.ok) {
         if (silent) setRefreshError(true);
         else setError(r.error);
       } else {
         setData({ ...r.data, orders: sortOrdersByPriority(r.data.orders) });
-        setAppliedFilter({ status, q: query.trim() });
+        setAppliedFilter({ status, q: query.trim(), view });
         setHasLoaded(true);
         setRefreshError(false);
         if (!silent) setError("");
@@ -182,7 +198,7 @@ function OrdersPage() {
         if (!silent) setLoading(false);
       }
     }
-  }, [status, query, lang]);
+  }, [status, query, view, lang]);
 
   const loadRef = useRef(load);
   loadRef.current = load;
@@ -192,7 +208,7 @@ function OrdersPage() {
   useEffect(() => {
     const timer = window.setTimeout(() => void loadRef.current(hasLoadedRef.current), 180);
     return () => window.clearTimeout(timer);
-  }, [status, query]);
+  }, [status, query, view]);
 
   // Peak-hour freshness: poll while visible, refresh on focus/return, and
   // tick the age/ETA counters on the same cadence.
@@ -298,8 +314,77 @@ function OrdersPage() {
     }
   }
 
+  async function archiveOne(order: AdminOrder) {
+    if (pendingRef.current) return;
+    setPendingAction("archive");
+    setFeedback(null);
+    try {
+      const r = await archiveOrder({ data: { id: order.id } });
+      if (!r.ok) {
+        setFeedback({ kind: "error", message: r.error, orderId: order.id });
+        return;
+      }
+      setData((d) => ({
+        ...d,
+        total: Math.max(0, d.total - 1),
+        completedCount: order.status === "completed" ? Math.max(0, d.completedCount - 1) : d.completedCount,
+        cancelledCount: order.status === "cancelled" ? Math.max(0, d.cancelledCount - 1) : d.cancelledCount,
+        archivedCount: d.archivedCount + 1,
+        orders: d.orders.filter((o) => o.id !== order.id),
+      }));
+      setNotice({ kind: "success", orderId: order.id, message: `${text(C.archiveDone, lang)} #${r.data.orderNumber}.` });
+      await back();
+      void loadRef.current(true);
+    } catch (e) {
+      setFeedback({ kind: "error", orderId: order.id, message: e instanceof Error ? e.message : text(C.noPhone, lang) });
+    } finally {
+      setPendingAction(null);
+    }
+  }
+
+  async function restoreOne(order: AdminOrder) {
+    if (pendingRef.current) return;
+    setPendingAction("restore");
+    setFeedback(null);
+    try {
+      const r = await restoreOrder({ data: { id: order.id } });
+      if (!r.ok) {
+        setFeedback({ kind: "error", message: r.error, orderId: order.id });
+        return;
+      }
+      setData((d) => ({ ...d, archivedCount: Math.max(0, d.archivedCount - 1), orders: d.orders.filter((o) => o.id !== order.id) }));
+      setNotice({ kind: "success", orderId: order.id, message: `${text(C.restoreDone, lang)} #${r.data.orderNumber}.` });
+      await back();
+      void loadRef.current(true);
+    } catch (e) {
+      setFeedback({ kind: "error", orderId: order.id, message: e instanceof Error ? e.message : text(C.noPhone, lang) });
+    } finally {
+      setPendingAction(null);
+    }
+  }
+
+  async function bulkArchive() {
+    if (pendingRef.current) return;
+    setPendingAction("bulk-archive");
+    setNotice(null);
+    try {
+      const r = await archiveTerminalOrders({ data: { olderThanDays: 30 } });
+      if (!r.ok) {
+        setNotice({ kind: "error", orderId: "bulk", message: r.error });
+        return;
+      }
+      setConfirmBulk(false);
+      setNotice({ kind: "success", orderId: "bulk", message: `${text(C.bulkDone, lang)} ${r.data.archivedCount}` });
+      void loadRef.current(true);
+    } catch (e) {
+      setNotice({ kind: "error", orderId: "bulk", message: e instanceof Error ? e.message : text(C.noPhone, lang) });
+    } finally {
+      setPendingAction(null);
+    }
+  }
+
   const isFiltered = appliedFilter.status !== "all" || appliedFilter.q !== "";
-  const showFilteredEmpty = hasLoaded && !data.orders.length && data.total > 0 && isFiltered;
+  const showFilteredEmpty = hasLoaded && !data.orders.length && (appliedFilter.view === "archived" ? data.archivedCount > 0 : data.total > 0) && isFiltered;
 
   return (
     <main className="mx-auto grid min-w-0 max-w-7xl gap-5 py-4 lg:py-8">
@@ -330,6 +415,60 @@ function OrdersPage() {
       ) : null}
       <section ref={listRef} className="grid min-w-0 gap-4 rounded-3xl border border-line bg-sand/20 p-3 md:p-4 lg:grid-cols-[1.1fr_.9fr]">
         <div className="grid min-w-0 content-start gap-3" aria-busy={loading}>
+          <div role="tablist" aria-label={text(C.title, lang)} className="grid grid-cols-2 gap-1 rounded-2xl border border-line bg-paper p-1">
+            {(["active", "archived"] as OrdersView[]).map((v) => (
+              <button
+                key={v}
+                type="button"
+                role="tab"
+                aria-selected={view === v}
+                onClick={() => {
+                  setView(v);
+                  setConfirmBulk(false);
+                  void back();
+                }}
+                className={cn(
+                  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-medium transition",
+                  view === v ? "bg-ink text-paper" : "text-muted hover:bg-sand/40",
+                )}
+              >
+                {v === "archived" ? <Archive className="size-4" /> : <PackageCheck className="size-4" />}
+                {text(v === "archived" ? C.tabArchived : C.tabActive, lang)}
+                {v === "archived" && data.archivedCount > 0 ? (
+                  <span className="rounded-full bg-sand/60 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-ink" dir="ltr">{data.archivedCount}</span>
+                ) : null}
+              </button>
+            ))}
+          </div>
+          {notice ? (
+            <div role={notice.kind === "error" ? "alert" : "status"} className={cn("rounded-xl border p-3 text-sm", notice.kind === "error" ? "border-bad/50 bg-bad/10 text-bad" : "border-good/40 bg-good/10 text-good")}>
+              {notice.message}
+            </div>
+          ) : null}
+          {view === "active" && data.bulkArchivableCount > 0 ? (
+            confirmBulk ? (
+              <div className="grid gap-2 rounded-2xl border border-line bg-paper p-3">
+                <p className="text-sm font-medium">
+                  {text(C.bulkArchive, lang)} (<span dir="ltr">{data.bulkArchivableCount}</span>)
+                </p>
+                <p className="text-xs leading-5 text-muted">{text(C.confirmBulk, lang)}</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="outline" className="min-h-11" disabled={pendingAction !== null} onClick={() => setConfirmBulk(false)}>
+                    {text(C.keep, lang)}
+                  </Button>
+                  <Button className="min-h-11" disabled={pendingAction !== null} onClick={() => void bulkArchive()}>
+                    <Archive className="size-4" />
+                    {pendingAction === "bulk-archive" ? text(C.sending, lang) : text(C.confirm, lang)}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Button variant="outline" className="min-h-11 justify-start" disabled={pendingAction !== null} onClick={() => setConfirmBulk(true)}>
+                <Archive className="size-4" />
+                {text(C.bulkArchive, lang)} (<span dir="ltr">{data.bulkArchivableCount}</span>)
+              </Button>
+            )
+          ) : null}
           <div className="grid min-w-0 gap-2 md:grid-cols-[1fr_190px]">
             <label className="relative min-w-0">
               <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
@@ -366,7 +505,7 @@ function OrdersPage() {
                 </Button>
               </div>
             ) : (
-              <Empty text={text(C.empty, lang)} />
+              <Empty text={text(view === "archived" ? C.emptyArchived : C.empty, lang)} />
             )
           ) : (
             data.orders.map((order) => (
@@ -384,6 +523,8 @@ function OrdersPage() {
           onBack={back}
           onStatus={changeStatus}
           onExtend={extendPreparation}
+          onArchive={archiveOne}
+          onRestore={restoreOne}
         />
       </section>
     </main>
@@ -471,6 +612,12 @@ function OrderList({ order, selected, lang, now, onSelect }: { order: AdminOrder
       <p className="text-[11px] text-muted" dir="ltr">
         {date(order.createdAt, lang)}
       </p>
+      {order.archivedAt ? (
+        <p className="inline-flex items-center gap-1 text-[11px] font-medium text-muted">
+          <Archive className="size-3" />
+          {text(C.archivedOn, lang)} <span dir="ltr">{date(order.archivedAt, lang)}</span>
+        </p>
+      ) : null}
     </button>
   );
 }
@@ -486,11 +633,14 @@ const OrderDetail = forwardRef<
     onBack: () => Promise<void>;
     onStatus: (id: string, status: OrderStatus, preparationDurationMinutes?: number) => Promise<void>;
     onExtend: (id: string) => Promise<void>;
+    onArchive: (order: AdminOrder) => Promise<void>;
+    onRestore: (order: AdminOrder) => Promise<void>;
   }
->(({ order, lang, now, pendingAction, feedback, onBack, onStatus, onExtend }, ref) => {
+>(({ order, lang, now, pendingAction, feedback, onBack, onStatus, onExtend, onArchive, onRestore }, ref) => {
   const { snapshot } = useStudio();
   void snapshot;
     const [confirmCancel, setConfirmCancel] = useState(false);
+  const [confirmArchive, setConfirmArchive] = useState(false);
   const [prepMode, setPrepMode] = useState<"preset" | "custom">("preset");
   const [prepDuration, setPrepDuration] = useState<number | null>(null);
   const [customDuration, setCustomDuration] = useState("");
@@ -521,6 +671,7 @@ const OrderDetail = forwardRef<
       setCustomDuration("");
     }
     setConfirmCancel(false);
+    setConfirmArchive(false);
   }, [order?.id]);
 
   if (!order)
@@ -536,7 +687,8 @@ const OrderDetail = forwardRef<
   const customer = order.customerName || text(C.customerFallback, lang);
   const eta = getEtaState(order, now);
   const late = eta.kind === "late" || eta.kind === "due";
-  const canExtend = (order.status === "confirmed" || order.status === "preparing") && order.estimatedReadyAt != null;
+  const canExtend = !order.archivedAt && (order.status === "confirmed" || order.status === "preparing") && order.estimatedReadyAt != null;
+  const archivable = canArchiveOrder(order);
 
   return (
     <aside
@@ -567,6 +719,20 @@ const OrderDetail = forwardRef<
           <Info label={text(C.created, lang)} value={date(order.createdAt, lang)} ltr />
         </div>
       </div>
+
+      {order.archivedAt ? (
+        <div role="status" className="grid gap-2 rounded-2xl border border-line bg-sand/30 p-4">
+          <p className="inline-flex flex-wrap items-center gap-2 text-sm font-medium">
+            <Archive className="size-4" />
+            {text(C.archivedOn, lang)} <span dir="ltr">{date(order.archivedAt, lang)}</span>
+          </p>
+          <p className="text-xs leading-5 text-muted">{text(C.archiveHint, lang)}</p>
+          <Button className="min-h-11 justify-start" disabled={busy} onClick={() => void onRestore(order)}>
+            <ArchiveRestore className="size-4" />
+            {pendingAction === "restore" ? text(C.sending, lang) : text(C.restore, lang)}
+          </Button>
+        </div>
+      ) : null}
 
       <section className="grid gap-3" aria-labelledby="order-contact-title">
         <div className="flex items-center gap-2">
@@ -648,7 +814,7 @@ const OrderDetail = forwardRef<
           </Button>
         ) : null}
 
-        {order.status === "new" ? (
+        {!order.archivedAt && order.status === "new" ? (
           <PreparationPicker
             lang={lang}
             mode={prepMode}
@@ -662,7 +828,7 @@ const OrderDetail = forwardRef<
           />
         ) : null}
 
-        {next ? (
+        {order.archivedAt ? null : next ? (
           <Button
             className="min-h-12 w-full justify-between"
             disabled={busy || (order.status === "new" && prepDuration == null)}
@@ -690,7 +856,7 @@ const OrderDetail = forwardRef<
         ) : null}
 
         {/* No secondary status picker: only lawful transitions are next step + cancellation. */}
-        {order.status !== "cancelled" && order.status !== "completed" ? (
+        {!order.archivedAt && order.status !== "cancelled" && order.status !== "completed" ? (
           <div className="pt-1">
             {confirmCancel ? (
               <div className="rounded-xl border border-danger/40 bg-danger/10 p-3">
@@ -726,6 +892,34 @@ const OrderDetail = forwardRef<
           </div>
         ) : null}
       </section>
+
+      {archivable ? (
+        <section className="grid gap-2 rounded-2xl border border-line bg-paper p-4" aria-label={text(C.archive, lang)}>
+          {confirmArchive ? (
+            <>
+              <p className="text-sm font-medium">{text(C.confirmArchive, lang)}</p>
+              <p className="text-xs leading-5 text-muted">{text(C.archiveHint, lang)}</p>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" className="min-h-11" disabled={busy} onClick={() => setConfirmArchive(false)}>
+                  {text(C.keep, lang)}
+                </Button>
+                <Button className="min-h-11" disabled={busy} onClick={() => void onArchive(order)}>
+                  <Archive className="size-4" />
+                  {pendingAction === "archive" ? text(C.sending, lang) : text(C.confirm, lang)}
+                </Button>
+              </div>
+            </>
+          ) : (
+            <>
+              <Button variant="outline" className="min-h-11 justify-start" disabled={busy} onClick={() => setConfirmArchive(true)}>
+                <Archive className="size-4" />
+                {text(C.archive, lang)}
+              </Button>
+              <p className="text-xs leading-5 text-muted">{text(C.archiveHint, lang)}</p>
+            </>
+          )}
+        </section>
+      ) : null}
 
       <section className="grid gap-3" aria-labelledby="order-items-title">
         <div className="flex items-center justify-between gap-3">

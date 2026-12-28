@@ -3,6 +3,7 @@ import { Clock3, MapPin, Minus, Plus, Search, ShoppingBag, Sparkles, X } from "l
 import { LangToggle } from "@/components/lang-toggle";
 import { ShareMenuButton } from "@/components/share-menu-button";
 import { OrderReceiptButton } from "@/components/order-receipt";
+import { OrderRatingPrompt } from "@/components/order-rating-prompt";
 import { MenuBadge, MenuMedia, MenuPrice } from "@/components/menu";
 import { PublicActionLinks } from "@/components/public-action-links";
 import { useLang } from "@/lib/lang";
@@ -227,7 +228,7 @@ export function TasteTemplate({ menu, preview = false }: Props) {
       {cartCount ? <div className="taste-floating-cart"><button type="button" onClick={() => setCartOpen(true)}><ShoppingBag className="size-5" /><span>{text(lang, "السلة", "Cart")} · {cartCount}</span><strong>{formatSar(cartTotal, lang)}</strong></button></div> : null}
       {selected ? <ProductSheet lang={lang} product={selected} options={menu.productOptions?.[selected.id]} offer={menu.productOffers?.[selected.id]} close={() => setSelectedId(null)} add={add} submitting={submitting} /> : null}
       {cartOpen ? <CartSheet lang={lang} items={cart} setItems={setCart} close={() => setCartOpen(false)} submit={submit} error={orderError} submitting={submitting} preview={preview} /> : null}
-      {success ? <div className="taste-dialog-backdrop" role="presentation"><section role="dialog" aria-modal="true" className="taste-success"><Sparkles className="size-8" /><h2>{text(lang, "تم استلام طلبك", "Order received")}</h2><p>{text(lang, `رقم الطلب #${success.number}`, `Order #${success.number}`)}</p><div className="grid gap-2"><OrderReceiptButton orderId={success.id} className="w-full" /><button type="button" className="taste-primary-button" onClick={() => setSuccess(null)}>{text(lang, "حسنًا", "Done")}</button></div></section></div> : null}
+      {success ? <div className="taste-dialog-backdrop" role="presentation"><section role="dialog" aria-modal="true" className="taste-success"><Sparkles className="size-8" /><h2>{text(lang, "تم استلام طلبك", "Order received")}</h2><p>{text(lang, `رقم الطلب #${success.number}`, `Order #${success.number}`)}</p><OrderRatingPrompt orderId={success.id} lang={lang} /><div className="grid gap-2"><OrderReceiptButton orderId={success.id} className="w-full" /><button type="button" className="taste-primary-button" onClick={() => setSuccess(null)}>{text(lang, "حسنًا", "Done")}</button></div></section></div> : null}
     </div>
   );
 }

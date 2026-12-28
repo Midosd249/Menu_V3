@@ -1,0 +1,246 @@
+/*
+ * Menuun professional report (studio/reports) — screen + print contract.
+ *
+ * Root cause of the 2026-12-28 dark-mode defect: the hero used the flipping
+ * platform tokens (bg-ink / text-paper). In dark chrome --color-ink becomes
+ * cream (#FFF7ED) and --color-paper becomes the dark surface, so the hero
+ * turned into a cream card — while platform-theme.css forces color:#FFF7ED
+ * on every chrome descendant with higher specificity than the text-paper
+ * utility. Cream text on a cream card measured 1.00:1 (score 1.25:1).
+ *
+ * Fix: the report owns an explicit, non-flipping palette (--rpt-*) for
+ * light, dark and print, and never uses ink/paper utilities. Dark text
+ * colors are re-asserted with a selector that out-specifies the platform
+ * chrome forced-color rule (0,4,2 > 0,4,1).
+ */
+
+.menuun-report {
+  --rpt-surface: #fffdf8;
+  --rpt-surface-soft: #f7f1e6;
+  --rpt-ink: #1d1710;
+  --rpt-muted: #574c3d;
+  --rpt-line: #ddd0bc;
+  --rpt-accent: #a83a08;
+  --rpt-accent-soft: #fbe9dd;
+  --rpt-good: #1e5c40;
+  --rpt-good-soft: #e2efe6;
+  --rpt-warn: #7a4d08;
+  --rpt-warn-soft: #f7ecd4;
+  --rpt-hero-bg: #171411;
+  --rpt-hero-ink: #fff7ed;
+  --rpt-hero-muted: #e6d9c4;
+  --rpt-hero-line: #4a4034;
+  --rpt-hero-chip: #2a241d;
+  --rpt-hero-accent: #ffa07a;
+  --rpt-bar: #c2410c;
+  --rpt-bar-track: #eadfcd;
+  color: var(--rpt-ink);
+}
+
+html[data-platform-theme="dark"] .menuun-report {
+  --rpt-surface: #171b22;
+  --rpt-surface-soft: #1f252e;
+  --rpt-ink: #fff7ed;
+  --rpt-muted: #c9d1db;
+  --rpt-line: #3a414d;
+  --rpt-accent: #ffa07a;
+  --rpt-accent-soft: #3a241d;
+  --rpt-good: #5fd3ab;
+  --rpt-good-soft: #12352e;
+  --rpt-warn: #ffcf87;
+  --rpt-warn-soft: #3a2b1b;
+  --rpt-hero-bg: #1f252e;
+  --rpt-hero-ink: #fff7ed;
+  --rpt-hero-muted: #d8dee7;
+  --rpt-hero-line: #56606e;
+  --rpt-hero-chip: #252b35;
+  --rpt-hero-accent: #ffa07a;
+  --rpt-bar: #ff7a45;
+  --rpt-bar-track: #333c48;
+}
+
+/* Out-specify the dark-chrome forced color (platform-theme.css) inside the
+ * report only; every report text node then follows --rpt-* variables. */
+html[data-platform-theme="dark"] [data-platform-chrome] .menuun-report.rpt-root :where(h1, h2, h3, p, span, td, th, li, strong, div, caption, section, header, footer, article, ol, ul, table, thead, tbody, tr) {
+  color: inherit;
+}
+html[data-platform-theme="dark"] [data-platform-chrome] .menuun-report.rpt-root { color: var(--rpt-ink); }
+html[data-platform-theme="dark"] [data-platform-chrome] .menuun-report.rpt-root .rpt-muted { color: var(--rpt-muted); }
+html[data-platform-theme="dark"] [data-platform-chrome] .menuun-report.rpt-root .rpt-accent { color: var(--rpt-accent); }
+html[data-platform-theme="dark"] [data-platform-chrome] .menuun-report.rpt-root .rpt-hero { color: var(--rpt-hero-ink); }
+html[data-platform-theme="dark"] [data-platform-chrome] .menuun-report.rpt-root .rpt-hero .rpt-hero-muted { color: var(--rpt-hero-muted); }
+html[data-platform-theme="dark"] [data-platform-chrome] .menuun-report.rpt-root .rpt-hero-accent { color: var(--rpt-hero-accent); }
+html[data-platform-theme="dark"] [data-platform-chrome] .menuun-report.rpt-root .rpt-good { color: var(--rpt-good); }
+html[data-platform-theme="dark"] [data-platform-chrome] .menuun-report.rpt-root .rpt-warn { color: var(--rpt-warn); }
+html[data-platform-theme="dark"] [data-platform-chrome] .menuun-report.rpt-root .rpt-step-num { color: #0f1115; }
+
+/* ---------- structure ---------- */
+.menuun-report .rpt-muted { color: var(--rpt-muted); }
+.menuun-report .rpt-accent { color: var(--rpt-accent); }
+.menuun-report .rpt-good { color: var(--rpt-good); }
+.menuun-report .rpt-warn { color: var(--rpt-warn); }
+.menuun-report .rpt-card {
+  background: var(--rpt-surface);
+  border: 1px solid var(--rpt-line);
+  border-radius: 1.25rem;
+}
+.menuun-report .rpt-card-soft { background: var(--rpt-surface-soft); }
+.menuun-report .rpt-kicker {
+  font-size: 0.75rem; font-weight: 700; color: var(--rpt-accent);
+}
+.menuun-report .rpt-chip {
+  display: inline-flex; align-items: center; gap: 0.375rem;
+  border: 1px solid var(--rpt-line); border-radius: 999px;
+  padding: 0.25rem 0.75rem; font-size: 0.75rem; font-weight: 600;
+  background: var(--rpt-surface-soft); color: var(--rpt-ink);
+}
+.menuun-report .rpt-chip-good { background: var(--rpt-good-soft); color: var(--rpt-good); border-color: transparent; }
+.menuun-report .rpt-chip-warn { background: var(--rpt-warn-soft); color: var(--rpt-warn); border-color: transparent; }
+.menuun-report .rpt-chip-accent { background: var(--rpt-accent-soft); color: var(--rpt-accent); border-color: transparent; }
+
+/* hero */
+.menuun-report .rpt-hero {
+  background: var(--rpt-hero-bg); color: var(--rpt-hero-ink);
+  border: 1px solid var(--rpt-hero-line); border-radius: 1.5rem;
+  border-top: 4px solid var(--rpt-bar);
+}
+.menuun-report .rpt-hero .rpt-hero-muted { color: var(--rpt-hero-muted); }
+.menuun-report .rpt-hero-accent { color: var(--rpt-hero-accent); }
+.menuun-report .rpt-score-ring {
+  border: 2px solid var(--rpt-bar); border-radius: 999px;
+  background: var(--rpt-hero-chip); color: var(--rpt-hero-ink);
+}
+.menuun-report .rpt-subscore {
+  background: var(--rpt-hero-chip); border: 1px solid var(--rpt-hero-line);
+  border-radius: 1rem; color: var(--rpt-hero-ink);
+}
+.menuun-report .rpt-bar-track { background: var(--rpt-bar-track); border-radius: 999px; overflow: hidden; }
+.menuun-report .rpt-hero .rpt-bar-track { background: var(--rpt-hero-line); }
+.menuun-report .rpt-bar-fill { background: var(--rpt-bar); height: 100%; border-radius: 999px; }
+
+/* tables */
+.menuun-report .rpt-table-wrap { overflow-x: auto; }
+.menuun-report table.rpt-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.menuun-report .rpt-table caption { text-align: start; }
+.menuun-report .rpt-table th {
+  text-align: start; font-size: 0.75rem; font-weight: 700; color: var(--rpt-muted);
+  padding: 0.625rem 0.75rem; border-bottom: 2px solid var(--rpt-line);
+  background: var(--rpt-surface-soft);
+}
+.menuun-report .rpt-table td {
+  padding: 0.625rem 0.75rem; border-bottom: 1px solid var(--rpt-line);
+  vertical-align: middle;
+}
+.menuun-report .rpt-table tbody tr:nth-child(even) td { background: var(--rpt-surface-soft); }
+.menuun-report .rpt-num { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.menuun-report .rpt-share { display: flex; align-items: center; gap: 0.5rem; min-width: 7rem; }
+.menuun-report .rpt-share .rpt-bar-track { flex: 1; height: 0.375rem; }
+
+/* recommendations */
+.menuun-report .rpt-step-num {
+  display: grid; place-items: center; flex-shrink: 0;
+  width: 2rem; height: 2rem; border-radius: 999px;
+  background: var(--rpt-bar); color: #fff7ed; font-weight: 800; font-size: 0.8125rem;
+}
+html[data-platform-theme="dark"] .menuun-report .rpt-step-num { color: #0f1115; background: #ff7a45; }
+
+.menuun-report .rpt-logo-plate {
+  display: inline-flex; align-items: center; background: #fff7ed;
+  border: 1px solid var(--rpt-line); border-radius: 0.875rem; padding: 0.5rem 0.75rem;
+}
+.menuun-report .rpt-print-only { display: none; }
+
+/* ---------- print ---------- */
+@page {
+  size: A4;
+  margin: 16mm 14mm 18mm;
+  @top-center {
+    content: "Menuun — تقرير أداء القائمة";
+    font-size: 9pt; color: #555555;
+  }
+  @bottom-left {
+    content: "menuun.com";
+    font-size: 9pt; color: #555555;
+  }
+  @bottom-right {
+    content: "صفحة " counter(page) " من " counter(pages);
+    font-size: 9pt; color: #555555;
+  }
+}
+
+@media print {
+  /* Only the report prints: no studio chrome, navigation, tabs or actions. */
+  body:has(.menuun-report) aside:not(.menuun-report *),
+  body:has(.menuun-report) header:not(.menuun-report *),
+  body:has(.menuun-report) nav:not(.menuun-report *),
+  body:has(.menuun-report) [data-studio-nav],
+  body:has(.menuun-report) [data-studio-support-link],
+  body:has(.menuun-report) .rpt-no-print {
+    display: none !important;
+  }
+  html:has(.menuun-report), body:has(.menuun-report) { background: #ffffff !important; }
+  body:has(.menuun-report) div { background-color: transparent; }
+  body:has(.menuun-report) main,
+  body:has(.menuun-report) [data-platform-chrome] {
+    display: block !important; padding: 0 !important; margin: 0 !important;
+    background: #ffffff !important; max-width: none !important;
+  }
+
+  /* Print-safe light palette regardless of the on-screen theme. */
+  .menuun-report, html[data-platform-theme="dark"] .menuun-report {
+    --rpt-surface: #ffffff;
+    --rpt-surface-soft: #faf6ee;
+    --rpt-ink: #14100b;
+    --rpt-muted: #40382c;
+    --rpt-line: #c9bda6;
+    --rpt-accent: #93330a;
+    --rpt-accent-soft: #fbe9dd;
+    --rpt-good: #17452f;
+    --rpt-good-soft: #e2efe6;
+    --rpt-warn: #63400a;
+    --rpt-warn-soft: #f7ecd4;
+    --rpt-hero-bg: #ffffff;
+    --rpt-hero-ink: #14100b;
+    --rpt-hero-muted: #40382c;
+    --rpt-hero-line: #c9bda6;
+    --rpt-hero-chip: #faf6ee;
+    --rpt-hero-accent: #93330a;
+    --rpt-bar: #b23c0e;
+    --rpt-bar-track: #eadfcd;
+    color: #14100b !important;
+    font-size: 11pt;
+    gap: 4mm;
+  }
+  .menuun-report .rpt-section { padding: 5mm; }
+  .menuun-report .rpt-table td, .menuun-report .rpt-table th { padding: 0.45rem 0.75rem; }
+  html[data-platform-theme="dark"] [data-platform-chrome] .menuun-report.rpt-root :where(h1, h2, h3, p, span, td, th, li, strong, div, caption, section, header, footer, article, ol, ul, table, thead, tbody, tr) { color: inherit !important; }
+  html[data-platform-theme] [data-platform-chrome] .menuun-report.rpt-root .rpt-muted, html[data-platform-theme] [data-platform-chrome] .menuun-report.rpt-root .rpt-hero .rpt-hero-muted { color: #40382c !important; }
+  html[data-platform-theme] [data-platform-chrome] .menuun-report.rpt-root .rpt-accent, html[data-platform-theme] [data-platform-chrome] .menuun-report.rpt-root .rpt-hero-accent { color: #93330a !important; }
+  html[data-platform-theme] [data-platform-chrome] .menuun-report.rpt-root .rpt-good { color: #17452f !important; }
+  html[data-platform-theme] [data-platform-chrome] .menuun-report.rpt-root .rpt-warn { color: #63400a !important; }
+  .menuun-report .rpt-step-num { color: #ffffff !important; background: #b23c0e !important; }
+
+  .menuun-report .rpt-card, .menuun-report .rpt-hero { border-radius: 0.75rem; box-shadow: none !important; }
+  /* Beat the dark-chrome header background (!important in platform-theme). */
+  html[data-platform-theme] [data-platform-chrome] .menuun-report.rpt-root .rpt-card { background: #ffffff !important; }
+  html[data-platform-theme] [data-platform-chrome] .menuun-report.rpt-root .rpt-card-soft { background: #faf6ee !important; }
+  html[data-platform-theme] [data-platform-chrome] .menuun-report.rpt-root .rpt-hero { background: #ffffff !important; }
+  .menuun-report .rpt-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .menuun-report .rpt-print-only { display: block; }
+  .menuun-report .rpt-table-wrap { overflow: visible; break-inside: avoid; }
+  .menuun-report .rpt-table th { background: #f3ecdd !important; }
+  .menuun-report .rpt-table tbody tr:nth-child(even) td { background: #faf6ee !important; }
+  .menuun-report * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  /* Logical page breaks: keep blocks together, repeat table headers. */
+  .menuun-report .rpt-hero,
+  .menuun-report .rpt-kpi-grid,
+  .menuun-report .rpt-avoid-break { break-inside: avoid; }
+  .menuun-report .rpt-section { break-inside: auto; }
+  .menuun-report h2, .menuun-report h3 { break-after: avoid; }
+  .menuun-report .rpt-table thead { display: table-header-group; }
+  .menuun-report .rpt-table tr { break-inside: avoid; }
+  .menuun-report .rpt-page-break { break-before: page; }
+  .menuun-report p, .menuun-report li { orphans: 3; widows: 3; }
+  .menuun-report a { color: inherit !important; text-decoration: none !important; }
+}
