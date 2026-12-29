@@ -6,6 +6,7 @@ import type { PublicMenu } from "@/lib/menu/types";
 import { Button } from "@/components/ui/button";
 import { fallbackGuestAnswer } from "@/lib/menu/guest-assistant-fallback";
 import { getActiveOfferProductIds } from "@/lib/menu/offers";
+import { GUEST_AI_DISCLAIMER_AR, GUEST_AI_DISCLAIMER_EN } from "@/lib/menu/ai-guardrails";
 
 const baseSuggestions = {
   ar: ["ما الذي تنصحني به؟", "ما الأصناف المتاحة؟", "ما الخيارات الخفيفة؟"],
@@ -189,6 +190,7 @@ export function GuestMenuAssistant({ menu }: { menu: PublicMenu }) {
               {answer && (
                 <div className="space-y-3">
                   <div className="rounded-2xl bg-sand px-4 py-3 text-sm leading-6 text-ink" dir="auto">{visibleAnswer}</div>
+                  <p className="text-xs leading-5 text-muted">{lang === "ar" ? GUEST_AI_DISCLAIMER_AR : GUEST_AI_DISCLAIMER_EN}</p>
                   {answer.productIds.length > 0 && (
                     <div className="space-y-2">
                       <p className="text-xs font-medium text-muted">{lang === "ar" ? "أصناف مرتبطة بالإجابة" : "Related menu items"}</p>

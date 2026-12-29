@@ -35,6 +35,8 @@ export type TypeSafeDecisionArgs = {
   questions: Readonly<Record<string, TypeSafeQuestion>>;
   eligibleCandidates: readonly TypeSafeCandidate[];
   model?: string;
+  timeoutMs?: number;
+  maxAttempts?: number;
 };
 
 export type TypeSafeNoulAnswer = {
@@ -229,7 +231,7 @@ export async function callTypeSafeDecision(args: TypeSafeDecisionArgs): Promise<
   }
 
   let lastFailure: TypeSafeDecisionFailure | null = null;
-  for (const key of keys) {
+  for (const key of keys.slice(0, Math.max(1, args.maxAttempts ?? keys.length))) {
     try {
       const response = await fetch(TYPESAFE_ENDPOINT, {
         method: "POST",
@@ -242,7 +244,7 @@ export async function callTypeSafeDecision(args: TypeSafeDecisionArgs): Promise<
           model,
           questions,
         }),
-        signal: AbortSignal.timeout(60_000),
+        signal: AbortSignal.timeout(args.timeoutMs ?? 60_000),
       });
 
       if (!response.ok) {

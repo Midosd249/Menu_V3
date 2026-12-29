@@ -454,6 +454,7 @@ export const saveProduct = createServerFn({ method: "POST" })
       isAvailable: z.boolean().optional(),
       isFeatured: z.boolean().optional(),
       allergens: z.string().trim().max(200).optional(),
+      tags: z.array(z.string().trim().min(1).max(40)).max(12).optional(),
       sortOrder: z.number().int().optional(),
     }),
   )
@@ -496,6 +497,7 @@ export const saveProduct = createServerFn({ method: "POST" })
               is_available = coalesce(${data.isAvailable ?? null}, is_available),
               is_featured = coalesce(${data.isFeatured ?? null}, is_featured),
               allergens = ${data.allergens ?? ""},
+              tags = ${data.tags ?? []}::text[],
               sort_order = coalesce(${data.sortOrder ?? null}, sort_order),
               updated_at = now()
             where id = ${data.id} and tenant_id = ${member.tenant_id}
@@ -506,13 +508,13 @@ export const saveProduct = createServerFn({ method: "POST" })
           await tx`
             insert into products (
               id, tenant_id, category_id, sort_order, name_ar, name_en, description_ar, description_en,
-              price, image_url, calories, sodium_mg, caffeine_mg, caffeine_basis, is_available, is_featured, allergens
+              price, image_url, calories, sodium_mg, caffeine_mg, caffeine_basis, is_available, is_featured, allergens, tags
             ) values (
               ${productId}, ${member.tenant_id}, ${data.categoryId ?? null},
               ${data.sortOrder ?? (max[0]?.m ?? 0) + 10},
               ${data.nameAr}, ${data.nameEn ?? ""}, ${data.descriptionAr ?? ""}, ${data.descriptionEn ?? ""},
               ${data.price}, ${data.imageUrl ?? ""}, ${data.calories ?? null}, ${data.sodiumMg ?? null}, ${data.caffeineMg ?? null}, ${data.caffeineBasis ?? null},
-              ${data.isAvailable ?? true}, ${data.isFeatured ?? false}, ${data.allergens ?? ""}
+              ${data.isAvailable ?? true}, ${data.isFeatured ?? false}, ${data.allergens ?? ""}, ${data.tags ?? []}::text[]
             )
           `;
         }

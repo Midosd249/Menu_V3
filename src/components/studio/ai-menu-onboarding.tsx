@@ -27,7 +27,7 @@ export function AiMenuOnboarding({ onRows, busy, setBusy }: Props) {
     setBusy(true); setError(""); setOk(false); setOrganization(null);
     try {
       let result = await requestDraft();
-      if (!result.ok) {
+      if (!result.ok && result.code !== "ai_quota_exhausted" && result.code !== "ai_rate_limited" && result.code !== "forbidden" && result.code !== "not_found") {
         await new Promise((resolve) => window.setTimeout(resolve, 450));
         result = await requestDraft();
       }
@@ -85,7 +85,7 @@ export function AiMenuOnboarding({ onRows, busy, setBusy }: Props) {
       setBusy(true);
       try {
         let result = await extractMenuDocument({ data: { mimeType: file.type as "application/pdf" | "image/jpeg" | "image/png" | "image/webp", dataUrl: String(reader.result) } });
-        if (!result.ok) {
+        if (!result.ok && result.code !== "ai_quota_exhausted" && result.code !== "ai_rate_limited" && result.code !== "forbidden" && result.code !== "not_found") {
           await new Promise((resolve) => window.setTimeout(resolve, 450));
           result = await extractMenuDocument({ data: { mimeType: file.type as "application/pdf" | "image/jpeg" | "image/png" | "image/webp", dataUrl: String(reader.result) } });
         }

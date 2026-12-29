@@ -4,14 +4,15 @@ type CerebrasStructuredCallArgs = {
   responseFormat: Record<string, unknown>;
   maxTokens: number;
   temperature: number;
+  timeoutMs?: number;
 };
 
 export const CEREBRAS_DEFAULT_MODEL = "gpt-oss-120b";
 const CEREBRAS_BASE_URL = "https://api.cerebras.ai/v1";
 
 export type CerebrasAdapterResult =
-  | { ok: true; content: string; model: string }
-  | { ok: false; code: "ai_not_configured" | "ai_unavailable" | "ai_invalid"; error: string; model: string };
+  | { ok: true; content: string; model: string; finishReason?: string }
+  | { ok: false; code: "ai_not_configured" | "ai_unavailable" | "ai_invalid"; error: string; model: string; httpStatus?: number };
 
 function readEnv(name: string) {
   return process.env[name]?.trim() || "";
@@ -83,11 +84,11 @@ export async function callCerebrasStructured(
         max_tokens: Math.max(64, Math.min(2_000, Math.floor(args.maxTokens))),
         stream: false,
       }),
-      signal: AbortSignal.timeout(60_000),
+      signal: AbortSignal.timeout(args.timeoutMs ?? 60_000),
     });
 
     if (!response.ok) {
-      return { ok: false, code: "ai_unavailable", error: `Provider cerebras returned HTTP ${response.status}`, model };
+      return { ok: false, code: "ai_unavailable", error: `Provider cerebras returned HTTP ${response.status}`, httpStatus: response.status, model };
     }
 
     const payload = await response.json();
@@ -96,7 +97,7 @@ export async function callCerebrasStructured(
       return { ok: false, code: "ai_invalid", error: "Cerebras did not return structured content", model };
     }
 
-    return { ok: true, content, model };
+    return { ok: true, content, model, finishReason: (payload as { choices?: Array<{ finish_reason?: string }> })?.choices?.[0]?.finish_reason };
   } catch {
     return { ok: false, code: "ai_unavailable", error: "Unable to reach Cerebras", model };
   }

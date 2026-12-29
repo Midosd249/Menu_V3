@@ -23,6 +23,7 @@ import { buildMenuIntelligence, type MenuIntelligence } from "@/lib/menu/intelli
 import { buildIntelligenceDataQuality, type IntelligenceDataQuality } from "@/lib/menu/intelligence-data-quality";
 import type { OwnerAnalytics } from "@/lib/menu/types";
 import { arabicCount } from "@/lib/utils";
+import { UpsellApprovalPanel } from "@/components/studio/ai-ui-panels";
 
 export function StudioGrowthWorkspace() {
   const { lang } = useLang();
@@ -218,6 +219,8 @@ export function StudioGrowthWorkspace() {
         ) : null}
         {readyExperiments.length > 0 ? <div className="flex items-center gap-2 rounded-lg border border-line bg-sand/20 p-4 text-sm"><Target className="size-5 shrink-0 text-accent" aria-hidden="true" />{isAr ? `${readyExperiments.length} فرصة تجربة جاهزة للتصميم فقط؛ لا توجد آلية تفعيل جديدة في W7.6.` : `${readyExperiments.length} experiment opportunities are design-ready only; W7.6 adds no activation engine.`}</div> : null}
       </section>
+
+      <UpsellApprovalPanel />
 
       <section className="grid gap-3 rounded-lg border border-line bg-sand/20 p-4">
         <div className="flex items-start gap-3"><Eye className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden="true" /><div><p className="text-sm font-semibold">{isAr ? "حدود الدليل" : "Evidence boundary"}</p><p className="mt-1 text-xs leading-5 text-muted">{isAr ? "هذه المساحة لا تستنتج الإيرادات أو الأرباح أو التحويلات أو العائد أو السببية من أحداث القائمة الحالية. التوصيات إرشادات مرتبطة بمصدرها، والتجارب لا تُحسم دون تعرض حقيقي كافٍ." : "This workspace does not infer revenue, profit, conversion, ROI, or causality from the current menu events. Recommendations remain source-bound guidance, and experiments are not decided without sufficient real exposure."}</p></div></div>
