@@ -135,6 +135,18 @@ html[data-platform-theme="dark"] [data-platform-chrome] :where(a, button):is(.bg
   color: #0F1115 !important;
 }
 
+/* Inverse containers (intelligence hero, number badges, icon tiles):
+ * bg-ink flips to cream in dark chrome while the general chrome rule
+ * forces cream text on every descendant — cream on cream, 1.00:1.
+ * Their text flips to dark ink instead. */
+html[data-platform-theme="dark"] [data-platform-chrome] .bg-ink:not(a):not(button):not([data-menu-surface] *),
+html[data-platform-theme="dark"] [data-platform-chrome] .bg-ink:not(a):not(button) :not([data-menu-surface] *) {
+  color: #0F1115 !important;
+}
+html[data-platform-theme="dark"] [data-platform-chrome] .bg-ink:not(a):not(button) .border-paper\/20:not([data-menu-surface] *) {
+  border-color: rgb(15 17 21 / 0.25);
+}
+
 html[data-platform-theme="dark"] [data-platform-chrome] a.bg-ink.text-paper:not([data-menu-surface] *),
 html[data-platform-theme="dark"] [data-platform-chrome] button.bg-ink.text-paper:not([data-menu-surface] *) {
   background-color: #FF5A1F;

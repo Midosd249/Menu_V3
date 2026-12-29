@@ -106,7 +106,7 @@ test("AI capability vocabulary covers the new specialist boundaries", () => {
   }
 });
 
-test("NVIDIA adapter contract is server-only, bounded, and structured-safe", () => { assert.match(nvidiaAdapter,/integrate\.api\.nvidia\.com\/v1/); assert.match(nvidiaAdapter,/NVIDIA_API_KEY/); assert.match(fs.readFileSync(new URL("../src/lib/menu/ai-provider-credentials.server.ts", import.meta.url), "utf8"),/NVIDIA_API_KEY_2/); assert.match(nvidiaAdapter,/openai\/gpt-oss-120b/); assert.match(nvidiaAdapter,/Schema:/); assert.match(nvidiaAdapter,/reasoning_effort:"low"/); assert.match(nvidiaAdapter,/AbortSignal\.timeout\(60000\)/); assert.match(nvidiaAdapter,/ai_not_configured/); assert.doesNotMatch(nvidiaAdapter,/VITE_/); });
+test("NVIDIA adapter contract is server-only, bounded, and structured-safe", () => { assert.match(nvidiaAdapter,/integrate\.api\.nvidia\.com\/v1/); assert.match(nvidiaAdapter,/NVIDIA_API_KEY/); assert.match(fs.readFileSync(new URL("../src/lib/menu/ai-provider-credentials.server.ts", import.meta.url), "utf8"),/NVIDIA_API_KEY_2/); assert.match(nvidiaAdapter,/qwen\/qwen4-35b-a3b/); assert.match(nvidiaAdapter,/Schema:/); assert.match(nvidiaAdapter,/reasoning_effort:"low"/); assert.match(nvidiaAdapter,/AbortSignal\.timeout\(args\.timeoutMs \?\? 60000\)/); assert.match(nvidiaAdapter,/ai_not_configured/); assert.doesNotMatch(nvidiaAdapter,/VITE_/); });
 
 test("provider registry includes the guarded Jev decision layer and active execution specialists", () => {
   for (const expected of ["typesafe", "nvidia", "groq", "cloudflare", "cerebras", "mistral"]) {
@@ -164,7 +164,7 @@ test("Phase 3 Groq adapter uses the official OpenAI-compatible endpoint and stru
   assert.match(groqAdapter, /type: "json_schema"/);
   assert.match(groqAdapter, /strict: false/);
   assert.match(groqAdapter, /max_completion_tokens/);
-  assert.match(groqAdapter, /AbortSignal\.timeout\(60_000\)/);
+  assert.match(groqAdapter, /AbortSignal\.timeout\(args\.timeoutMs \?\? 60_000\)/);
 });
 
 test("Groq is fail-closed when the credential is missing", () => {
@@ -187,7 +187,7 @@ test("Cloudflare Workers AI adapter contract is server-only, bounded, and struct
   assert.match(cloudflareAdapter, /@cf\/openai\/gpt-oss-120b/);
   assert.match(cloudflareAdapter, /response_format/);
   assert.match(cloudflareAdapter, /json_schema/);
-  assert.match(cloudflareAdapter, /AbortSignal\.timeout\(60_000\)/);
+  assert.match(cloudflareAdapter, /AbortSignal\.timeout\(args\.timeoutMs \?\? 60_000\)/);
   assert.match(cloudflareAdapter, /ai_not_configured/);
   assert.doesNotMatch(cloudflareAdapter, /VITE_/);
 });
@@ -209,7 +209,7 @@ test("Cerebras adapter contract is server-only, bounded, version-pinned, and str
   assert.match(cerebrasAdapter, /response_format/);
   assert.match(cerebrasAdapter, /json_schema/);
   assert.match(cerebrasAdapter, /strict: false/);
-  assert.match(cerebrasAdapter, /AbortSignal\.timeout\(60_000\)/);
+  assert.match(cerebrasAdapter, /AbortSignal\.timeout\(args\.timeoutMs \?\? 60_000\)/);
   assert.match(cerebrasAdapter, /ai_not_configured/);
   assert.doesNotMatch(cerebrasAdapter, /VITE_/);
 });
@@ -223,11 +223,11 @@ test("Mistral Document AI is server-only, structured-annotation capable, and doc
   assert.match(mistralAdapter, /json_schema/);
   assert.match(mistralAdapter, /document_url/);
   assert.match(mistralAdapter, /image_url/);
-  assert.match(mistralAdapter, /AbortSignal\.timeout\(60_000\)/);
+  assert.match(mistralAdapter, /AbortSignal\.timeout\(args\.timeoutMs \?\? 60_000\)/);
   assert.match(mistralAdapter, /ai_not_configured/);
   assert.doesNotMatch(mistralAdapter, /VITE_/);
   assert.match(providers, /callMistralDocument/);
-  assert.doesNotMatch(providers, /DEFAULT_STRUCTURED_ORDER[^\\n]*mistral/);
+  assert.doesNotMatch(providers, /DEFAULT_STRUCTURED_ORDER[^\n]*mistral/);
 });
 
 test("Mistral is active only as the document/OCR specialist", () => {
@@ -301,7 +301,7 @@ test("TypeSafe Jev adapter uses the official System One contract and stays serve
   assert.match(adapter, /TYPESAFE_DEFAULT_MODEL/);
   assert.match(adapter, /questions/);
   assert.match(adapter, /eligible_candidates/);
-  assert.match(adapter, /AbortSignal\.timeout\(60_000\)/);
+  assert.match(adapter, /AbortSignal\.timeout\(args\.timeoutMs \?\? 60_000\)/);
   assert.match(adapter, /ai_not_configured/);
   assert.match(adapter, /ai_invalid/);
   assert.match(adapter, /ai_unavailable/);

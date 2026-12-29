@@ -69,6 +69,11 @@ type MenuOfferRow = {
 type MenuProduct = GuestCatalogProduct;
 
 import { fallbackGuestAnswer } from "./guest-assistant-fallback";
+import {
+  GUEST_AI_DISCLAIMER_AR,
+  GUEST_AI_DISCLAIMER_EN,
+  guardGuestAnswer,
+} from "./ai-guardrails";
 
 async function loadGuestCatalog(slug: string, branchSlug?: string) {
   const sql = await getSql();
@@ -127,7 +132,7 @@ async function loadGuestCatalog(slug: string, branchSlug?: string) {
 
 export const askGuestMenuAssistant = createServerFn({ method: "POST" })
   .validator(inputSchema)
-  .handler(async ({ data }): Promise<FnResult<{ answerAr: string; answerEn: string; productIds: string[] }>> => {
+  .handler(async ({ data }): Promise<FnResult<{ answerAr: string; answerEn: string; productIds: string[]; disclaimerAr: string; disclaimerEn: string }>> => {
     try {
       const { sql, tenantId, products, offers } = await loadGuestCatalog(data.slug, data.branchSlug);
       if (!tenantId || !products.length) return { ok: false, code: "not_found", error: "لا توجد أصناف متاحة حالياً" };
@@ -148,22 +153,39 @@ export const askGuestMenuAssistant = createServerFn({ method: "POST" })
           "Never invent ingredients, allergens, dietary properties, availability, prices, promotions, preparation methods, opening hours, delivery details, or policies.",
           "Do not claim that an allergen is absent merely because it is not listed. If allergens are not listed, say they are not specified in the menu.",
           "Recommend or mention products only when their exact IDs are present in the catalog.",
-          "Return concise, useful answers. Keep Arabic natural and customer-friendly; keep English faithful.",
+          "Return concise, useful answers: at most 450 characters in each language and at most 5 product IDs. Keep Arabic natural and customer-friendly; keep English faithful.",
           `CATALOG:\n${catalog}`,
         ].join("\n\n"),
         responseFormat,
         responseSchema,
-        maxTokens: 500,
+        maxTokens: 1_000,
         temperature: 0.2,
         systemPrompt: "You are a grounded restaurant menu assistant. The supplied published menu is the only source of truth. You are read-only. Never guess. Never execute transactions. Never claim facts that are not explicitly present in the supplied catalog. The restaurant owner and database remain authoritative.",
       });
+      const disclaimer = { disclaimerAr: GUEST_AI_DISCLAIMER_AR, disclaimerEn: GUEST_AI_DISCLAIMER_EN };
       if (!result.ok) {
         const fallback = fallbackGuestAnswer(data.question, products);
-        return { ok: true, data: fallback };
+        return { ok: true, data: { ...fallback, ...disclaimer } };
+      }
+
+      // Deterministic safety filter: allergen-absence / health claims,
+      // invented prices and external contact details in free model text
+      // are rejected wholesale; the grounded fallback answers instead.
+      const allowedPrices = [
+        ...products.map((product) => product.price),
+        ...Object.values(offers)
+          .map((offer) => offer.value)
+          .filter((value): value is number => typeof value === "number" && Number.isFinite(value)),
+      ];
+      const guard = guardGuestAnswer(result.data, allowedPrices);
+      if (!guard.ok) {
+        console.warn("Guest assistant answer rejected by safety filter", { reason: guard.reason });
+        const fallback = fallbackGuestAnswer(data.question, products);
+        return { ok: true, data: { ...fallback, ...disclaimer } };
       }
 
       const productIds = result.data.productIds.filter((id) => allowedIds.has(id));
-      return { ok: true, data: { answerAr: result.data.answerAr, answerEn: result.data.answerEn, productIds } };
+      return { ok: true, data: { answerAr: result.data.answerAr, answerEn: result.data.answerEn, productIds, ...disclaimer } };
     } catch (error) {
       console.error("askGuestMenuAssistant failed", error);
       return { ok: false, code: "unavailable", error: "تعذر تشغيل مساعد القائمة حالياً" };

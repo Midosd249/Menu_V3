@@ -6,6 +6,7 @@ import { EmptyState, ErrorState, InsightCard, LoadingState, MetricRow, PageHeade
 import { useLang } from "@/lib/lang";
 import { useStudio } from "@/lib/menu/studio";
 import { getGuestRelationshipOverview, type GuestRelationshipOverview } from "@/lib/menu/guest-relationships";
+import { RatingReplyDraft } from "@/components/studio/ai-ui-panels";
 
 type LoadState =
   | { status: "loading" }
@@ -138,6 +139,7 @@ export function StudioCustomersWorkspace() {
                       {" · "}{new Date(item.createdAt).toLocaleDateString(isAr ? "ar-SA-u-nu-latn" : "en-US")}
                     </span>
                     {item.comment ? <span className="text-ink" dir="auto">{item.comment}</span> : null}
+                    <RatingReplyDraft rating={item.rating} comment={item.comment} />
                   </li>
                 ))}
               </ul>

@@ -16,6 +16,8 @@ import type { Product } from "@/lib/menu/types";
 import { formatSar } from "@/lib/utils";
 import { ProductOptionsOrderingPanel } from "@/components/product-options-ordering-panel";
 import { ProductOfferPanel } from "@/components/product-offer-panel";
+import { AllergenBulkPanel } from "@/components/studio/ai-ui-panels";
+import { mergeTags, parseTagsInput } from "@/lib/menu/ai-ui-core";
 
 type ProductDraft = {
   id?: string;
@@ -31,6 +33,7 @@ type ProductDraft = {
   caffeineMg: string;
   caffeineBasis: "per_100ml" | "per_cup";
   allergens: string;
+  tags: string;
   isAvailable: boolean;
   isFeatured: boolean;
 };
@@ -40,11 +43,11 @@ type AiAllergens = { allergens: string[]; disclaimerAr: string; disclaimerEn: st
 type AiPrice = { price: number | null; cleanedNameAr: string };
 
 function emptyDraft(categoryId: string | null): ProductDraft {
-  return { categoryId, nameAr: "", nameEn: "", descriptionAr: "", descriptionEn: "", price: "", imageUrl: "", calories: "", sodiumMg: "", caffeineMg: "", caffeineBasis: "per_cup", allergens: "", isAvailable: true, isFeatured: false };
+  return { categoryId, nameAr: "", nameEn: "", descriptionAr: "", descriptionEn: "", price: "", imageUrl: "", calories: "", sodiumMg: "", caffeineMg: "", caffeineBasis: "per_cup", allergens: "", tags: "", isAvailable: true, isFeatured: false };
 }
 
 function fromProduct(product: Product): ProductDraft {
-  return { id: product.id, categoryId: product.categoryId, nameAr: product.nameAr, nameEn: product.nameEn, descriptionAr: product.descriptionAr, descriptionEn: product.descriptionEn, price: String(product.price), imageUrl: product.imageUrl, calories: product.calories == null ? "" : String(product.calories), sodiumMg: product.sodiumMg == null ? "" : String(product.sodiumMg), caffeineMg: product.caffeineMg == null ? "" : String(product.caffeineMg), caffeineBasis: product.caffeineBasis ?? "per_cup", allergens: product.allergens, isAvailable: product.isAvailable, isFeatured: product.isFeatured };
+  return { id: product.id, categoryId: product.categoryId, nameAr: product.nameAr, nameEn: product.nameEn, descriptionAr: product.descriptionAr, descriptionEn: product.descriptionEn, price: String(product.price), imageUrl: product.imageUrl, calories: product.calories == null ? "" : String(product.calories), sodiumMg: product.sodiumMg == null ? "" : String(product.sodiumMg), caffeineMg: product.caffeineMg == null ? "" : String(product.caffeineMg), caffeineBasis: product.caffeineBasis ?? "per_cup", allergens: product.allergens, tags: (product.tags ?? []).join("، "), isAvailable: product.isAvailable, isFeatured: product.isFeatured };
 }
 
 export function StudioMenuWorkspacePage() {
@@ -71,6 +74,10 @@ export function StudioMenuWorkspacePage() {
   const [aiTags, setAiTags] = useState<string[]>([]);
   const [aiAllergens, setAiAllergens] = useState<AiAllergens | null>(null);
   const [aiPrice, setAiPrice] = useState<AiPrice | null>(null);
+  // AI feedback lives inside the editor sheet, next to the AI buttons —
+  // the page-level Flash renders behind the sheet and failures were silent.
+  const [aiError, setAiError] = useState("");
+  const [aiNote, setAiNote] = useState("");
   const [menuQaBusy, setMenuQaBusy] = useState(false);
   const [menuQa, setMenuQa] = useState<MenuQaResult | null>(null);
   const [menuQaError, setMenuQaError] = useState("");
@@ -145,7 +152,7 @@ export function StudioMenuWorkspacePage() {
       flash.setError(lang === "ar" ? "بيانات الإفصاح الغذائي غير صالحة" : "Disclosure values must be non-negative numbers");
       return;
     }
-    const saved = await flash.run(() => saveProduct({ data: { id: draft.id, categoryId: draft.categoryId, nameAr: draft.nameAr.trim(), nameEn: draft.nameEn.trim(), descriptionAr: draft.descriptionAr.trim(), descriptionEn: draft.descriptionEn.trim(), price, imageUrl: draft.imageUrl.trim(), calories, sodiumMg, caffeineMg, caffeineBasis: caffeineMg == null ? null : draft.caffeineBasis, allergens: draft.allergens.trim(), isAvailable: draft.isAvailable, isFeatured: draft.isFeatured } }));
+    const saved = await flash.run(() => saveProduct({ data: { id: draft.id, categoryId: draft.categoryId, nameAr: draft.nameAr.trim(), nameEn: draft.nameEn.trim(), descriptionAr: draft.descriptionAr.trim(), descriptionEn: draft.descriptionEn.trim(), price, imageUrl: draft.imageUrl.trim(), calories, sodiumMg, caffeineMg, caffeineBasis: caffeineMg == null ? null : draft.caffeineBasis, allergens: draft.allergens.trim(), tags: parseTagsInput(draft.tags), isAvailable: draft.isAvailable, isFeatured: draft.isFeatured } }));
     if (saved) setDraft(null);
   }
 
@@ -165,18 +172,21 @@ export function StudioMenuWorkspacePage() {
   async function runAi(operation: AiOperation) {
     if (!draft || aiBusy) return;
     if (!draft.nameAr.trim()) {
-      flash.setError(lang === "ar" ? "اكتب اسم المنتج أولاً" : "Enter the product name first");
+      setAiError(lang === "ar" ? "اكتب اسم الصنف أولاً ثم اطلب اقتراح الذكاء." : "Enter the item name first, then ask the AI.");
       return;
     }
     setAiBusy(operation);
     setAiTags([]);
     setAiAllergens(null);
     setAiPrice(null);
-    flash.setError("");
+    setAiError("");
+    setAiNote("");
     try {
       const result = await generateMenuAi({ data: { operation, nameAr: draft.nameAr.trim(), nameEn: draft.nameEn.trim() || undefined, descriptionAr: draft.descriptionAr.trim() || undefined, descriptionEn: draft.descriptionEn.trim() || undefined, categoryId: draft.categoryId, categoryOptions: snapshot.categories.map((category) => ({ id: category.id, nameAr: category.nameAr, nameEn: category.nameEn })) } });
       if (!result.ok) {
-        flash.setError(result.error);
+        setAiError(lang === "ar"
+          ? `${result.error}. لم يتغير شيء في المسودة — يمكنك الكتابة يدوياً أو المحاولة بعد قليل.`
+          : `The AI assistant could not run: ${result.error}. Nothing in the draft changed — write manually or try again shortly.`);
         return;
       }
       const value = result.data;
@@ -186,8 +196,11 @@ export function StudioMenuWorkspacePage() {
       if (value.operation === "tags") setAiTags(value.tags);
       if (value.operation === "allergens") setAiAllergens({ allergens: value.allergens, disclaimerAr: value.disclaimerAr, disclaimerEn: value.disclaimerEn });
       if (value.operation === "price") setAiPrice({ price: value.price, cleanedNameAr: value.cleanedNameAr });
-    } catch (error) {
-      flash.setError(error instanceof Error ? error.message : t(copy.state.error, lang));
+      if (value.operation === "description" || value.operation === "english" || value.operation === "category") {
+        setAiNote(lang === "ar" ? "طُبّق الاقتراح على المسودة فقط — لم يُحفظ بعد. راجعه ثم اضغط حفظ، أو عدّله يدوياً." : "Applied to the draft only — not saved yet. Review it, then save or edit manually.");
+      }
+    } catch {
+      setAiError(lang === "ar" ? "تعذر الاتصال بمساعد الذكاء الآن. لم يتغير شيء في المسودة — يمكنك الكتابة يدوياً أو المحاولة بعد قليل." : "The AI assistant could not be reached. Nothing in the draft changed — write manually or try again shortly.");
     } finally {
       setAiBusy(null);
     }
@@ -244,7 +257,7 @@ export function StudioMenuWorkspacePage() {
     }
   }
 
-  const addProduct = () => { setAiOpen(false); setDraft(emptyDraft(catFilter === "all" ? orderedCategories[0]?.id ?? null : catFilter)); };
+  const addProduct = () => { setAiOpen(false); setAiError(""); setAiNote(""); setAiTags([]); setAiAllergens(null); setAiPrice(null); setDraft(emptyDraft(catFilter === "all" ? orderedCategories[0]?.id ?? null : catFilter)); };
   const addCategory = () => setCatDraft({ nameAr: "", nameEn: "" });
   const editCategory = () => {
     const category = orderedCategories.find((item) => item.id === catFilter);
@@ -321,7 +334,8 @@ export function StudioMenuWorkspacePage() {
   );
 
   return (
-    <>
+    <div className="grid gap-5">
+      <AllergenBulkPanel />
       <StudioMenuWorkspace
         lang={lang}
         snapshot={snapshot}
@@ -340,7 +354,7 @@ export function StudioMenuWorkspacePage() {
         onAddProduct={addProduct}
         onAddCategory={addCategory}
         onReviewMenu={reviewMenu}
-        onEditProduct={(product) => { setAiOpen(false); setDraft(fromProduct(product)); }}
+        onEditProduct={(product) => { setAiOpen(false); setAiError(""); setAiNote(""); setAiTags([]); setAiAllergens(null); setAiPrice(null); setDraft(fromProduct(product)); }}
         onToggleAvailability={(product) => void flash.run(() => toggleProduct({ data: { id: product.id, field: "isAvailable", value: !product.isAvailable } }))}
         onEditCategory={editCategory}
         onDeleteCategory={() => { if (catFilter !== "all") setPendingDelete({ type: "category", id: catFilter }); }}
@@ -367,9 +381,12 @@ export function StudioMenuWorkspacePage() {
             <Field label={t(copy.studio.descAr, lang)}><Textarea value={draft.descriptionAr} onChange={(event) => setDraft({ ...draft, descriptionAr: event.target.value })} /></Field>
             <Field label={t(copy.studio.descEn, lang)}><Textarea value={draft.descriptionEn} onChange={(event) => setDraft({ ...draft, descriptionEn: event.target.value })} /></Field>
             <Field label={t(copy.studio.allergens, lang)}><Input value={draft.allergens} onChange={(event) => setDraft({ ...draft, allergens: event.target.value })} /></Field>
+            <Field label={lang === "ar" ? "الوسوم (تفصلها فاصلة، وتُحفظ مع الصنف)" : "Tags (comma-separated, saved with the item)"}><Input value={draft.tags} placeholder={lang === "ar" ? "مثال: حار، بدون سكر" : "e.g. spicy, sugar-free"} onChange={(event) => setDraft({ ...draft, tags: event.target.value })} /></Field>
             <details open={aiOpen} onToggle={(event) => setAiOpen((event.target as HTMLDetailsElement).open)} className="rounded-xl border border-line bg-sand/50 p-3">
               <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium"><Sparkles className="size-4 text-accent" /><span>{lang === "ar" ? "مساعد الذكاء الاصطناعي (اختياري)" : "AI Assist (optional)"}</span></summary>
               <p className="mb-3 text-xs text-muted">{lang === "ar" ? "الاقتراحات تُطبّق على المسودة فقط ولا تحفظ تلقائياً." : "Suggestions apply to the draft only and never save automatically."}</p>
+              {aiError ? <p role="alert" className="mb-3 rounded-lg border border-bad/40 bg-bad/10 p-3 text-sm leading-6 text-bad">{aiError}</p> : null}
+              {aiNote ? <p role="status" className="mb-3 rounded-lg border border-line bg-paper p-3 text-sm leading-6">{aiNote}</p> : null}
               <div className="grid gap-2 sm:grid-cols-2">
                 {(["description", "english", "category", "tags", "allergens", "price"] as AiOperation[]).map((operation) => {
                   const labels: Record<AiOperation, string> = { description: lang === "ar" ? "وصف عربي" : "Arabic description", english: lang === "ar" ? "إنشاء الإنجليزية" : "Generate English", category: lang === "ar" ? "اقتراح التصنيف" : "Suggest category", tags: lang === "ar" ? "اقتراح الوسوم" : "Suggest tags", allergens: lang === "ar" ? "اقتراح الحساسية" : "Suggest allergens", price: lang === "ar" ? "استخراج الاسم والسعر" : "Extract name & price" };
@@ -377,7 +394,7 @@ export function StudioMenuWorkspacePage() {
                 })}
               </div>
               {aiPrice ? <div className="mt-3 rounded-lg border border-line bg-paper p-3 text-sm"><p className="font-medium">{lang === "ar" ? "الاسم والسعر المستخرجان" : "Extracted name and price"}</p><p className="mt-2">{aiPrice.cleanedNameAr}</p><p className="mt-1">{aiPrice.price == null ? (lang === "ar" ? "السعر غير موجود" : "Price not found") : formatSar(aiPrice.price, lang)}</p><Button type="button" size="sm" className="mt-3 min-h-11" onClick={applyAiPrice}>{lang === "ar" ? "تطبيق على المسودة" : "Apply to draft"}</Button></div> : null}
-              {aiTags.length > 0 ? <div className="mt-3 rounded-lg border border-line bg-paper p-3"><p className="mb-2 text-xs font-medium">{lang === "ar" ? "الوسوم المقترحة" : "Suggested tags"}</p><div className="flex flex-wrap gap-2">{aiTags.map((tag) => <span key={tag} className="rounded-full bg-sand px-2.5 py-1 text-xs">{tag}</span>)}</div></div> : null}
+              {aiTags.length > 0 ? <div className="mt-3 rounded-lg border border-line bg-paper p-3"><p className="mb-2 text-xs font-medium">{lang === "ar" ? "الوسوم المقترحة" : "Suggested tags"}</p><div className="flex flex-wrap gap-2">{aiTags.map((tag) => <span key={tag} className="rounded-full bg-sand px-2.5 py-1 text-xs">{tag}</span>)}</div><Button type="button" size="sm" className="mt-3 min-h-11" onClick={() => { setDraft((current) => current ? { ...current, tags: mergeTags(parseTagsInput(current.tags), aiTags).join("، ") } : current); setAiNote(lang === "ar" ? "أُضيفت الوسوم إلى حقل الوسوم في المسودة — تُحفظ فعلياً عند ضغط حفظ." : "Tags added to the draft tags field — they are saved when you press Save."); }}>{lang === "ar" ? "إضافة إلى حقل الوسوم" : "Add to tags field"}</Button></div> : null}
               {aiAllergens ? <div className="mt-3 rounded-lg border border-line bg-paper p-3"><p className="mb-2 text-xs font-medium">{lang === "ar" ? "الحساسية المحتملة" : "Potential allergens"}</p>{aiAllergens.allergens.length ? <><div className="flex flex-wrap gap-2">{aiAllergens.allergens.map((allergen) => <span key={allergen} className="rounded-full bg-sand px-2.5 py-1 text-xs">{allergen}</span>)}</div><Button type="button" size="sm" className="mt-3 min-h-11" onClick={applyAiAllergens}>{lang === "ar" ? "إضافة إلى حقل الحساسية" : "Apply to allergen field"}</Button></> : <p className="text-xs text-muted">{lang === "ar" ? "لا توجد معلومات صريحة كافية لاقتراح حساسية." : "There is not enough explicit information to suggest allergens."}</p>}<p className="mt-3 text-[11px] leading-5 text-muted">{lang === "ar" ? aiAllergens.disclaimerAr : aiAllergens.disclaimerEn}</p></div> : null}
             </details>
             {draft.id ? <ProductOptionsOrderingPanel productId={draft.id} lang={lang} disabled={flash.busy || orderingBusy} /> : null}
@@ -461,6 +478,6 @@ export function StudioMenuWorkspacePage() {
           {menuQa ? <div className="grid gap-4"><div className="rounded-xl border border-line bg-sand/50 p-4"><div className="flex items-end justify-between gap-3"><div><p className="text-xs text-muted">{lang === "ar" ? "درجة الجودة" : "Quality score"}</p><p className="font-display text-4xl font-semibold">{menuQa.score}<span className="text-base text-muted">{lang === "ar" ? " من 100" : "/100"}</span></p></div><p className="text-xs text-muted">{menuQa.analyzedProducts} {lang === "ar" ? "صنفاً تم تحليله" : "products analyzed"}</p></div><p className="mt-3 text-sm leading-6">{lang === "ar" ? menuQa.summaryAr : menuQa.summaryEn}</p></div>{menuQa.issues.length === 0 ? <div className="rounded-xl border border-line p-4 text-sm">{lang === "ar" ? "لم تُكتشف مشكلات تستحق العرض في هذه المراجعة." : "No issues worth surfacing were found in this audit."}</div> : <div className="grid gap-3">{menuQa.issues.map((issue, index) => <article key={`${issue.key}-${index}`} className="rounded-xl border border-line p-4"><div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-medium">{lang === "ar" ? issue.titleAr : issue.titleEn}</h2><span className="rounded-full bg-sand px-2.5 py-1 text-[11px]">{lang === "en" ? issue.severity : issue.severity === "high" ? "عالية" : issue.severity === "medium" ? "متوسطة" : "منخفضة"}</span></div>{issue.productNameAr ? <p className="mt-1 text-xs text-accent">{issue.productNameAr}</p> : null}<p className="mt-2 text-sm leading-6">{lang === "ar" ? issue.detailsAr : issue.detailsEn}</p><p className="mt-2 text-xs leading-5 text-muted">{lang === "ar" ? "الإجراء المقترح: " : "Recommended action: "}{lang === "ar" ? issue.recommendationAr : issue.recommendationEn}</p></article>)}</div>}<p className="text-[11px] leading-5 text-muted">{lang === "ar" ? "هذه مراجعة جودة محتوى مبنية على بيانات القائمة المحفوظة وليست شهادة سلامة غذائية." : "This is a content-quality review of saved menu data, not a food-safety certification."}</p></div> : null}
         </section>
       </div></Sheet> : null}
-    </>
+    </div>
   );
 }

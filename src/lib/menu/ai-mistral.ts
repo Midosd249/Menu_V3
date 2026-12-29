@@ -2,6 +2,7 @@ type MistralDocumentCallArgs = {
   prompt: string;
   dataUrl: string;
   mimeType: "application/pdf" | "image/jpeg" | "image/png" | "image/webp";
+  timeoutMs?: number;
 };
 
 export const MISTRAL_DEFAULT_MODEL = "mistral-ocr-latest";
@@ -15,6 +16,7 @@ export type MistralDocumentResult =
       error: string;
       provider: "mistral";
       model: string;
+      httpStatus?: number;
     };
 
 function readEnv(name: string) {
@@ -133,7 +135,7 @@ export async function callMistralDocument(
         include_image_base64: false,
         include_blocks: false,
       }),
-      signal: AbortSignal.timeout(60_000),
+      signal: AbortSignal.timeout(args.timeoutMs ?? 60_000),
     });
 
     if (!response.ok) {
@@ -141,6 +143,7 @@ export async function callMistralDocument(
         ok: false,
         code: "ai_unavailable",
         error: `Provider mistral returned HTTP ${response.status}`,
+        httpStatus: response.status,
         provider: "mistral",
         model,
       };

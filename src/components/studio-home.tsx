@@ -12,6 +12,7 @@ import { canWriteSettings } from "@/lib/auth/permissions";
 import type { OwnerAnalytics } from "@/lib/menu/types";
 import { cn } from "@/lib/utils";
 import { StudioActivationChecklist } from "@/components/studio-activation-checklist";
+import { MenuFromPhotoHero, WeeklyActionsPanel } from "@/components/studio/ai-ui-panels";
 
 const ORDER_STATUS: Record<AdminOrder["status"], { ar: string; en: string; tone: "success" | "warning" | "danger" | "info" | "neutral" }> = {
   new: { ar: "جديد", en: "New", tone: "info" },
@@ -101,6 +102,10 @@ export function StudioHome() {
       />
 
       <StudioActivationChecklist />
+
+      <MenuFromPhotoHero />
+
+      <WeeklyActionsPanel analytics={analytics.status === "ready" ? analytics.data : null} />
 
       <section aria-labelledby="home-attention-title" className="grid gap-3">
         <SectionHeader title={<span id="home-attention-title">{lang === "ar" ? "يحتاج انتباهك" : "Needs your attention"}</span>} description={lang === "ar" ? "مشكلات قابلة للتنفيذ مستخرجة من حالة المنيو الحالية." : "Actionable issues derived from the current menu state."} />

@@ -25,6 +25,7 @@ import { buildOrderContact, buildOrderWhatsAppUrl } from "@/lib/menu/order-conta
 import { t } from "@/lib/menu/i18n";
 import { cn } from "@/lib/utils";
 import { useStudio } from "@/lib/menu/studio";
+import { MessyOrderPanel } from "@/components/studio/ai-ui-panels";
 
 export const Route = createFileRoute("/studio/orders")({ component: OrdersPage });
 
@@ -408,6 +409,7 @@ function OrdersPage() {
         <Kpi icon={<Clock3 className="size-4" />} label={text(C.active, lang)} value={data.activeCount} lang={lang} />
         <Kpi icon={<CheckCircle2 className="size-4" />} label={text(C.completed, lang)} value={data.completedCount} lang={lang} />
       </section>
+      <MessyOrderPanel />
       {error ? (
         <div role="alert" className="rounded-2xl border border-danger/40 bg-danger/10 p-4 text-sm">
           {error}

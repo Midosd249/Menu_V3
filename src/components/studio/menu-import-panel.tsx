@@ -9,6 +9,7 @@ import { importProducts } from "@/lib/menu/owner";
 import { useStudio } from "@/lib/menu/studio";
 import type { ImportRow } from "@/lib/menu/types";
 import { MAX_FEATURED_ITEMS } from "@/lib/menu/presentation";
+import { MenuFromPhotoHero } from "@/components/studio/ai-ui-panels";
 
 type Props = {
   onClose?: () => void;
@@ -130,21 +131,12 @@ export function MenuImportPanel({ onClose, embedded = false }: Props) {
 
   const content = (
     <div className="grid gap-5">
-      <div className="rounded-2xl border border-line bg-sand/20 p-4">
-        <div className="flex items-start gap-3">
-          <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-ink text-paper">
-            <FileUp className="size-5" />
-          </div>
-          <div>
-            <h3 className="font-semibold">{lang === "ar" ? "استيراد القائمة بسهولة" : "Import your menu easily"}</h3>
-            <p className="mt-1 text-sm leading-6 text-muted">
-              {lang === "ar"
-                ? "ارفع CSV أو صورة أو PDF. سنعرض لك المسودة قبل الحفظ، ويمكنك حفظ المكتمل وتخطي ما يحتاج معلومات أساسية."
-                : "Upload a CSV, image, or PDF. Review the draft first, then save what is ready and skip rows missing essential information."}
-            </p>
-          </div>
-        </div>
-      </div>
+      <MenuFromPhotoHero embedded />
+      <p className="text-sm leading-6 text-muted">
+        {lang === "ar"
+          ? "أو الصق نص القائمة، أو ارفع CSV أدناه. في كل الطرق: مسودة للمراجعة أولاً، ثم تحفظ المكتمل وتتخطى ما يحتاج معلومات أساسية."
+          : "Or paste menu text, or upload a CSV below. Every path starts with a review draft; then you save what is ready and skip rows missing essentials."}
+      </p>
 
       <AiMenuOnboarding onRows={setDraftRows} busy={busy} setBusy={setBusy} />
 

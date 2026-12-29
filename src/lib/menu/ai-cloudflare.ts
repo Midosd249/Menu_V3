@@ -4,13 +4,14 @@ type CloudflareStructuredCallArgs = {
   responseFormat: Record<string, unknown>;
   maxTokens: number;
   temperature: number;
+  timeoutMs?: number;
 };
 
 export const CLOUDFLARE_DEFAULT_MODEL = "@cf/openai/gpt-oss-120b";
 
 export type CloudflareAdapterResult =
-  | { ok: true; content: string; model: string }
-  | { ok: false; code: "ai_not_configured" | "ai_unavailable" | "ai_invalid"; error: string; model: string };
+  | { ok: true; content: string; model: string; finishReason?: string }
+  | { ok: false; code: "ai_not_configured" | "ai_unavailable" | "ai_invalid"; error: string; model: string; httpStatus?: number };
 
 function readEnv(name: string) {
   return process.env[name]?.trim() || "";
@@ -59,13 +60,14 @@ export async function callCloudflareStructured(args: CloudflareStructuredCallArg
           type: "json_schema",
           json_schema: args.responseFormat,
         },
+        reasoning_effort: "low",
         max_tokens: Math.max(64, Math.min(2_000, Math.floor(args.maxTokens))),
       }),
-      signal: AbortSignal.timeout(60_000),
+      signal: AbortSignal.timeout(args.timeoutMs ?? 60_000),
     });
 
     if (!response.ok) {
-      return { ok: false, code: "ai_unavailable", error: `Cloudflare Workers AI returned HTTP ${response.status}`, model };
+      return { ok: false, code: "ai_unavailable", error: `Cloudflare Workers AI returned HTTP ${response.status}`, httpStatus: response.status, model };
     }
 
     const payload = await response.json();
@@ -74,7 +76,7 @@ export async function callCloudflareStructured(args: CloudflareStructuredCallArg
       return { ok: false, code: "ai_invalid", error: "Cloudflare Workers AI did not return valid structured content", model };
     }
 
-    return { ok: true, content, model };
+    return { ok: true, content, model, finishReason: (payload as { choices?: Array<{ finish_reason?: string }> })?.choices?.[0]?.finish_reason };
   } catch {
     return { ok: false, code: "ai_unavailable", error: "Cloudflare Workers AI is unavailable", model };
   }
