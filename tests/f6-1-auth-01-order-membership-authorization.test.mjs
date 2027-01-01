@@ -151,18 +151,11 @@ test("F6.1-AUTH-01/A: order tenant scope requires an active membership predicate
 });
 
 test("F6.1-AUTH-01/A: product option/modifier handlers require an active membership", () => {
-  assert.match(
-    optionsSource,
-    /select tenant_id, role from tenant_members\s*where user_id = \$\{userId\} and is_active = true\s*order by created_at/,
-  );
-  assert.match(
-    optionGroupsSource,
-    /select tenant_id, role from tenant_members\s*where user_id = \$\{context\.userId\} and is_active = true\s*order by created_at/,
-  );
-  assert.match(
-    productMetadataSource,
-    /select tenant_id, role from tenant_members where user_id = \$\{userId\} and is_active = true order by created_at limit 1/,
-  );
+  // Central resolution (support-button batch): active membership or an
+  // explicit support grant, never a per-module oldest-membership query.
+  assert.match(optionsSource, /resolveMemberRow\(sql, userId\)/);
+  assert.match(optionGroupsSource, /resolveMemberRow\(sql, context\.userId\)/);
+  assert.match(productMetadataSource, /resolveMemberRow\(sql, userId\)/);
 });
 
 test("F6.1-AUTH-01/B: every permitted order status transition is authorized", () => {

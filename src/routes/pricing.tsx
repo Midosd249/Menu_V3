@@ -108,8 +108,8 @@ function Pricing() {
                   <h3 className="font-semibold">{lang === "ar" ? "ما نحتاجه منك" : "What we need from you"}</h3>
                   <ul className="mt-2 grid gap-2">
                     {(lang === "ar"
-                      ? ["صور واضحة أو ملف لمنيوك الحالي كاملاً بالأسعار", "مراجعتك للمنيو قبل نشره واعتمادك له", "أي إضافات خارج المنيو المرسل — كفروع إضافية أو تعديلات لاحقة — تُتفق عليها في العرض قبل البدء"]
-                      : ["Clear photos or a file of your complete current menu with prices", "Your review and approval before publishing", "Anything beyond the menu you send — extra branches or later changes — is agreed in the quote before we start"]
+                      ? ["صور واضحة أو ملف لمنيوك الحالي كاملاً بالأسعار", "زر «اطلب مساعدة Menuun» داخل حسابك يمنحنا دخولاً مؤقتاً مسجلاً للعمل على منيوك — بلا كلمة مرورك، وتلغيه متى شئت", "مراجعتك للمنيو قبل نشره واعتمادك له", "أي إضافات خارج المنيو المرسل — كفروع إضافية أو تعديلات لاحقة — تُتفق عليها في العرض قبل البدء"]
+                      : ["Clear photos or a file of your complete current menu with prices", "The «Request Menuun help» button in your account grants us temporary, logged access to work on your menu — never your password, revocable anytime", "Your review and approval before publishing", "Anything beyond the menu you send — extra branches or later changes — is agreed in the quote before we start"]
                     ).map((item) => (
                       <li key={item} className="flex items-start gap-2">
                         <ClipboardList className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />

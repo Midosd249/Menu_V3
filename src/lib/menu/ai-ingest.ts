@@ -157,15 +157,14 @@ async function extractBatch(sourceText: string, categories: Category[], sql: Awa
     systemPrompt: "You are a careful restaurant menu extraction assistant. Extract only products supported by the supplied source fragment. Never fabricate facts.",
   });
 }
-function canUse(role: string) { return role === "owner" || role === "admin" || role === "editor"; }
+function canUse(role: string) { return role === "owner" || role === "admin" || role === "editor" || role === "support_edit"; }
 
 export const generateMenuOnboardingDraft = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.object({ sourceText: z.string().trim().min(1).max(100000), sourceType: z.enum(["text", "image", "pdf", "csv"]) }))
   .handler(async ({ context, data }) => {
     const sql = await getSql();
-    const members = await sql<{ tenant_id: string; role: string }>`select tenant_id, role from tenant_members where user_id = ${context.userId} and is_active = true order by created_at limit 1`;
-    const member = members[0];
+    const member = await (await import("@/lib/auth/authorization.server")).resolveMemberRow(sql, context.userId);
     if (!member) return { ok: false as const, code: "not_found", error: "لا يوجد حساب مطعم نشط" };
     if (!canUse(member.role)) return { ok: false as const, code: "forbidden", error: "ليست لديك صلاحية استخدام استيراد القائمة بالذكاء الاصطناعي" };
 
@@ -295,8 +294,7 @@ export const organizeMenuOnboardingDraft = createServerFn({ method: "POST" })
   .validator(organizeInputSchema)
   .handler(async ({ context, data }) => {
     const sql = await getSql();
-    const members = await sql<{ tenant_id: string; role: string }>`select tenant_id, role from tenant_members where user_id = ${context.userId} and is_active = true order by created_at limit 1`;
-    const member = members[0];
+    const member = await (await import("@/lib/auth/authorization.server")).resolveMemberRow(sql, context.userId);
     if (!member) return { ok: false as const, code: "not_found", error: "لا يوجد حساب مطعم نشط" };
     if (!canUse(member.role)) return { ok: false as const, code: "forbidden", error: "ليست لديك صلاحية تنظيم القائمة بالذكاء الاصطناعي" };
 

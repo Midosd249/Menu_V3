@@ -51,6 +51,7 @@ import { Route as ThemesIndexRouteImport } from './routes/themes/index'
 import { Route as ThemesPreviewRouteImport } from './routes/themes/preview'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiCronLifecycleEmailsRouteImport } from './routes/api/cron/lifecycle-emails'
+import { Route as ApiCronSupportExpiryRouteImport } from './routes/api/cron/support-expiry'
 import { Route as ApiLifecycleUnsubscribeRouteImport } from './routes/api/lifecycle/unsubscribe'
 import { Route as MSlugBranchRouteImport } from './routes/m.$slug.$branch'
 import { Route as ApiMediaProductTenantIdProductIdRouteImport } from './routes/api/media/product/$tenantId/$productId'
@@ -267,6 +268,11 @@ const ApiCronLifecycleEmailsRoute = ApiCronLifecycleEmailsRouteImport.update({
   path: '/api/cron/lifecycle-emails',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCronSupportExpiryRoute = ApiCronSupportExpiryRouteImport.update({
+  id: '/api/cron/support-expiry',
+  path: '/api/cron/support-expiry',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiLifecycleUnsubscribeRoute = ApiLifecycleUnsubscribeRouteImport.update({
   id: '/api/lifecycle/unsubscribe',
   path: '/api/lifecycle/unsubscribe',
@@ -333,6 +339,7 @@ export interface FileRoutesByFullPath {
   '/themes/': typeof ThemesIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/cron/lifecycle-emails': typeof ApiCronLifecycleEmailsRoute
+  '/api/cron/support-expiry': typeof ApiCronSupportExpiryRoute
   '/api/lifecycle/unsubscribe': typeof ApiLifecycleUnsubscribeRoute
   '/m/$slug/$branch': typeof MSlugBranchRoute
   '/api/media/product/$tenantId/$productId': typeof ApiMediaProductTenantIdProductIdRoute
@@ -380,6 +387,7 @@ export interface FileRoutesByTo {
   '/themes': typeof ThemesIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/cron/lifecycle-emails': typeof ApiCronLifecycleEmailsRoute
+  '/api/cron/support-expiry': typeof ApiCronSupportExpiryRoute
   '/api/lifecycle/unsubscribe': typeof ApiLifecycleUnsubscribeRoute
   '/m/$slug/$branch': typeof MSlugBranchRoute
   '/api/media/product/$tenantId/$productId': typeof ApiMediaProductTenantIdProductIdRoute
@@ -429,6 +437,7 @@ export interface FileRoutesById {
   '/themes/': typeof ThemesIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/cron/lifecycle-emails': typeof ApiCronLifecycleEmailsRoute
+  '/api/cron/support-expiry': typeof ApiCronSupportExpiryRoute
   '/api/lifecycle/unsubscribe': typeof ApiLifecycleUnsubscribeRoute
   '/m/$slug/$branch': typeof MSlugBranchRoute
   '/api/media/product/$tenantId/$productId': typeof ApiMediaProductTenantIdProductIdRoute
@@ -479,6 +488,7 @@ export interface FileRouteTypes {
     | '/themes/'
     | '/api/auth/$'
     | '/api/cron/lifecycle-emails'
+    | '/api/cron/support-expiry'
     | '/api/lifecycle/unsubscribe'
     | '/m/$slug/$branch'
     | '/api/media/product/$tenantId/$productId'
@@ -526,6 +536,7 @@ export interface FileRouteTypes {
     | '/themes'
     | '/api/auth/$'
     | '/api/cron/lifecycle-emails'
+    | '/api/cron/support-expiry'
     | '/api/lifecycle/unsubscribe'
     | '/m/$slug/$branch'
     | '/api/media/product/$tenantId/$productId'
@@ -574,6 +585,7 @@ export interface FileRouteTypes {
     | '/themes/'
     | '/api/auth/$'
     | '/api/cron/lifecycle-emails'
+    | '/api/cron/support-expiry'
     | '/api/lifecycle/unsubscribe'
     | '/m/$slug/$branch'
     | '/api/media/product/$tenantId/$productId'
@@ -600,6 +612,7 @@ export interface RootRouteChildren {
   ThemesIndexRoute: typeof ThemesIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiCronLifecycleEmailsRoute: typeof ApiCronLifecycleEmailsRoute
+  ApiCronSupportExpiryRoute: typeof ApiCronSupportExpiryRoute
   ApiLifecycleUnsubscribeRoute: typeof ApiLifecycleUnsubscribeRoute
   ApiMediaProductTenantIdProductIdRoute: typeof ApiMediaProductTenantIdProductIdRoute
   ApiMediaTenantTenantIdKindRoute: typeof ApiMediaTenantTenantIdKindRoute
@@ -901,6 +914,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCronLifecycleEmailsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/cron/support-expiry': {
+      id: '/api/cron/support-expiry'
+      path: '/api/cron/support-expiry'
+      fullPath: '/api/cron/support-expiry'
+      preLoaderRoute: typeof ApiCronSupportExpiryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/lifecycle/unsubscribe': {
       id: '/api/lifecycle/unsubscribe'
       path: '/api/lifecycle/unsubscribe'
@@ -1035,6 +1055,7 @@ const rootRouteChildren: RootRouteChildren = {
   ThemesIndexRoute: ThemesIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiCronLifecycleEmailsRoute: ApiCronLifecycleEmailsRoute,
+  ApiCronSupportExpiryRoute: ApiCronSupportExpiryRoute,
   ApiLifecycleUnsubscribeRoute: ApiLifecycleUnsubscribeRoute,
   ApiMediaProductTenantIdProductIdRoute: ApiMediaProductTenantIdProductIdRoute,
   ApiMediaTenantTenantIdKindRoute: ApiMediaTenantTenantIdKindRoute,

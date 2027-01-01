@@ -32,6 +32,9 @@ export type BillingSummary = {
 type Membership = { tenant_id: string; role: Role };
 
 async function membershipOf(sql: Sql, userId: string): Promise<Membership | null> {
+  // Billing is always blocked in support mode.
+  const { readSupportCookie } = await import("./support.server");
+  if (readSupportCookie()) return null;
   const rows = await sql<Membership>`
     select tenant_id, role
     from tenant_members

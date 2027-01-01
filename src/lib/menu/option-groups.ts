@@ -5,7 +5,7 @@ import { getSql } from "@/lib/db";
 import type { FnResult, ModifierGroup, Role } from "./types";
 
 function canRead(role: Role) {
-  return role === "owner" || role === "admin" || role === "editor";
+  return role === "owner" || role === "admin" || role === "editor" || role === "support_view" || role === "support_edit";
 }
 
 export const listModifierGroups = createServerFn({ method: "GET" })
@@ -14,13 +14,7 @@ export const listModifierGroups = createServerFn({ method: "GET" })
   .handler(async ({ context }): Promise<FnResult<ModifierGroup[]>> => {
     try {
       const sql = await getSql();
-      const members = await sql<{ tenant_id: string; role: Role }>`
-        select tenant_id, role from tenant_members
-        where user_id = ${context.userId} and is_active = true
-        order by created_at
-        limit 1
-      `;
-      const member = members[0];
+      const member = await (await import("@/lib/auth/authorization.server")).resolveMemberRow(sql, context.userId);
       if (!member) return { ok: false, code: "not_found", error: "لا يوجد مطعم" };
       if (!canRead(member.role)) return { ok: false, code: "forbidden", error: "ليست لديك صلاحية" };
       const rows = await sql`

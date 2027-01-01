@@ -97,15 +97,9 @@ export const deleteSampleMenu = createServerFn({ method: "POST" })
   .handler(async ({ context }): Promise<FnResult<{ deletedProducts: number; deletedCategories: number }>> => {
     try {
       const sql = await getSql();
-      const members = await sql<{ tenant_id: string; role: Role }>`
-        select tenant_id, role from tenant_members
-        where user_id = ${context.userId} and is_active = true
-        order by created_at
-        limit 1
-      `;
-      const member = members[0];
+      const member = await (await import("@/lib/auth/authorization.server")).resolveMemberRow(sql, context.userId);
       if (!member) return { ok: false, code: "not_found", error: "لا توجد مساحة عمل مرتبطة بحسابك" };
-      if (member.role !== "owner" && member.role !== "admin" && member.role !== "editor") {
+      if (member.role !== "owner" && member.role !== "admin" && member.role !== "editor" && member.role !== "support_edit") {
         return { ok: false, code: "forbidden", error: "ليست لديك صلاحية" };
       }
       const deletedProducts = await sql<{ id: string }>`

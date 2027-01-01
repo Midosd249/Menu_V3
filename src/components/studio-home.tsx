@@ -48,7 +48,7 @@ function formatNumber(value: number, lang: "ar" | "en") {
   return new Intl.NumberFormat(lang === "ar" ? "ar-SA-u-nu-latn" : "en-SA").format(value);
 }
 
-function hrefAllowed(href: string, role: "owner" | "admin" | "editor" | "staff") {
+function hrefAllowed(href: string, role: import("@/lib/menu/types").Role) {
   if (href === "/studio/brand" || href === "/studio/branches") return canWriteSettings(role);
   return href === "/studio/menu" || href === "/studio/intelligence";
 }

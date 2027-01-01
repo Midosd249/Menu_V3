@@ -62,14 +62,9 @@ export const extractMenuDocument = createServerFn({ method: "POST" })
       }
 
       const sql = await getSql();
-      const members = await sql<{ tenant_id: string; role: string }>`
-        select tenant_id, role from tenant_members
-        where user_id = ${context.userId} and is_active = true
-        order by created_at limit 1
-      `;
-      const member = members[0];
+      const member = await (await import("@/lib/auth/authorization.server")).resolveMemberRow(sql, context.userId);
       if (!member) return { ok: false as const, code: "not_found", error: "لا يوجد حساب مطعم نشط" };
-      if (!(member.role === "owner" || member.role === "admin" || member.role === "editor")) {
+      if (!(member.role === "owner" || member.role === "admin" || member.role === "editor" || member.role === "support_edit")) {
         return { ok: false as const, code: "forbidden", error: "ليست لديك صلاحية استخدام استيراد القائمة بالذكاء الاصطناعي" };
       }
       const tenantId = member.tenant_id;

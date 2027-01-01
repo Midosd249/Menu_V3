@@ -22,6 +22,10 @@ const ROLE_PERMISSIONS: Record<Role, ReadonlySet<Permission>> = {
   ]),
   editor: new Set(["menu.read", "menu.write"]),
   staff: new Set(["menu.read"]),
+  // Support roles are trimmed by construction: no team, ever. Billing and
+  // workspace deletion have no permission here and are blocked separately.
+  support_view: new Set(["menu.read", "settings.read", "orders.read", "analytics.read"]),
+  support_edit: new Set(["menu.read", "menu.write", "settings.read", "settings.write", "orders.read", "orders.write", "analytics.read"]),
 };
 
 export function hasPermission(role: Role, permission: Permission): boolean {
@@ -33,5 +37,6 @@ export function requirePermission(role: Role, permission: Permission): void {
 }
 
 export function canWriteMenu(role: Role): boolean { return hasPermission(role, "menu.write"); }
+export function isSupportRole(role: Role): boolean { return role === "support_view" || role === "support_edit"; }
 export function canWriteSettings(role: Role): boolean { return hasPermission(role, "settings.write"); }
 export function canManageTeam(role: Role): boolean { return hasPermission(role, "team.write"); }

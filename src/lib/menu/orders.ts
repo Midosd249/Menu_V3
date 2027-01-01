@@ -1,7 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { authMiddleware } from "@/lib/auth/middleware";
-import { authorizeMutation } from "@/lib/auth/authorization.server";
+import { authorizeMutation, resolveMemberRow } from "@/lib/auth/authorization.server";
+import { maskCustomerContact } from "./support-core";
 import { getSql } from "@/lib/db";
 import { recordCompletedOrderGuest } from "./guest-relationships.server";
 import { newId } from "@/lib/utils";
@@ -31,6 +32,10 @@ export { BULK_ARCHIVE_DAY_OPTIONS, BULK_ARCHIVE_OLDER_THAN_DAYS, canArchiveOrder
 
 async function getClientTenantIds(userId: string): Promise<string[]> {
   const sql = await getSql();
+  const member = await resolveMemberRow(sql, userId);
+  if (member?.support) return [member.tenant_id];
+  const { readSupportCookie } = await import("./support.server");
+  if (readSupportCookie()) return []; // invalid support session: fail closed
   const rows = await sql<{ id: string }>`
     select t.id
     from tenants t
@@ -48,6 +53,13 @@ async function getClientTenantIds(userId: string): Promise<string[]> {
 async function assertOrderAccess(userId: string, orderId: string): Promise<FnResult<true>> {
   try {
     const sql = await getSql();
+    const member = await resolveMemberRow(sql, userId);
+    if (member?.support) {
+      const rows = await sql<{ id: string }>`select id from orders where id = ${orderId} and tenant_id = ${member.tenant_id} limit 1`;
+      return rows[0] ? { ok: true, data: true } : { ok: false, code: "forbidden", error: "لا تملك صلاحية هذا الطلب" };
+    }
+    const { readSupportCookie } = await import("./support.server");
+    if (readSupportCookie()) return { ok: false, code: "forbidden", error: "انتهت جلسة الدعم أو أُلغيت" };
     const rows = await sql<{ id: string }>`
       select o.id
       from orders o
@@ -84,15 +96,16 @@ function mapItem(row: Record<string, unknown>): OrderItemDetail {
   };
 }
 
-function mapOrder(row: Record<string, unknown>): AdminOrder {
+function mapOrder(row: Record<string, unknown>, maskContacts = false): AdminOrder {
   const rawItems = Array.isArray(row.items) ? row.items : [];
-  return { id: String(row.id), orderNumber: Number(row.order_number ?? 0), tenantId: String(row.tenant_id), branchId: row.branch_id == null ? null : String(row.branch_id), restaurantName: String(row.restaurant_name ?? ""), branchName: String(row.branch_name ?? ""), tableLabel: row.table_label == null ? null : String(row.table_label), status: row.status as OrderStatus, source: String(row.source ?? "web"), customerName: String(row.customer_name ?? ""), customerPhone: String(row.customer_phone ?? ""), customerEmail: String(row.customer_email ?? ""), notes: String(row.notes ?? ""), currency: String(row.currency ?? "SAR"), subtotal: Number(row.subtotal ?? 0), total: Number(row.total ?? 0), preparationDurationMinutes: row.preparation_duration_minutes == null ? null : Number(row.preparation_duration_minutes), estimatedReadyAt: row.estimated_ready_at == null ? null : new Date(String(row.estimated_ready_at)).toISOString(), itemCount: Number(row.item_count ?? rawItems.length), items: rawItems.map((item) => mapItem(item as Record<string, unknown>)), createdAt: new Date(String(row.created_at)).toISOString(), updatedAt: new Date(String(row.updated_at ?? row.created_at)).toISOString(), archivedAt: row.archived_at == null ? null : new Date(String(row.archived_at)).toISOString() };
+  return { id: String(row.id), orderNumber: Number(row.order_number ?? 0), tenantId: String(row.tenant_id), branchId: row.branch_id == null ? null : String(row.branch_id), restaurantName: String(row.restaurant_name ?? ""), branchName: String(row.branch_name ?? ""), tableLabel: row.table_label == null ? null : String(row.table_label), status: row.status as OrderStatus, source: String(row.source ?? "web"), customerName: String(row.customer_name ?? ""), customerPhone: maskContacts ? maskCustomerContact(String(row.customer_phone ?? "")) : String(row.customer_phone ?? ""), customerEmail: maskContacts ? maskCustomerContact(String(row.customer_email ?? "")) : String(row.customer_email ?? ""), notes: String(row.notes ?? ""), currency: String(row.currency ?? "SAR"), subtotal: Number(row.subtotal ?? 0), total: Number(row.total ?? 0), preparationDurationMinutes: row.preparation_duration_minutes == null ? null : Number(row.preparation_duration_minutes), estimatedReadyAt: row.estimated_ready_at == null ? null : new Date(String(row.estimated_ready_at)).toISOString(), itemCount: Number(row.item_count ?? rawItems.length), items: rawItems.map((item) => mapItem(item as Record<string, unknown>)), createdAt: new Date(String(row.created_at)).toISOString(), updatedAt: new Date(String(row.updated_at ?? row.created_at)).toISOString(), archivedAt: row.archived_at == null ? null : new Date(String(row.archived_at)).toISOString() };
 }
 
 type SqlClient = Awaited<ReturnType<typeof getSql>>;
+async function inSupportMode(): Promise<boolean> { const { readSupportCookie } = await import("./support.server"); return Boolean(readSupportCookie()); }
 
 /** Full admin view of one order; item_count is the sum of quantities. */
-async function fetchAdminOrder(sql: SqlClient, id: string, includeArchived = false): Promise<AdminOrder | null> {
+async function fetchAdminOrder(sql: SqlClient, id: string, includeArchived = false, maskContacts = false): Promise<AdminOrder | null> {
   const rows = await sql<Record<string, unknown>>`
     select o.*, t.name_ar as restaurant_name, coalesce(b.name_ar, 'كل الفروع') as branch_name, rt.label as table_label,
       (select coalesce(sum(oi.quantity), 0) from order_items oi where oi.order_id = o.id) as item_count,
@@ -101,7 +114,7 @@ async function fetchAdminOrder(sql: SqlClient, id: string, includeArchived = fal
     left join restaurant_tables rt on rt.id = o.table_id and rt.tenant_id = o.tenant_id and rt.branch_id = o.branch_id
     where o.id = ${id} and (${includeArchived}::boolean or o.archived_at is null) limit 1
   `;
-  return rows[0] ? mapOrder(rows[0]) : null;
+  return rows[0] ? mapOrder(rows[0], maskContacts) : null;
 }
 
 export const getOrdersDashboard = createServerFn({ method: "GET" })
@@ -113,6 +126,7 @@ export const getOrdersDashboard = createServerFn({ method: "GET" })
       const tenantIds = await getClientTenantIds(context.userId);
       if (!tenantIds.length) return { ok: true, data: { total: 0, newCount: 0, activeCount: 0, completedCount: 0, cancelledCount: 0, archivedCount: 0, bulkArchivableCount: 0, orders: [] } };
       const archivedView = data.view === "archived";
+      const maskContacts = await inSupportMode();
       const q = data.q ? orderSearchPattern(data.q) : null;
       const orderNumber = data.q ? parseOrderNumberQuery(data.q) : null;
       const rows = await sql<Record<string, unknown>>`
@@ -126,7 +140,7 @@ export const getOrdersDashboard = createServerFn({ method: "GET" })
           left join restaurant_tables rt on rt.id = o.table_id and rt.tenant_id = o.tenant_id and rt.branch_id = o.branch_id
           where ((${archivedView}::boolean and o.archived_at is not null) or (not ${archivedView}::boolean and o.archived_at is null))
             and (${data.status ?? null}::text is null or o.status = ${data.status ?? null})
-            and (${q}::text is null or lower(t.name_ar) like ${q} escape '\' or lower(coalesce(t.name_en,'')) like ${q} escape '\' or lower(coalesce(b.name_ar,'')) like ${q} escape '\' or o.customer_phone like ${q} escape '\' or lower(o.customer_name) like ${q} escape '\' or (${orderNumber}::text is not null and o.order_number::text = ${orderNumber}))
+            and (${q}::text is null or lower(t.name_ar) like ${q} escape '\' or lower(coalesce(t.name_en,'')) like ${q} escape '\' or lower(coalesce(b.name_ar,'')) like ${q} escape '\' or (not ${maskContacts}::boolean and o.customer_phone like ${q} escape '\') or lower(o.customer_name) like ${q} escape '\' or (${orderNumber}::text is not null and o.order_number::text = ${orderNumber}))
         ),
         page_orders as (
           select * from filtered
@@ -206,7 +220,7 @@ export const getOrdersDashboard = createServerFn({ method: "GET" })
           ) as orders
         from summary      `;
       const row = rows[0];
-      const orders = Array.isArray(row?.orders) ? row.orders.map((o) => mapOrder(o as Record<string, unknown>)) : [];
+      const orders = Array.isArray(row?.orders) ? row.orders.map((o) => mapOrder(o as Record<string, unknown>, maskContacts)) : [];
       return { ok: true, data: { total: Number(row?.total ?? 0), newCount: Number(row?.new_count ?? 0), activeCount: Number(row?.active_count ?? 0), completedCount: Number(row?.completed_count ?? 0), cancelledCount: Number(row?.cancelled_count ?? 0), archivedCount: Number(row?.archived_count ?? 0), bulkArchivableCount: Number(row?.bulk_archivable_count ?? 0), orders } };
     } catch (err) {
       console.error("getOrdersDashboard failed", err);
@@ -241,7 +255,7 @@ export const updateOrderStatus = createServerFn({ method: "POST" })
       // write: return the current order without authorizing a mutation, without
       // issuing an UPDATE and without recording an audit event.
       if (fromStatus === data.status) {
-        const current = await fetchAdminOrder(sql, data.id);
+        const current = await fetchAdminOrder(sql, data.id, false, await inSupportMode());
         return current ? { ok: true, data: current } : { ok: false, code: "not_found", error: "الطلب غير موجود" };
       }
 
@@ -301,7 +315,7 @@ export const updateOrderStatus = createServerFn({ method: "POST" })
         // never fail the status update the owner just made.
         try { await recordCompletedOrderGuest(sql, data.id); } catch (error) { console.error("recordCompletedOrderGuest failed", error); }
       }
-      const detail = await fetchAdminOrder(sql, data.id);
+      const detail = await fetchAdminOrder(sql, data.id, false, await inSupportMode());
       return detail ? { ok: true, data: detail } : { ok: false, code: "not_found", error: "The order does not exist." };
     } catch (err) {
       if (err instanceof Error && /invalid order status transition/i.test(err.message)) return { ok: false, code: "invalid", error: "لا يمكن نقل الطلب إلى الحالة المطلوبة من حالته الحالية." };
@@ -364,7 +378,7 @@ export const extendOrderPreparation = createServerFn({ method: "POST" })
         returning o.id
       `;
       if (!rows[0]) return { ok: false, code: "conflict", error: "تغيّر الطلب أثناء التحديث. أعد المحاولة." };
-      const detail = await fetchAdminOrder(sql, data.id);
+      const detail = await fetchAdminOrder(sql, data.id, false, await inSupportMode());
       return detail ? { ok: true, data: detail } : { ok: false, code: "not_found", error: "الطلب غير موجود" };
     } catch (err) {
       console.error("extendOrderPreparation failed", err);
@@ -460,7 +474,7 @@ export const restoreOrder = createServerFn({ method: "POST" })
         returning id
       `;
       if (!rows[0]) return { ok: false, code: "conflict", error: "تغيّر الطلب أثناء الاسترجاع. أعد المحاولة." };
-      const detail = await fetchAdminOrder(sql, data.id);
+      const detail = await fetchAdminOrder(sql, data.id, false, await inSupportMode());
       return detail ? { ok: true, data: detail } : { ok: false, code: "not_found", error: "الطلب غير موجود" };
     } catch (err) {
       console.error("restoreOrder failed", err);

@@ -369,3 +369,43 @@ export function scheduleOrderPush(input: { tenantId: string; orderId: string }):
     .then(({ waitUntil }) => waitUntil(work))
     .catch(() => undefined);
 }
+
+/** Support-request push: to platform admins, or to a tenant's owners.
+ * Best-effort, never throws, no customer contact data in payload. */
+export async function sendSupportPush(input: {
+  audience: "platform_admins" | "tenant_owners";
+  tenantId?: string;
+  title: string;
+  body: string;
+  url: string;
+  tag: string;
+}): Promise<{ sent: number }> {
+  const config = vapid();
+  if (!config) return { sent: 0 };
+  try {
+    const sql = await loadSql();
+    const rows = input.audience === "platform_admins"
+      ? await sql<SubscriptionRow>`
+          select ps.id, ps.endpoint, ps.p256dh, ps.auth
+          from push_subscriptions ps
+          where ps.disabled_at is null
+            and menu_v3.is_platform_admin(ps.user_id)`
+      : await sql<SubscriptionRow>`
+          select ps.id, ps.endpoint, ps.p256dh, ps.auth
+          from push_subscriptions ps
+          join tenants t on t.id = ps.tenant_id
+          where ps.tenant_id = ${input.tenantId ?? ""}
+            and ps.disabled_at is null
+            and (t.owner_user_id = ps.user_id or exists (
+              select 1 from tenant_members tm
+              where tm.tenant_id = ps.tenant_id and tm.user_id = ps.user_id
+                and tm.is_active = true and tm.role = 'owner'))`;
+    if (!rows.length) return { sent: 0 };
+    const payload = JSON.stringify({ title: input.title, body: input.body, url: input.url, tag: input.tag, orderId: null, newCount: 0 });
+    const summary = await deliver(sql, config, rows, payload, "menuun-support");
+    return { sent: summary.sent };
+  } catch (error) {
+    if (!isMissingPushTableError(error)) console.error("sendSupportPush failed", errorName(error));
+    return { sent: 0 };
+  }
+}

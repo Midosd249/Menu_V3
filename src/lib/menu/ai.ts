@@ -48,11 +48,11 @@ type AiResult =
   | { operation: "price"; price: number | null; cleanedNameAr: string };
 
 function canWriteMenu(role: Role) {
-  return role === "owner" || role === "admin" || role === "editor";
+  return role === "owner" || role === "admin" || role === "editor" || role === "support_edit";
 }
 async function getMember(sql: Awaited<ReturnType<typeof getSql>>, userId: string) {
-  const rows = await sql<Member>`select tenant_id, role from tenant_members where user_id = ${userId} and is_active = true order by created_at limit 1`;
-  return rows[0] ?? null;
+  const { resolveMemberRow } = await import("@/lib/auth/authorization.server");
+  return resolveMemberRow(sql, userId);
 }
 function jsonSchema(name: string, properties: Record<string, unknown>, required: string[]): JsonSchema {
   return { name, strict: true, schema: { type: "object", properties, required, additionalProperties: false } };
