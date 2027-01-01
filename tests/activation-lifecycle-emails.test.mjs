@@ -25,7 +25,7 @@ test("migration is additive, server-only, and dedupes by (user, kind)", () => {
 test("cron endpoint requires the bearer secret and is scheduled daily", () => {
   assert.match(cronRoute, /isAuthorizedCronRequest\(request\.headers\.get\("authorization"\), process\.env\.CRON_SECRET\)/);
   assert.match(cronRoute, /status: 401/);
-  assert.deepEqual(vercel.crons, [{ path: "/api/cron/lifecycle-emails", schedule: "0 6 * * *" }, { path: "/api/cron/support-expiry", schedule: "0 * * * *" }]);
+  assert.deepEqual(vercel.crons, [{ path: "/api/cron/lifecycle-emails", schedule: "0 6 * * *" }, { path: "/api/cron/support-expiry", schedule: "0 7 * * *" }]);
 });
 
 test("unsubscribe route verifies the signed token before opting out", () => {
