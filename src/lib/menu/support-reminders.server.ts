@@ -1,5 +1,5 @@
 // Expiry reminders for support grants (batch C): grants expiring within
-// 2 hours get one reminder to the owner (extend in one tap from Studio)
+// 26 hours (daily cron — Hobby plan allows daily crons only) get one reminder to the owner (extend in one tap from Studio)
 // and to platform admins. Claim-first via reminded_at so cron retries
 // never double-send. Missing table = silent no-op.
 import { getSql } from "../db.ts";
@@ -15,7 +15,7 @@ export async function runSupportExpiryReminders(): Promise<{ reminded: number }>
         and g.revoked_at is null
         and g.reminded_at is null
         and g.expires_at > now()
-        and g.expires_at <= now() + interval '2 hours'
+        and g.expires_at <= now() + interval '26 hours'
       returning g.id, g.tenant_id, g.expires_at, t.name_ar as restaurant_name`;
   } catch (error) {
     if ((error as { code?: string })?.code === "42P01") return { reminded: 0 };
