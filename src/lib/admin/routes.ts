@@ -1,5 +1,5 @@
-export type Tab = "overview" | "activation" | "tenants" | "orders" | "clients" | "branches" | "projects" | "subscriptions" | "analytics" | "activity" | "system";
-export type AdminRoutePath = "/admin" | "/admin/activation" | "/admin/restaurants" | "/admin/orders" | "/admin/clients" | "/admin/branches" | "/admin/projects" | "/admin/subscriptions" | "/admin/analytics" | "/admin/activity" | "/admin/system";
+export type Tab = "overview" | "activation" | "tenants" | "orders" | "clients" | "branches" | "projects" | "subscriptions" | "analytics" | "activity" | "system" | "support";
+export type AdminRoutePath = "/admin" | "/admin/activation" | "/admin/restaurants" | "/admin/orders" | "/admin/clients" | "/admin/branches" | "/admin/projects" | "/admin/subscriptions" | "/admin/analytics" | "/admin/activity" | "/admin/system" | "/admin/support";
 
 export const ADMIN_ROUTES: Record<Tab, AdminRoutePath> = {
   overview: "/admin",
@@ -13,6 +13,7 @@ export const ADMIN_ROUTES: Record<Tab, AdminRoutePath> = {
   analytics: "/admin/analytics",
   activity: "/admin/activity",
   system: "/admin/system",
+  support: "/admin/support",
 };
 
 export const ADMIN_WORKSPACE_TABS: Record<string, Tab> = {
@@ -26,4 +27,5 @@ export const ADMIN_WORKSPACE_TABS: Record<string, Tab> = {
   analytics: "analytics",
   activity: "activity",
   system: "system",
+  support: "support",
 };

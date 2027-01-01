@@ -14,12 +14,12 @@ const input = z.object({
 type Member = { tenant_id: string; role: Role };
 
 function canWrite(role: Role) {
-  return role === "owner" || role === "admin" || role === "editor";
+  return role === "owner" || role === "admin" || role === "editor" || role === "support_edit";
 }
 
 async function getMember(sql: Awaited<ReturnType<typeof getSql>>, userId: string) {
-  const rows = await sql<Member>`select tenant_id, role from tenant_members where user_id = ${userId} and is_active = true order by created_at limit 1`;
-  return rows[0] ?? null;
+  const { resolveMemberRow } = await import("@/lib/auth/authorization.server");
+  return resolveMemberRow(sql, userId);
 }
 
 export const saveProductMetadata = createServerFn({ method: "POST" })

@@ -7,6 +7,7 @@ export type Membership = {
   userId: string;
   role: Role;
   branchScope: string[] | null;
+  support?: { grantId: string; mode: "view" | "edit"; expiresAt: string };
 };
 
 export type AuthorizationContext = Membership & { branchId: string | null };
@@ -21,6 +22,19 @@ export class AuthorizationError extends Error {
 }
 
 export async function getMembership(sql: Sql, userId: string, tenantId?: string): Promise<Membership | null> {
+  // Explicit support session wins and fails closed: while its cookie is
+  // present, resolution is the granted tenant or nothing — never the
+  // platform admin's own oldest membership.
+  const { resolveSupportSession } = await import("../menu/support.server.ts");
+  const support = await resolveSupportSession(sql, userId);
+  if (support === "invalid") return null;
+  if (support) {
+    if (tenantId && tenantId !== support.tenantId) return null;
+    return {
+      tenantId: support.tenantId, userId, role: support.role, branchScope: null,
+      support: { grantId: support.grantId, mode: support.mode, expiresAt: support.expiresAt },
+    };
+  }
   const rows = tenantId
     ? await sql<{ tenant_id: string; user_id: string; access_role: AccessRole; branch_scope: string[] | null }>`
         select tenant_id, user_id, access_role, branch_scope
@@ -59,11 +73,11 @@ export function requirePermissionForRole(role: Role, permission: Permission): vo
 }
 
 export function roleCanAccessAssignedBranch(role: Role, isExplicitlyAssigned: boolean): boolean {
-  return role === "owner" || role === "admin" || isExplicitlyAssigned;
+  return role === "owner" || role === "admin" || role === "support_view" || role === "support_edit" || isExplicitlyAssigned;
 }
 
 export async function canAccessBranch(sql: Sql, membership: Membership, branchId: string): Promise<boolean> {
-  if (membership.role === "owner" || membership.role === "admin") return true;
+  if (membership.role === "owner" || membership.role === "admin" || membership.support) return true;
   if (membership.branchScope?.includes(branchId)) return true;
 
   const rows = await sql<{ id: string }>`
@@ -103,4 +117,15 @@ export async function requireTenantResource(
 ): Promise<void> {
   const rows = await sql.query<{ id: string }>(`select id from ${table} where id = $1 and tenant_id = $2 limit 1`, [resourceId, tenantId]);
   if (!rows[0]) throw new AuthorizationError("not_found", "العنصر المطلوب غير موجود");
+}
+
+/** Row-shaped adapter for modules that historically queried tenant_members
+ * directly (oldest membership). Support sessions resolve here too. */
+export async function resolveMemberRow(
+  sql: Sql,
+  userId: string,
+): Promise<{ tenant_id: string; role: Role; support?: Membership["support"] } | null> {
+  const member = await getMembership(sql, userId);
+  if (!member) return null;
+  return { tenant_id: member.tenantId, role: member.role, support: member.support };
 }

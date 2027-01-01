@@ -23,35 +23,33 @@ const slugSchema = z
   .max(63)
   .regex(/^[a-z0-9][a-z0-9-]*$/);
 
-type MemberRow = { tenant_id: string; user_id: string; role: Role };
+type MemberRow = { tenant_id: string; user_id: string; role: Role; support?: { grantId: string; mode: "view" | "edit"; expiresAt: string } };
 
 async function membershipOf(
   sql: Sql,
   userId: string,
   tenantId?: string,
 ): Promise<MemberRow | null> {
-  if (tenantId) {
-    const rows = await sql<MemberRow>`
-      select tenant_id, user_id, role from tenant_members
-      where user_id = ${userId} and tenant_id = ${tenantId} and is_active = true
-      limit 1
-    `;
-    return rows[0] ?? null;
-  }
-  const rows = await sql<MemberRow>`
-    select tenant_id, user_id, role from tenant_members
-    where user_id = ${userId} and is_active = true
-    order by created_at
-    limit 1
-  `;
-  return rows[0] ?? null;
+  // Central resolution: an explicit support session resolves to the granted
+  // tenant with a trimmed synthetic role, or fails closed — never to the
+  // platform admin's own oldest membership.
+  const { getMembership } = await import("@/lib/auth/authorization.server");
+  const member = await getMembership(sql, userId, tenantId);
+  if (!member) return null;
+  return { tenant_id: member.tenantId, user_id: member.userId, role: member.role, support: member.support };
+}
+
+async function auditSupport(sql: Sql, member: MemberRow, userId: string, label: string): Promise<void> {
+  if (!member.support) return;
+  const { auditSupportAction } = await import("./support.server");
+  await auditSupportAction(sql, { grantId: member.support.grantId, tenantId: member.tenant_id }, userId, label);
 }
 
 function canWriteMenu(role: Role) {
-  return role === "owner" || role === "admin" || role === "editor";
+  return role === "owner" || role === "admin" || role === "editor" || role === "support_edit";
 }
 function canWriteSettings(role: Role) {
-  return role === "owner" || role === "admin";
+  return role === "owner" || role === "admin" || role === "support_edit";
 }
 
 /* ------------------------------------------------------------------ */
@@ -244,6 +242,7 @@ export const createRestaurant = createServerFn({ method: "POST" })
     try {
       const sql = await getSql();
       const existing = await membershipOf(sql, context.userId);
+      if (existing?.support) return { ok: false, code: "forbidden", error: "وضع دعم Menuun لا ينشئ مطاعم" };
       if (existing) {
         const snapshot = await loadSnapshot(sql, existing.tenant_id, existing.role);
         return { ok: true, data: snapshot };
@@ -367,6 +366,7 @@ export const updateTenant = createServerFn({ method: "POST" })
           updated_at = now()
         where id = ${member.tenant_id}
       `;
+      await auditSupport(sql, member, context.userId, data.isPublished===true?"نشر المنيو":data.isPublished===false?"ألغى نشر المنيو":"عدّل إعدادات المطعم");
       return { ok: true, data: await loadSnapshot(sql, member.tenant_id, member.role) };
     } catch (err) {
       console.error("updateTenant failed", err);
@@ -410,6 +410,7 @@ export const saveCategory = createServerFn({ method: "POST" })
           )
         `;
       }
+      await auditSupport(sql, member, context.userId, `حفظ تصنيف «${data.nameAr}»`);
       return { ok: true, data: await loadSnapshot(sql, member.tenant_id, member.role) };
     } catch (err) {
       console.error("saveCategory failed", err);
@@ -428,6 +429,7 @@ export const deleteCategory = createServerFn({ method: "POST" })
       if (!canWriteMenu(member.role)) return { ok: false, code: "forbidden", error: "ليست لديك صلاحية" };
       await sql`update products set category_id = null where category_id = ${data.id} and tenant_id = ${member.tenant_id}`;
       await sql`delete from categories where id = ${data.id} and tenant_id = ${member.tenant_id}`;
+      await auditSupport(sql, member, context.userId, "حذف تصنيف");
       return { ok: true, data: await loadSnapshot(sql, member.tenant_id, member.role) };
     } catch (err) {
       console.error("deleteCategory failed", err);
@@ -523,6 +525,7 @@ export const saveProduct = createServerFn({ method: "POST" })
         } else if (productId && data.isFeatured === false && wasFeatured) {
           await clearFeaturedRank(tx, member.tenant_id, productId);
         }
+        await auditSupport(tx, member, context.userId, `حفظ صنف «${data.nameAr}» بسعر ${data.price}`);
         return { ok: true, data: await loadSnapshot(tx, member.tenant_id, member.role) };
       });
     } catch (err) {
@@ -559,6 +562,7 @@ export const toggleProduct = createServerFn({ method: "POST" })
           if (data.value && !wasFeatured) await appendFeaturedRank(tx, member.tenant_id, data.id);
           if (!data.value && wasFeatured) await clearFeaturedRank(tx, member.tenant_id, data.id);
         }
+        await auditSupport(tx, member, context.userId, "غيّر توفر صنف");
         return { ok: true, data: await loadSnapshot(tx, member.tenant_id, member.role) };
       });
     } catch (err) {
@@ -615,6 +619,7 @@ export const reorderFeatured = createServerFn({ method: "POST" })
           }
           throw error;
         }
+        await auditSupport(tx, member, context.userId, "رتّب اختياراتنا");
         return { ok: true, data: await loadSnapshot(tx, member.tenant_id, member.role) };
       });
     } catch (err) {
@@ -633,6 +638,7 @@ export const deleteProduct = createServerFn({ method: "POST" })
       if (!member) return { ok: false, code: "not_found", error: "لا يوجد مطعم" };
       if (!canWriteMenu(member.role)) return { ok: false, code: "forbidden", error: "ليست لديك صلاحية" };
       await sql`delete from products where id = ${data.id} and tenant_id = ${member.tenant_id}`;
+      await auditSupport(sql, member, context.userId, "حذف صنف");
       return { ok: true, data: await loadSnapshot(sql, member.tenant_id, member.role) };
     } catch (err) {
       console.error("deleteProduct failed", err);
@@ -763,6 +769,7 @@ export const reorderMenu = createServerFn({ method: "POST" })
           `;
         }
       }
+      await auditSupport(sql, member, context.userId, "أعاد ترتيب القائمة");
       return { ok: true, data: await loadMenuOrdering(sql, member.tenant_id, data.branchId) };
     } catch (err) {
       console.error("reorderMenu failed", err);
@@ -837,6 +844,7 @@ export const saveBranch = createServerFn({ method: "POST" })
           `;
         }
       }
+      await auditSupport(sql, member, context.userId, `حفظ فرع «${data.nameAr}»`);
       return { ok: true, data: await loadSnapshot(sql, member.tenant_id, member.role) };
     } catch (err) {
       console.error("saveBranch failed", err);
@@ -858,6 +866,7 @@ export const deleteBranch = createServerFn({ method: "POST" })
         return { ok: false, code: "invalid", error: "يجب الإبقاء على فرع واحد على الأقل" };
       }
       await sql`delete from branches where id = ${data.id} and tenant_id = ${member.tenant_id}`;
+      await auditSupport(sql, member, context.userId, "حذف فرع");
       return { ok: true, data: await loadSnapshot(sql, member.tenant_id, member.role) };
     } catch (err) {
       console.error("deleteBranch failed", err);
@@ -975,6 +984,7 @@ export const importProducts = createServerFn({ method: "POST" })
         }
       }
       const snapshot = await loadSnapshot(sql, member.tenant_id, member.role);
+      await auditSupport(sql, member, context.userId, `استورد ${imported} صنفاً`);
       return { ok: true, data: { imported, featuredSkipped, snapshot } };
     } catch (err) {
       console.error("importProducts failed", err);
@@ -1140,6 +1150,7 @@ export const seedStarterItems = createServerFn({ method: "POST" })
           values (${newId()}, ${member.tenant_id}, ${cat.id}, ${sort}, ${row.nameAr}, ${row.nameEn}, ${row.price}, true, false)
         `;
       }
+      await auditSupport(sql, member, context.userId, "عدّل أصناف البداية");
       return { ok: true, data: await loadSnapshot(sql, member.tenant_id, member.role) };
     } catch (err) {
       console.error("seedStarterItems failed", err);

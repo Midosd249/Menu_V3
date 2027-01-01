@@ -18,15 +18,8 @@ export const saveTenantTheme = createServerFn({ method: "POST" })
     if (!themeKey) return { ok: false, code: "invalid", error: "القالب غير صالح" };
     try {
       const sql = await getSql();
-      const members = await sql<{ tenant_id: string; role: "owner" | "admin" }>`
-        select tenant_id, role from tenant_members
-        where user_id = ${context.userId}
-          and tenant_id = ${data.tenantId}
-          and is_active = true
-          and role in ('owner', 'admin')
-        limit 1
-      `;
-      const member = members[0];
+      const resolved = await (await import("@/lib/auth/authorization.server")).resolveMemberRow(sql, context.userId);
+      const member = resolved && resolved.tenant_id === data.tenantId && (resolved.role === "owner" || resolved.role === "admin" || resolved.role === "support_edit") ? resolved : null;
       if (!member) return { ok: false, code: "forbidden", error: "ليست لديك صلاحية تغيير التصميم" };
 
       const subscription = await getSubscription(sql, member.tenant_id);

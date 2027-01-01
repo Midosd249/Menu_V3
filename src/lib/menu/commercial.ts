@@ -34,6 +34,8 @@ export const getMySubscription = createServerFn({ method: "GET" })
   });
 
 async function resolveTenantId(sql: Awaited<ReturnType<typeof getSql>>, userId: string) {
+  const { readSupportCookie } = await import("./support.server");
+  if (readSupportCookie()) return null; // billing/plan hidden in support mode
   const rows = await sql<{ tenant_id: string }>`
     select tenant_id
     from menu_v3.tenant_members

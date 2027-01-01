@@ -18,12 +18,12 @@ type Member = { tenant_id: string; role: Role };
 type Failure = { ok: false; code: string; error: string };
 
 async function getMember(sql: Awaited<ReturnType<typeof getSql>>, userId: string): Promise<Member | null> {
-  const rows = await sql<Member>`select tenant_id, role from tenant_members where user_id = ${userId} and is_active = true order by created_at limit 1`;
-  return rows[0] ?? null;
+  const { resolveMemberRow } = await import("@/lib/auth/authorization.server");
+  return resolveMemberRow(sql, userId);
 }
 
-const canWriteMenu = (role: Role) => role === "owner" || role === "admin" || role === "editor";
-const canConfirm = (role: Role) => role === "owner" || role === "admin";
+const canWriteMenu = (role: Role) => role === "owner" || role === "admin" || role === "editor" || role === "support_edit";
+const canConfirm = (role: Role) => role === "owner" || role === "admin" || role === "support_edit";
 
 // ------------------------------------------------- bulk allergens --------
 

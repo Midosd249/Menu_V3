@@ -24,6 +24,7 @@ import { Sheet } from "@/components/state-panel";
 import { MenuImportPanel } from "@/components/studio/menu-import-panel";
 import { MobileBottomNav, WorkspaceNavigation, type WorkspaceNavigationItem } from "@/components/internal-design-system";
 import { StudioGlobalSearch } from "@/components/studio-global-search";
+import { SupportRequestButton } from "@/components/studio/support-request-button";
 import type { StudioSearchEntry } from "@/lib/menu/studio-search";
 
 type StudioNavItem = {
@@ -145,6 +146,8 @@ export function StudioShell() {
   );
 
   const canView = (item: StudioNavItem) => {
+    // Billing and team are always blocked in support mode.
+    if ((role === "support_view" || role === "support_edit") && (item.to === "/studio/billing" || item.to === "/studio/team")) return false;
     if (!item.permission) return true;
     if (item.permission === "team.write") return canManageTeam(role);
     if (item.permission === "settings.write") return canWriteSettings(role);
@@ -470,6 +473,7 @@ export function StudioShell() {
         </div>
       </div> : null}
       <div className="flex-1 px-4 py-6 pb-28 lg:px-8"><Outlet /></div>
+      <SupportRequestButton lang={lang} role={role} />
       <MobileBottomNav items={mobileItems} onSelect={navigateTo} />
     </div>
     {orderAlert ? <div className="fixed inset-x-4 top-16 z-[60] mx-auto max-w-md rounded-2xl border border-line bg-paper p-4 shadow-2xl lg:inset-x-auto lg:end-6"><div className="flex items-start gap-3"><div className="grid size-10 shrink-0 place-items-center rounded-xl bg-ink text-paper"><BellRing className="size-5" /></div><div className="min-w-0 flex-1"><p className="text-xs font-semibold uppercase tracking-[.16em] text-accent">{lang === "ar" ? "طلب جديد" : "New order"}</p><p className="mt-1 font-semibold">#{orderAlert.orderNumber} · {orderAlert.customerName || (lang === "ar" ? "عميل" : "Customer")}</p><p className="mt-1 text-xs text-muted">{orderAlert.restaurantName} · {orderAlert.branchName}</p><p className="mt-1 text-sm text-muted">{orderAlert.total.toFixed(2)} {orderAlert.currency}</p><Link to="/studio/orders" onClick={() => setOrderAlert(null)} className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-ink px-3 text-xs font-medium text-paper">{lang === "ar" ? "مراجعة الطلب" : "Review order"}</Link></div><button type="button" aria-label={lang === "ar" ? "إغلاق" : "Close"} onClick={() => setOrderAlert(null)} className="grid size-11 shrink-0 place-items-center rounded-lg hover:bg-sand"><X className="size-4" /></button></div></div> : null}

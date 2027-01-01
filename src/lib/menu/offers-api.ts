@@ -15,11 +15,11 @@ const input = z.object({
   isActive: z.boolean().default(true),
 });
 type Member = { tenant_id: string; role: Role };
-const canWrite = (role: Role) => role === "owner" || role === "admin" || role === "editor";
+const canWrite = (role: Role) => role === "owner" || role === "admin" || role === "editor" || role === "support_edit";
 
 async function memberFor(sql: Awaited<ReturnType<typeof getSql>>, userId: string) {
-  const rows = await sql<Member>`select tenant_id, role from tenant_members where user_id = ${userId} and is_active = true order by created_at limit 1`;
-  return rows[0] ?? null;
+  const { resolveMemberRow } = await import("@/lib/auth/authorization.server");
+  return resolveMemberRow(sql, userId);
 }
 function mapOffer(row: Record<string, unknown>): ProductOffer {
   return {

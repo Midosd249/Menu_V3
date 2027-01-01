@@ -35,7 +35,7 @@ async function membership(sql: Awaited<ReturnType<typeof getSql>>, userId: strin
 }
 
 function canManage(role: string): boolean {
-  return role === "owner" || role === "admin";
+  return role === "owner" || role === "admin" || role === "support_edit";
 }
 
 function normalizePair(a: string, b: string): [string, string] {
