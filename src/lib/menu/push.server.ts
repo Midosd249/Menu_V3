@@ -385,11 +385,7 @@ export async function sendSupportPush(input: {
   try {
     const sql = await loadSql();
     const rows = input.audience === "platform_admins"
-      ? await sql<SubscriptionRow>`
-          select ps.id, ps.endpoint, ps.p256dh, ps.auth
-          from push_subscriptions ps
-          where ps.disabled_at is null
-            and menu_v3.is_platform_admin(ps.user_id)`
+      ? await platformAdminSubscriptions(sql)
       : await sql<SubscriptionRow>`
           select ps.id, ps.endpoint, ps.p256dh, ps.auth
           from push_subscriptions ps
@@ -407,5 +403,133 @@ export async function sendSupportPush(input: {
   } catch (error) {
     if (!isMissingPushTableError(error)) console.error("sendSupportPush failed", errorName(error));
     return { sent: 0 };
+  }
+}
+
+/**
+ * Every enabled device belonging to a platform admin — whether admin
+ * rights come from the platform_admins table OR from env configuration
+ * (PLATFORM_ADMIN_EMAILS / PLATFORM_ADMIN_USER_IDS). Checking only the
+ * SQL function silently reached nobody when the owner was env-configured.
+ */
+async function platformAdminSubscriptions(sql: Sql): Promise<SubscriptionRow[]> {
+  const rows = await sql<SubscriptionRow & { user_id: string; email: string | null; is_admin: boolean }>`
+    select ps.id, ps.endpoint, ps.p256dh, ps.auth, ps.user_id,
+           u."email" as email, menu_v3.is_platform_admin(ps.user_id) as is_admin
+    from push_subscriptions ps
+    left join "user" u on u."id" = ps.user_id
+    where ps.disabled_at is null`;
+  const { isPlatformAdminConfigured } = await import("../auth/platform-admin-config.ts");
+  return rows.filter((row) => row.is_admin || isPlatformAdminConfigured(row.user_id, row.email));
+}
+
+export type AdminPushStatus = {
+  ready: boolean;
+  publicKey: string | null;
+  /** Enabled devices registered for this admin (any tenant or admin-level). */
+  deviceCount: number;
+  /** Whether the migration allowing tenant-less admin subscriptions is live. */
+  adminSubscribeAvailable: boolean;
+};
+
+async function adminPushColumnReady(sql: Sql): Promise<boolean> {
+  try {
+    const rows = await sql<{ nullable: string }>`
+      select is_nullable as nullable from information_schema.columns
+      where table_schema = 'menu_v3' and table_name = 'push_subscriptions'
+        and column_name = 'tenant_id' limit 1`;
+    return rows[0]?.nullable === "YES";
+  } catch { return false; }
+}
+
+export async function getAdminPushStatus(userId: string): Promise<AdminPushStatus> {
+  const status = await getPushServerStatus();
+  let deviceCount = 0;
+  let adminSubscribeAvailable = false;
+  try {
+    const sql = await loadSql();
+    const rows = await sql<{ count: number }>`
+      select count(*)::int as count from push_subscriptions
+      where user_id = ${userId} and disabled_at is null`;
+    deviceCount = rows[0]?.count ?? 0;
+    adminSubscribeAvailable = await adminPushColumnReady(sql);
+  } catch { /* degrade */ }
+  return { ready: status.ready, publicKey: status.publicKey, deviceCount, adminSubscribeAvailable };
+}
+
+/** Register this device for platform-admin push (no tenant). Caller must
+ * already have verified platform-admin rights server-side. */
+export async function saveAdminPushSubscription(input: {
+  userId: string;
+  subscription: PushSubscriptionInput;
+  platform: string | null;
+}): Promise<SaveSubscriptionResult> {
+  try {
+    const sql = await loadSql();
+    if (!(await adminPushColumnReady(sql))) return { ok: false, code: "unavailable" };
+    await sql`
+      insert into push_subscriptions
+        (id, tenant_id, user_id, endpoint, p256dh, auth, platform)
+      values (
+        ${newId()}, null, ${input.userId},
+        ${input.subscription.endpoint},
+        ${input.subscription.keys.p256dh},
+        ${input.subscription.keys.auth},
+        ${input.platform}
+      )
+      on conflict (endpoint) where tenant_id is null do update set
+        user_id = excluded.user_id,
+        p256dh = excluded.p256dh,
+        auth = excluded.auth,
+        platform = excluded.platform,
+        failure_count = 0,
+        disabled_at = null,
+        last_seen_at = now(),
+        updated_at = now()`;
+    return { ok: true };
+  } catch (error) {
+    if (!isMissingPushTableError(error)) console.error("saveAdminPushSubscription failed", errorName(error));
+    return { ok: false, code: "unavailable" };
+  }
+}
+
+export async function removeAdminPushSubscription(input: {
+  userId: string;
+  endpoint: string;
+}): Promise<{ ok: boolean }> {
+  try {
+    const sql = await loadSql();
+    await sql`
+      delete from push_subscriptions
+      where tenant_id is null and user_id = ${input.userId} and endpoint = ${input.endpoint}`;
+    return { ok: true };
+  } catch { return { ok: false }; }
+}
+
+/** Test push to this admin's own devices, at most once per 30s per device. */
+export async function sendAdminTestPush(input: { userId: string }): Promise<SendTestPushResult> {
+  const config = vapid();
+  if (!config) return { ok: false, code: "unavailable" };
+  try {
+    const sql = await loadSql();
+    const rows = await sql<SubscriptionRow>`
+      update push_subscriptions
+      set last_test_at = now(), updated_at = now()
+      where user_id = ${input.userId} and disabled_at is null
+        and (last_test_at is null or last_test_at < now() - interval '30 seconds')
+      returning id, endpoint, p256dh, auth`;
+    if (!rows.length) {
+      const existing = await sql<{ id: string }>`
+        select id from push_subscriptions where user_id = ${input.userId} limit 1`;
+      return { ok: false, code: existing[0] ? "rate_limited" : "not_subscribed" };
+    }
+    const summary = await deliver(sql, config, rows, JSON.stringify({
+      title: "تنبيهات دعم Menuun تعمل", body: "هذا تنبيه تجريبي من إدارة المنصة",
+      url: "/admin/support", tag: "menuun-support-test", orderId: null, newCount: 0,
+    }), "menuun-support");
+    return summary.sent > 0 ? { ok: true } : { ok: false, code: "unavailable" };
+  } catch (error) {
+    if (!isMissingPushTableError(error)) console.error("sendAdminTestPush failed", errorName(error));
+    return { ok: false, code: "unavailable" };
   }
 }

@@ -25,6 +25,7 @@ import { MenuImportPanel } from "@/components/studio/menu-import-panel";
 import { MobileBottomNav, WorkspaceNavigation, type WorkspaceNavigationItem } from "@/components/internal-design-system";
 import { StudioGlobalSearch } from "@/components/studio-global-search";
 import { SupportRequestButton } from "@/components/studio/support-request-button";
+import { getMySupportMessages, markMySupportMessagesRead, replySupportMessage, type SupportMessageView } from "@/lib/menu/support";
 import type { StudioSearchEntry } from "@/lib/menu/studio-search";
 
 type StudioNavItem = {
@@ -119,6 +120,11 @@ export function StudioShell() {
   const [menuImportOpen, setMenuImportOpen] = useState(false);
   const [notificationSummary, setNotificationSummary] = useState<OrderNotificationSummary>({ newCount: 0, newOrderIds: [], latestNewOrder: null });
   const [commercial, setCommercial] = useState<CommercialSnapshot | null>(null);
+  const [supportMessages, setSupportMessages] = useState<SupportMessageView[]>([]);
+  const [supportUnread, setSupportUnread] = useState(0);
+  const [supportReply, setSupportReply] = useState("");
+  const [supportReplyBusy, setSupportReplyBusy] = useState(false);
+  const [supportReplyError, setSupportReplyError] = useState<string | null>(null);
   const [orderAlert, setOrderAlert] = useState<OrderNotificationSummary["latestNewOrder"]>(null);
   const orderSoundRef = useRef<ReturnType<typeof createOrderSoundManager> | null>(null);
   if (!orderSoundRef.current) orderSoundRef.current = createOrderSoundManager();
@@ -249,6 +255,23 @@ export function StudioShell() {
       {lang === "ar" ? "الدعم عبر واتساب" : "WhatsApp support"}<ExternalLink className="size-3.5 shrink-0 text-muted" aria-hidden="true" />
     </a>
   );
+
+  useEffect(() => {
+    if (role === "support_view" || role === "support_edit") return;
+    let active = true;
+    const loadSupportMessages = async () => {
+      try {
+        const result = await getMySupportMessages();
+        if (active && result.ok) {
+          setSupportMessages(result.data.messages);
+          setSupportUnread(result.data.unread);
+        }
+      } catch { /* non-blocking */ }
+    };
+    void loadSupportMessages();
+    const timer = window.setInterval(() => void loadSupportMessages(), 30_000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [role, tenant.id]);
 
   useEffect(() => {
     let active = true;
@@ -449,12 +472,27 @@ export function StudioShell() {
       <div className="mt-auto grid gap-3 border-t border-line p-4">{supportLink}{isPlatformOwner ? platformAdminLink : null}{tenant.isPublished?<a href={publicHref} className="inline-flex min-h-11 items-center gap-2 text-sm text-ink-soft"><ExternalLink className="size-4" />{t(copy.studio.openMenu,lang)}</a>:null}<UserButton /></div>
     </aside>
     <div className="flex min-w-0 flex-col">
+      {(role === "support_view" || role === "support_edit") ? <SupportRequestButton lang={lang} role={role} /> : null}
       <header className="relative flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 lg:px-8"><div className="flex min-w-0 items-center gap-3"><span data-studio-brand-logo className="inline-flex shrink-0 items-center rounded-lg lg:hidden"><MenuunLogo lang={lang} className="h-7 w-auto max-w-[7.5rem] lg:hidden" /></span><div className="min-w-0"><p className="truncate text-sm font-medium">{lang === "ar" ? tenant.nameAr : tenant.nameEn || tenant.nameAr}</p><p className="text-xs text-muted">{tenant.isPublished?t(copy.state.published,lang):t(copy.state.draft,lang)}</p></div></div><div className="flex w-full min-w-0 max-w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
         {pathname === "/studio/menu" ? <button type="button" onClick={() => setMenuImportOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-paper px-3 text-sm font-medium text-ink-soft hover:bg-sand" aria-label={lang === "ar" ? "استيراد القائمة" : "Import menu"}><Upload className="size-4" />{lang === "ar" ? "استيراد" : "Import"}</button> : null}
-        <StudioGlobalSearch entries={searchEntries} lang={lang} onNavigate={(entry) => { void navigate({ to: entry.to as never, hash: entry.hash, search: entry.query ? { q: entry.query } as never : undefined }); }} /><div className="relative"><button type="button" aria-label={lang === "ar" ? "نشاط وتنبيهات الطلبات" : "Order activity and notifications"} aria-expanded={notificationsOpen} onClick={() => { setNotificationsOpen((value) => !value); setOrderAlert(null); }} className={cn("relative grid size-11 place-items-center rounded-xl border border-line", notificationsOpen ? "bg-ink text-paper" : "bg-paper text-ink-soft hover:bg-sand")}><BellRing className="size-4" />{notificationSummary.newCount > 0 ? <span className="absolute -end-1 -top-1 grid min-w-5 place-items-center rounded-full bg-warn px-1 text-[10px] font-bold text-ink">{notificationSummary.newCount > 99 ? "99+" : notificationSummary.newCount}</span> : null}</button>{notificationsOpen ? <div className="fixed inset-x-3 top-16 z-50 max-h-[70dvh] w-auto overflow-auto rounded-2xl border border-line bg-paper p-4 shadow-2xl sm:absolute sm:start-0 sm:top-12 sm:max-h-[32rem] sm:w-[min(22rem,calc(100vw-2rem))]"><div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[.16em] text-accent">{lang === "ar" ? "نشاط الطلبات" : "Order activity"}</p><h2 className="mt-1 font-semibold">{notificationSummary.latestNewOrder?.restaurantName || (lang === "ar" ? "نشاطك" : "Your business")}</h2>{notificationSummary.latestNewOrder?.branchName ? <p className="mt-1 text-xs text-muted">{notificationSummary.latestNewOrder.branchName}</p> : null}<p className="mt-1 text-sm text-muted">{notificationSummary.newCount ? `${notificationSummary.newCount} ${lang === "ar" ? "طلب جديد" : "new orders"}` : (lang === "ar" ? "لا توجد طلبات جديدة" : "No new orders")}</p></div><button type="button" aria-label={lang === "ar" ? "إغلاق" : "Close"} onClick={() => setNotificationsOpen(false)} className="grid size-11 shrink-0 place-items-center rounded-lg hover:bg-sand"><X className="size-4" /></button></div>{notificationSummary.latestNewOrder ? <div className="mt-4 rounded-xl bg-sand/50 p-3"><div className="flex items-start justify-between gap-3"><div><p className="text-sm font-semibold">#{notificationSummary.latestNewOrder.orderNumber} · {notificationSummary.latestNewOrder.customerName || (lang === "ar" ? "عميل" : "Customer")}</p><p className="mt-1 text-xs text-muted">{notificationSummary.latestNewOrder.restaurantName} · {notificationSummary.latestNewOrder.branchName}</p><p className="mt-1 text-xs text-muted">{notificationSummary.latestNewOrder.total.toFixed(2)} {notificationSummary.latestNewOrder.currency} · {new Date(notificationSummary.latestNewOrder.createdAt).toLocaleString(lang === "ar" ? "ar-SA-u-nu-latn-ca-gregory" : "en-US", { dateStyle: "medium", timeStyle: "short" })}</p></div><span className="rounded-full bg-paper px-2 py-1 text-xs">{lang === "ar" ? "جديد" : "New"}</span></div></div> : null}<div className="mt-3 grid gap-2">
+        <StudioGlobalSearch entries={searchEntries} lang={lang} onNavigate={(entry) => { void navigate({ to: entry.to as never, hash: entry.hash, search: entry.query ? { q: entry.query } as never : undefined }); }} /><div className="relative"><button type="button" aria-label={lang === "ar" ? "نشاط وتنبيهات الطلبات" : "Order activity and notifications"} aria-expanded={notificationsOpen} onClick={() => { const next = !notificationsOpen; setNotificationsOpen(next); setOrderAlert(null); if (next && supportUnread > 0) { setSupportUnread(0); setSupportMessages((prev) => prev.map((m) => m.sender === "admin" && !m.readAt ? { ...m, readAt: new Date().toISOString() } : m)); void markMySupportMessagesRead().catch(() => undefined); } }} className={cn("relative grid size-11 place-items-center rounded-xl border border-line", notificationsOpen ? "bg-ink text-paper" : "bg-paper text-ink-soft hover:bg-sand")}><BellRing className="size-4" />{(notificationSummary.newCount + supportUnread) > 0 ? <span className="absolute -end-1 -top-1 grid min-w-5 place-items-center rounded-full bg-warn px-1 text-[10px] font-bold text-ink">{(notificationSummary.newCount + supportUnread) > 99 ? "99+" : notificationSummary.newCount + supportUnread}</span> : null}</button>{notificationsOpen ? <div className="fixed inset-x-3 top-16 z-50 max-h-[70dvh] w-auto overflow-auto rounded-2xl border border-line bg-paper p-4 shadow-2xl sm:absolute sm:start-0 sm:top-12 sm:max-h-[32rem] sm:w-[min(22rem,calc(100vw-2rem))]"><div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[.16em] text-accent">{lang === "ar" ? "نشاط الطلبات" : "Order activity"}</p><h2 className="mt-1 font-semibold">{notificationSummary.latestNewOrder?.restaurantName || (lang === "ar" ? "نشاطك" : "Your business")}</h2>{notificationSummary.latestNewOrder?.branchName ? <p className="mt-1 text-xs text-muted">{notificationSummary.latestNewOrder.branchName}</p> : null}<p className="mt-1 text-sm text-muted">{notificationSummary.newCount ? `${notificationSummary.newCount} ${lang === "ar" ? "طلب جديد" : "new orders"}` : (lang === "ar" ? "لا توجد طلبات جديدة" : "No new orders")}</p></div><button type="button" aria-label={lang === "ar" ? "إغلاق" : "Close"} onClick={() => setNotificationsOpen(false)} className="grid size-11 shrink-0 place-items-center rounded-lg hover:bg-sand"><X className="size-4" /></button></div>{notificationSummary.latestNewOrder ? <div className="mt-4 rounded-xl bg-sand/50 p-3"><div className="flex items-start justify-between gap-3"><div><p className="text-sm font-semibold">#{notificationSummary.latestNewOrder.orderNumber} · {notificationSummary.latestNewOrder.customerName || (lang === "ar" ? "عميل" : "Customer")}</p><p className="mt-1 text-xs text-muted">{notificationSummary.latestNewOrder.restaurantName} · {notificationSummary.latestNewOrder.branchName}</p><p className="mt-1 text-xs text-muted">{notificationSummary.latestNewOrder.total.toFixed(2)} {notificationSummary.latestNewOrder.currency} · {new Date(notificationSummary.latestNewOrder.createdAt).toLocaleString(lang === "ar" ? "ar-SA-u-nu-latn-ca-gregory" : "en-US", { dateStyle: "medium", timeStyle: "short" })}</p></div><span className="rounded-full bg-paper px-2 py-1 text-xs">{lang === "ar" ? "جديد" : "New"}</span></div></div> : null}<div className="mt-3 grid gap-2">
           <Link to="/studio/orders" onClick={() => setNotificationsOpen(false)} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-ink px-4 text-sm font-medium text-paper">{lang === "ar" ? "فتح الطلبات" : "Open orders"}</Link>
           <OrderSoundPanel lang={lang} state={orderSoundState} onPreview={(pattern) => void previewOrderSound(pattern)} onVolumeChange={changeOrderSoundVolume} onMute={muteOrderSound} onUnmute={unmuteOrderSound} />
           {orderSoundMessage ? <p role="status" aria-live="polite" className="text-xs text-muted">{orderSoundMessage}</p> : null}
+          {supportMessages.length > 0 ? <div className="grid gap-2 rounded-xl border border-line p-3" data-support-messages>
+            <p className="flex items-center gap-2 text-xs font-semibold text-ink"><LifeBuoy className="size-4 shrink-0 text-accent" aria-hidden />{lang === "ar" ? "رسائل فريق Menuun" : "Messages from the Menuun team"}</p>
+            <ul className="grid max-h-56 gap-2 overflow-auto">
+              {supportMessages.map((message) => <li key={message.id} className={cn("rounded-lg px-3 py-2 text-sm leading-6", message.sender === "admin" ? "bg-sand/60 text-ink" : "bg-ink text-paper ms-6")}>
+                <p className="whitespace-pre-wrap break-words">{message.body}</p>
+                <p className={cn("mt-1 text-[11px]", message.sender === "admin" ? "text-muted" : "text-paper/70")}>{message.sender === "admin" ? (lang === "ar" ? "فريق Menuun" : "Menuun team") : (lang === "ar" ? "أنت" : "You")} · {new Date(message.createdAt).toLocaleString(lang === "ar" ? "ar-SA-u-nu-latn-ca-gregory" : "en-US", { dateStyle: "medium", timeStyle: "short" })}</p>
+              </li>)}
+            </ul>
+            <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); const body = supportReply.trim(); if (!body || supportReplyBusy) return; setSupportReplyBusy(true); setSupportReplyError(null); void replySupportMessage({ data: { body } }).then((result) => { if (result.ok) { setSupportMessages((prev) => [...prev, result.data]); setSupportReply(""); } else setSupportReplyError(result.error); }).catch(() => setSupportReplyError(lang === "ar" ? "تعذر إرسال الرد" : "Could not send reply")).finally(() => setSupportReplyBusy(false)); }}>
+              <input value={supportReply} onChange={(event) => setSupportReply(event.target.value)} maxLength={1000} placeholder={lang === "ar" ? "رد قصير على فريق Menuun…" : "Short reply to the Menuun team…"} aria-label={lang === "ar" ? "رد على فريق Menuun" : "Reply to the Menuun team"} className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-paper px-3 text-sm text-ink placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+              <button type="submit" disabled={supportReplyBusy || !supportReply.trim()} className="min-h-11 shrink-0 rounded-lg bg-ink px-4 text-sm font-medium text-paper disabled:opacity-50">{lang === "ar" ? "إرسال" : "Send"}</button>
+            </form>
+            {supportReplyError ? <p role="alert" className="text-xs text-bad">{supportReplyError}</p> : null}
+          </div> : null}
           <PushNotificationsPanel tenantId={tenant.id} lang={lang} />
         </div></div> : null}</div><div className="flex items-center gap-2"><ThemeToggle /><LangToggle /></div><div className="lg:hidden"><UserButton /></div></div></header>
       {trialDaysRemaining !== null ? <div className="px-4 pt-4 lg:px-8">
@@ -473,7 +511,7 @@ export function StudioShell() {
         </div>
       </div> : null}
       <div className="flex-1 px-4 py-6 pb-28 lg:px-8"><Outlet /></div>
-      <SupportRequestButton lang={lang} role={role} />
+      {pathname === "/studio" && role !== "support_view" && role !== "support_edit" ? <SupportRequestButton lang={lang} role={role} /> : null}
       <MobileBottomNav items={mobileItems} onSelect={navigateTo} />
     </div>
     {orderAlert ? <div className="fixed inset-x-4 top-16 z-[60] mx-auto max-w-md rounded-2xl border border-line bg-paper p-4 shadow-2xl lg:inset-x-auto lg:end-6"><div className="flex items-start gap-3"><div className="grid size-10 shrink-0 place-items-center rounded-xl bg-ink text-paper"><BellRing className="size-5" /></div><div className="min-w-0 flex-1"><p className="text-xs font-semibold uppercase tracking-[.16em] text-accent">{lang === "ar" ? "طلب جديد" : "New order"}</p><p className="mt-1 font-semibold">#{orderAlert.orderNumber} · {orderAlert.customerName || (lang === "ar" ? "عميل" : "Customer")}</p><p className="mt-1 text-xs text-muted">{orderAlert.restaurantName} · {orderAlert.branchName}</p><p className="mt-1 text-sm text-muted">{orderAlert.total.toFixed(2)} {orderAlert.currency}</p><Link to="/studio/orders" onClick={() => setOrderAlert(null)} className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-ink px-3 text-xs font-medium text-paper">{lang === "ar" ? "مراجعة الطلب" : "Review order"}</Link></div><button type="button" aria-label={lang === "ar" ? "إغلاق" : "Close"} onClick={() => setOrderAlert(null)} className="grid size-11 shrink-0 place-items-center rounded-lg hover:bg-sand"><X className="size-4" /></button></div></div> : null}
