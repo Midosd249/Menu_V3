@@ -79,3 +79,58 @@ test("no allergen purpose anywhere in support surfaces", () => {
     assert.doesNotMatch(read(path), /حساسية|allergen/i, path);
   }
 });
+
+test("help button only on Studio home; support banner slim in-flow, exit readable", () => {
+  const shell = read("src/components/studio-shell.tsx");
+  assert.match(shell, /pathname === "\/studio" && role !== "support_view"/);
+  const button = read("src/components/studio/support-request-button.tsx");
+  // Banner pushes content (sticky in flow), never a fixed overlay.
+  assert.match(button, /data-support-banner/);
+  assert.match(button, /sticky top-0 z-40/);
+  assert.doesNotMatch(button, /fixed inset-x-0 top-0 z-50/);
+  // Explicit hex (tokens flip in dark and made exit black-on-black):
+  // #102A22 on #FFF8EC contrast = 14.45:1, verified numerically.
+  assert.match(button, /bg-\[#102A22\] text-\[#FFF8EC\]/);
+  assert.match(button, /bg-\[#FFF8EC\] px-3 text-\[13px\] font-bold text-\[#102A22\]/);
+  assert.match(button, /bannerExpanded/);
+  assert.match(button, /getSupportSessionInfo/);
+  assert.match(button, /formatRemaining\(sessionInfo\.expiresAt/);
+});
+
+test("admin push: env-configured admins included, notify not fire-and-forget", () => {
+  const push = read("src/lib/menu/push.server.ts");
+  assert.match(push, /platformAdminSubscriptions/);
+  assert.match(push, /isPlatformAdminConfigured\(row\.user_id, row\.email\)/);
+  assert.match(push, /saveAdminPushSubscription/);
+  const server = read("src/lib/menu/support.ts");
+  assert.match(server, /waitUntil\(notifyWork\)/);
+  assert.doesNotMatch(server, /void notifyPlatformAdmins/);
+  assert.match(server, /getSupportAdminSummary/);
+  assert.match(server, /subscribeAdminPush/);
+  const inbox = read("src/components/admin/support-inbox.tsx");
+  assert.match(inbox, /data-admin-push-panel/);
+  assert.match(inbox, /تفعيل التنبيهات على هذا الجهاز/);
+  assert.match(read("src/components/admin/platform-admin-page.tsx"), /supportBadge/);
+});
+
+test("two-way support messages contract", () => {
+  const server = read("src/lib/menu/support.ts");
+  assert.match(server, /export const sendSupportMessageAsAdmin/);
+  assert.match(server, /body: z\.string\(\)\.trim\(\)\.min\(1\)\.max\(1000\)/);
+  assert.match(server, /export const getMySupportMessages/);
+  assert.match(server, /export const replySupportMessage/);
+  assert.match(server, /export const markMySupportMessagesRead/);
+  assert.match(server, /audience: "tenant_owners"/);
+  const inbox = read("src/components/admin/support-inbox.tsx");
+  assert.match(inbox, /sendSupportMessageAsAdmin\(\{ data: \{ grantId: grant\.id, body: trimmed \} \}\)/);
+  assert.match(inbox, /أنجزت العمل المطلوب/);
+  const shell = read("src/components/studio-shell.tsx");
+  assert.match(shell, /data-support-messages/);
+  assert.match(shell, /replySupportMessage\(\{ data: \{ body \} \}\)/);
+  assert.match(shell, /notificationSummary\.newCount \+ supportUnread/);
+  const migration = read("migrations/20270103090000_support_messages_admin_push.sql");
+  assert.match(migration, /ublxptcqefujkbeepylc/);
+  assert.match(migration, /create table if not exists support_messages/);
+  assert.match(migration, /alter column tenant_id drop not null/);
+  assert.match(migration, /admin_seen_at/);
+});

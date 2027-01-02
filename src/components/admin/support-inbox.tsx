@@ -7,6 +7,7 @@ import {
   MessageCircle,
   PencilLine,
   RefreshCw,
+  Send,
   ShieldOff,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -19,7 +20,15 @@ import {
 } from "@/components/internal-design-system";
 import { cn } from "@/lib/utils";
 import { normalizePhoneDigits } from "@/lib/menu/public-actions";
-import { enterSupport, listSupportGrants, revokeSupportAsAdmin } from "@/lib/menu/support";
+import {
+  enterSupport, getAdminPushState, listSupportGrants, markSupportSeen,
+  revokeSupportAsAdmin, sendSupportMessageAsAdmin, subscribeAdminPush,
+  testAdminPush, unsubscribeAdminPush,
+} from "@/lib/menu/support";
+import {
+  currentPushSubscription, detectPushEnvironment,
+  subscribeThisDevice, unsubscribeThisDevice,
+} from "@/lib/menu/push-client";
 
 type SupportGrant = Extract<
   Awaited<ReturnType<typeof listSupportGrants>>,
@@ -151,6 +160,7 @@ export function SupportInbox() {
 
   useEffect(() => {
     void load(true);
+    void markSupportSeen().catch(() => undefined);
   }, [load]);
 
   // Keep «ينتهي بعد …» honest without refetching.
@@ -240,6 +250,8 @@ export function SupportInbox() {
           تحديث
         </Button>
       </div>
+
+      <AdminPushPanel />
 
       {actionError ? (
         <div
@@ -371,6 +383,23 @@ function GrantCard({
   onRevoke: () => void;
 }) {
   const whatsappUrl = supportWhatsAppUrl(grant);
+  const [replyBody, setReplyBody] = useState("");
+  const [replyBusy, setReplyBusy] = useState(false);
+  const [replyError, setReplyError] = useState("");
+  const [sentMessages, setSentMessages] = useState<typeof grant.messages>([]);
+  const thread = [...(grant.messages ?? []), ...sentMessages];
+  async function sendReply(body: string) {
+    const trimmed = body.trim();
+    if (!trimmed || replyBusy) return;
+    setReplyBusy(true);
+    setReplyError("");
+    try {
+      const result = await sendSupportMessageAsAdmin({ data: { grantId: grant.id, body: trimmed } });
+      if (!result.ok) setReplyError(result.error);
+      else { setSentMessages((prev) => [...prev, result.data]); setReplyBody(""); }
+    } catch { setReplyError("تعذر إرسال الرسالة. حاول مجدداً."); }
+    finally { setReplyBusy(false); }
+  }
   const reasonLabel = grant.reasonLabel?.trim() || REASON_LABELS[grant.reason] || grant.reason;
   const modeLabel = MODE_LABELS[grant.mode] ?? grant.mode;
   const expiresSoon =
@@ -453,6 +482,54 @@ function GrantCard({
         <div>وصل الطلب في {fmtDate(grant.createdAt)}</div>
       </dl>
 
+      <div className="grid gap-2 rounded-xl border border-line bg-sand/30 p-3" data-support-thread>
+        <p className="text-xs font-semibold text-ink">
+          رسالة للعميل داخل مساحته
+          {grant.unreadClientReplies > 0 ? (
+            <span className="ms-2 rounded-full bg-bad px-2 py-0.5 text-[10px] font-bold text-white">
+              {grant.unreadClientReplies} رد غير مقروء
+            </span>
+          ) : null}
+        </p>
+        {thread.length > 0 ? (
+          <ul className="grid max-h-52 gap-2 overflow-auto">
+            {thread.map((message) => (
+              <li key={message.id} className={cn("rounded-lg px-3 py-2 text-sm leading-6", message.sender === "admin" ? "bg-ink text-paper ms-6" : "bg-paper text-ink me-6 border border-line")}>
+                <p className="whitespace-pre-wrap break-words">{message.body}</p>
+                <p className={cn("mt-1 text-[11px]", message.sender === "admin" ? "text-paper/70" : "text-muted")}>
+                  {message.sender === "admin" ? "أنت (Menuun)" : "العميل"} · {fmtDate(message.createdAt)}
+                  {message.sender === "admin" ? (message.readAt ? " · قرأها العميل" : " · لم تُقرأ بعد") : ""}
+                </p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-xs leading-5 text-muted">لا رسائل بعد. رسالتك تظهر للعميل في أيقونة إشعارات الاستوديو وتصله Push إن اشترك.</p>
+        )}
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            "أنجزت العمل المطلوب، راجع مساحتك وأخبرني إن احتجت تعديلاً.",
+            "أحتاج معلومات إضافية لإكمال العمل، أرسلها لي هنا أو واتساب.",
+            "منيوك جاهز للمراجعة قبل النشر، افتح المعاينة واعتمد أو اطلب تعديلاً.",
+          ].map((template) => (
+            <button key={template} type="button" disabled={replyBusy} onClick={() => setReplyBody(template)}
+              className="min-h-9 rounded-full border border-line bg-paper px-3 text-xs text-ink-soft hover:bg-sand disabled:opacity-50">
+              {template.slice(0, 34)}…
+            </button>
+          ))}
+        </div>
+        <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); void sendReply(replyBody); }}>
+          <input value={replyBody} onChange={(event) => setReplyBody(event.target.value)} maxLength={1000}
+            placeholder="اكتب ردك للعميل…" aria-label={`رسالة إلى ${grant.restaurantName || "العميل"}`}
+            className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-paper px-3 text-sm text-ink placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+          <Button type="submit" className="min-h-11 shrink-0" disabled={replyBusy || !replyBody.trim()}>
+            <Send className="size-4" aria-hidden />
+            {replyBusy ? "جارٍ الإرسال…" : "إرسال للعميل"}
+          </Button>
+        </form>
+        {replyError ? <p role="alert" className="text-xs text-bad">{replyError}</p> : null}
+      </div>
+
       <div className="flex flex-wrap gap-2">
         {grant.active ? (
           <>
@@ -488,3 +565,111 @@ function GrantCard({
 }
 
 export default SupportInbox;
+
+function AdminPushPanel() {
+  const [state, setState] = useState<{
+    ready: boolean; publicKey: string | null; deviceCount: number;
+    adminSubscribeAvailable: boolean; thisDevice: boolean; permission: string;
+    supported: boolean; isIos: boolean; isStandalone: boolean;
+  } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const refresh = useCallback(async () => {
+    const env = detectPushEnvironment();
+    let base = { ready: false, publicKey: null as string | null, deviceCount: 0, adminSubscribeAvailable: false };
+    try {
+      const result = await getAdminPushState();
+      if (result.ok) base = result.data;
+    } catch { /* degrade */ }
+    const existing = await currentPushSubscription().catch(() => null);
+    setState({
+      ...base, thisDevice: Boolean(existing), permission: env.permission,
+      supported: env.supported, isIos: env.isIos, isStandalone: env.isStandalone,
+    });
+  }, []);
+
+  useEffect(() => { void refresh(); }, [refresh]);
+
+  async function enable() {
+    if (!state?.publicKey) return;
+    setBusy(true); setMessage(null);
+    try {
+      const serialized = await subscribeThisDevice(state.publicKey);
+      const result = await subscribeAdminPush({
+        data: { ...serialized, platform: navigator.userAgent.slice(0, 200) },
+      });
+      if (!result.ok) {
+        await unsubscribeThisDevice().catch(() => null);
+        setMessage(result.error);
+      } else {
+        setMessage("تم تفعيل تنبيهات طلبات الدعم على هذا الجهاز.");
+      }
+    } catch (error) {
+      setMessage(error instanceof Error && error.message === "permission-denied"
+        ? "تم رفض إذن التنبيهات. فعّله من إعدادات المتصفح لهذا الموقع ثم حاول مجدداً."
+        : "تعذر تفعيل التنبيهات على هذا الجهاز.");
+    } finally { setBusy(false); void refresh(); }
+  }
+
+  async function disable() {
+    setBusy(true); setMessage(null);
+    try {
+      const endpoint = await unsubscribeThisDevice();
+      if (endpoint) await unsubscribeAdminPush({ data: { endpoint } }).catch(() => undefined);
+      setMessage("تم إيقاف تنبيهات الدعم على هذا الجهاز.");
+    } finally { setBusy(false); void refresh(); }
+  }
+
+  async function sendTest() {
+    setBusy(true); setMessage(null);
+    try {
+      const result = await testAdminPush();
+      setMessage(result.ok ? "أُرسل تنبيه تجريبي إلى أجهزتك المشتركة." : result.error);
+    } catch { setMessage("تعذر إرسال التنبيه التجريبي الآن."); }
+    finally { setBusy(false); }
+  }
+
+  if (!state) return null;
+  const needsInstall = state.isIos && !state.isStandalone;
+  return (
+    <div className="mt-4 grid gap-2 rounded-xl border border-line p-3" data-admin-push-panel>
+      <p className="text-xs font-semibold text-ink">تنبيهات طلبات الدعم على أجهزتك (Push)</p>
+      {!state.ready ? (
+        <p className="text-xs leading-5 text-muted">تنبيهات الجهاز غير مفعّلة على الخادم بعد.</p>
+      ) : needsInstall ? (
+        <p className="text-xs leading-5 text-muted">على آيفون: أضف Menuun إلى الشاشة الرئيسية وافتحه من الأيقونة، ثم فعّل التنبيهات من هنا.</p>
+      ) : !state.supported ? (
+        <p className="text-xs leading-5 text-muted">هذا المتصفح لا يدعم تنبيهات الجهاز.</p>
+      ) : state.permission === "denied" ? (
+        <p className="text-xs leading-5 text-muted">إذن التنبيهات مرفوض لهذا الموقع. فعّله من إعدادات المتصفح ثم أعد فتح الصفحة.</p>
+      ) : (
+        <>
+          <p className="text-xs leading-5 text-muted">
+            {state.thisDevice
+              ? `مفعّلة على هذا الجهاز · ${state.deviceCount} جهاز مشترك لحسابك. سيصلك تنبيه فوري عند كل طلب دعم أو رد عميل.`
+              : state.deviceCount > 0
+                ? `لديك ${state.deviceCount} جهاز مشترك، لكن هذا الجهاز غير مشترك. فعّله ليصلك التنبيه هنا أيضاً.`
+                : "لا يوجد أي جهاز مشترك لحسابك بعد — لهذا لم يصلك تنبيه. فعّلها على هذا الجهاز."}
+          </p>
+          {!state.adminSubscribeAvailable && !state.thisDevice ? (
+            <p className="text-xs leading-5 text-muted">اشتراك أجهزة الإدارة يحتاج تطبيق هجرة قاعدة البيانات أولاً.</p>
+          ) : null}
+          <div className="flex flex-wrap gap-2">
+            {!state.thisDevice ? (
+              <Button className="min-h-11" disabled={busy || !state.adminSubscribeAvailable} onClick={() => void enable()}>
+                تفعيل التنبيهات على هذا الجهاز
+              </Button>
+            ) : (
+              <>
+                <Button variant="outline" className="min-h-11" disabled={busy} onClick={() => void sendTest()}>تنبيه تجريبي</Button>
+                <Button variant="outline" className="min-h-11" disabled={busy} onClick={() => void disable()}>إيقاف على هذا الجهاز</Button>
+              </>
+            )}
+          </div>
+        </>
+      )}
+      {message ? <p role="status" aria-live="polite" className="text-xs text-muted">{message}</p> : null}
+    </div>
+  );
+}

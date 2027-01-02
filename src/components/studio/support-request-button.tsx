@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Check,
   Clock3,
+  ChevronDown,
   Headset,
   History,
   LoaderCircle,
@@ -13,6 +14,7 @@ import { Sheet } from "@/components/state-panel";
 import { Button } from "@/components/ui/button";
 import {
   exitSupportSession,
+  getSupportSessionInfo,
   extendSupport,
   getMySupportState,
   requestSupport,
@@ -168,6 +170,8 @@ export function SupportRequestButton({ lang, role }: { lang: Lang; role: Support
   const [actionError, setActionError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [confirmRevoke, setConfirmRevoke] = useState(false);
+  const [bannerExpanded, setBannerExpanded] = useState(false);
+  const [sessionInfo, setSessionInfo] = useState<{ expiresAt: string | null; restaurantName: string } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const fetchedOnce = useRef(false);
 
@@ -202,6 +206,20 @@ export function SupportRequestButton({ lang, role }: { lang: Lang; role: Support
   useEffect(() => {
     if (!isSupport) void refresh();
   }, [isSupport, refresh]);
+
+  useEffect(() => {
+    if (!isSupport) return;
+    let active = true;
+    void getSupportSessionInfo()
+      .then((result) => {
+        if (active && result.ok) {
+          setSessionInfo({ expiresAt: result.data.expiresAt, restaurantName: result.data.restaurantName });
+        }
+      })
+      .catch(() => undefined);
+    const timer = window.setInterval(() => setNow(Date.now()), 30000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [isSupport]);
 
   useEffect(() => {
     if (!open) return;
@@ -332,43 +350,69 @@ export function SupportRequestButton({ lang, role }: { lang: Lang; role: Support
     }
   };
 
-  /* ---- Support session: fixed banner, no help button ---- */
+  /* ---- Support session: slim in-flow bar (pushes content, never covers
+     it), collapsible details, exit + remaining always visible. Explicit
+     hex colours: theme tokens flip in dark mode and made the exit button
+     black-on-black. #102A22 on #FFF8EC = 14.45:1 in both modes. ---- */
   if (isSupport) {
+    const remainingLabel = sessionInfo?.expiresAt
+      ? formatRemaining(sessionInfo.expiresAt, now, ar)
+      : null;
     return (
       <div
         role="alert"
-        className="fixed inset-x-0 top-0 z-50 border-b border-line bg-ink text-paper shadow-lg"
+        data-support-banner
+        className="sticky top-0 z-40 border-b border-[#0B1D17] bg-[#102A22] text-[#FFF8EC]"
       >
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 pt-[max(0.625rem,env(safe-area-inset-top))]">
-          <p className="flex min-w-0 items-center gap-2 text-sm font-semibold">
-            <Headset className="size-5 shrink-0" aria-hidden />
-            {L("وضع دعم Menuun", "Menuun support mode")} — {modeLabel(role, ar)}
+        <div className="flex min-h-11 w-full items-center gap-2 px-3 py-1 sm:px-4">
+          <Headset className="size-4 shrink-0" aria-hidden />
+          <p className="min-w-0 flex-1 truncate text-[13px] font-semibold leading-5">
+            {L("وضع دعم Menuun", "Menuun support")} · {role === "support_edit" ? L("تعديل", "Edit") : L("عرض", "View")}
+            {sessionInfo?.restaurantName ? <span className="hidden sm:inline">{` · ${sessionInfo.restaurantName}`}</span> : null}
+            {remainingLabel ? (
+              <span className="font-normal text-[#C9D6CF]"> · {remainingLabel}</span>
+            ) : null}
           </p>
-          <p className="min-w-0 flex-1 text-xs leading-5 opacity-80">
-            {L(
-              "أنت داخل حساب العميل بتصريح مؤقت منه. أرقام جوال عملاء الطلبات مقنّعة، ولا وصول إلى الفوترة أو إدارة الفريق أو حذف مساحة العمل. كل إجراء يُسجَّل في سجل تدقيق يراه العميل.",
-              "You are inside the client's account under their temporary permission. Customer order phone numbers are masked; billing, team management and workspace deletion are out of reach. Every action is logged in an audit trail the client can see.",
-            )}
-          </p>
+          <button
+            type="button"
+            aria-expanded={bannerExpanded}
+            aria-label={L("تفاصيل وضع الدعم", "Support mode details")}
+            onClick={() => setBannerExpanded((value) => !value)}
+            className="grid size-9 shrink-0 place-items-center rounded-md text-[#FFF8EC] hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFF8EC]"
+          >
+            <ChevronDown
+              className={`size-4 transition-transform ${bannerExpanded ? "rotate-180" : ""}`}
+              aria-hidden
+            />
+          </button>
           <button
             type="button"
             disabled={busy === "exit"}
             onClick={() => void exitSupport()}
-            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md bg-paper px-4 text-sm font-semibold text-ink transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+            className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-md bg-[#FFF8EC] px-3 text-[13px] font-bold text-[#102A22] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFF8EC] disabled:pointer-events-none disabled:opacity-50"
           >
             {busy === "exit" ? (
               <LoaderCircle className="size-4 animate-spin" aria-hidden />
             ) : (
               <LogOut className="size-4" aria-hidden />
             )}
-            {L("الخروج من وضع الدعم", "Exit support mode")}
+            <span className="hidden min-[480px]:inline">{L("الخروج من وضع الدعم", "Exit support mode")}</span>
+            <span className="min-[480px]:hidden">{L("خروج", "Exit")}</span>
           </button>
-          {actionError ? (
-            <p role="alert" className="w-full text-sm font-medium text-bad">
-              {actionError}
-            </p>
-          ) : null}
         </div>
+        {bannerExpanded ? (
+          <p className="w-full px-3 pb-2.5 text-xs leading-5 text-[#C9D6CF] sm:px-4">
+            {L(
+              "أنت داخل حساب العميل بتصريح مؤقت منه. أرقام جوال عملاء الطلبات مقنّعة، ولا وصول إلى الفوترة أو إدارة الفريق أو حذف مساحة العمل. كل إجراء يُسجَّل في سجل تدقيق يراه العميل.",
+              "You are inside the client's account under their temporary permission. Customer order phone numbers are masked; billing, team management and workspace deletion are out of reach. Every action is logged in an audit trail the client can see.",
+            )}
+          </p>
+        ) : null}
+        {actionError ? (
+          <p role="alert" className="w-full px-3 pb-2 text-[13px] font-semibold text-[#FFB4A2] sm:px-4">
+            {actionError}
+          </p>
+        ) : null}
       </div>
     );
   }
